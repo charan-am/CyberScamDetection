@@ -1,9 +1,8 @@
-"""Top navigation and lightweight query-string routing.
+"""Primary navigation for the eight-section V3.0 interface.
 
-Streamlit reruns the whole script, so the selected page is kept in session
-state. The ``page`` query parameter makes every section linkable (and lets the
-headless visual verification capture each page), while the session copy keeps
-pill clicks from being overwritten by a stale URL value.
+Old deep links are preserved. ``?page=detection`` opens Scan Centre,
+``?page=awareness`` and ``?page=mobile`` open Protection, and
+``?page=performance`` opens Analytics.
 """
 
 from __future__ import annotations
@@ -12,22 +11,36 @@ import streamlit as st
 
 PAGES = (
     "Home",
-    "Message Detection",
-    "Cyber Awareness",
-    "Mobile Protection",
-    "Model Performance",
+    "Scan Centre",
+    "AI Assistant",
+    "Protection",
+    "Cyber Academy",
+    "Incident Response",
+    "Analytics",
     "About",
 )
 
 SLUGS = {
     "Home": "home",
-    "Message Detection": "detection",
-    "Cyber Awareness": "awareness",
-    "Mobile Protection": "mobile",
-    "Model Performance": "performance",
+    "Scan Centre": "scan",
+    "AI Assistant": "assistant",
+    "Protection": "protection",
+    "Cyber Academy": "academy",
+    "Incident Response": "incident",
+    "Analytics": "analytics",
     "About": "about",
 }
 SLUG_TO_PAGE = {slug: page for page, slug in SLUGS.items()}
+
+#: Pre-V3 links keep working.
+LEGACY_SLUGS = {
+    "detection": "scan",
+    "awareness": "protection",
+    "mobile": "protection",
+    "performance": "analytics",
+}
+LEGACY_SLUG_TO_PAGE = {slug: SLUG_TO_PAGE[new] for slug, new in LEGACY_SLUGS.items()}
+ALL_SLUG_TO_PAGE = {**SLUG_TO_PAGE, **LEGACY_SLUG_TO_PAGE}
 
 _QUERY_SEEN = "_nav_query_seen"
 _NAV_KEY = "nav"
@@ -37,7 +50,7 @@ def _query_page() -> str | None:
     value = st.query_params.get("page")
     if isinstance(value, list):
         value = value[0] if value else None
-    return SLUG_TO_PAGE.get(str(value)) if value else None
+    return ALL_SLUG_TO_PAGE.get(str(value)) if value else None
 
 
 def goto(page: str) -> None:

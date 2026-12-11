@@ -1,44 +1,61 @@
-# AI-Based Cyber Scam Detection and Awareness System
+# AI CyberGuardian — Personal Cybersecurity Ecosystem (V3.0)
 
 An explainable machine-learning application that classifies English SMS messages as
-ordinary (ham) or scam-like (spam), explains the model's decision, and teaches Indian
-users to recognise and report real scam patterns in **English and Kannada**.
+ordinary (ham) or scam-like (spam), explains the model's decision, and helps Indian
+users check messages, links, screenshots and QR codes, learn to recognise scams, and
+respond after a fraud attempt.
 
 **Developed by Charan A M.**
 
 The project was built as a PBL (project-based learning) submission. It is a genuine
 end-to-end ML system: a real public dataset, reproducible training, a checksummed model
-artifact, a tested Streamlit interface, and documented performance measured on held-out
-data. No metric in this repository is invented.
+artifact, a tested Streamlit interface, a native Android client, a local-only browser
+extension, and documented performance measured on held-out data. No metric in this
+repository is invented.
+
+V3.0 is **AI CyberGuardian**, an eight-section cybersecurity ecosystem. The production
+English SMS model is unchanged: V3 adds channel-aware rule layers, a local knowledge
+assistant, an academy, incident response, and honest Android/browser companions. No
+single "fraud probability" is claimed across channels because no model was validated on
+them.
 
 ---
 
 ## What the application does
 
-Six user-facing pages, routed with `?page=` query parameters and a responsive
+Eight user-facing sections, routed with `?page=` query parameters and a responsive
 primary navigation bar in one Streamlit app:
 
-| Page | Contents |
+| Section | Contents |
 |---|---|
-| **Home** | Shield hero ("Think Before You Click"), calls to action, real held-out metrics, four feature cards, the three-layer model, and emergency reporting |
-| **Message Detection** | Paste an SMS, get the predicted class, an animated 0–10 **Model Spam Signal** gauge with the real decision threshold marked, the words that moved the decision, rule-based message characteristics, related awareness topics and safety guidance |
-| **Cyber Awareness** | Seven interactive Indian scam categories — UPI, OTP, phishing, fake jobs, lottery/prize, investment, banking impersonation/KYC — in English and Kannada, plus official reporting channels with verified dates |
-| **Mobile Protection** | The Android Share & Analyze workflow, an illustration clearly marked as not a screenshot, APK availability, install/backend instructions, and an honest emulator/physical-device/HTTPS status table |
-| **Model Performance** | Real test-split metrics, confusion-matrix heatmap, baseline comparison, dataset split, exact configuration, methodology, limitations and checksum integrity |
-| **About** | Developer and objectives, stack and architecture, dataset attribution, local-versus-hosted privacy explanation, licences and a professional footer |
+| **Home** | Shield hero, real held-out metrics, channel coverage, and entry points to scanning, learning and reporting |
+| **Scan Centre** | Check SMS, WhatsApp text, e-mail text, a URL, a screenshot or a QR image. Separate model, rule, structural-URL, OCR and QR layers with evidence |
+| **AI Assistant** | A local, curated knowledge base for OTP, UPI, digital-arrest, phishing and reporting questions. No paid key, no external LLM |
+| **Protection** | Family guidance, accessibility controls, curated advisories with provenance, official reporting channels and mobile/extension status |
+| **Cyber Academy** | Six lessons, MCQs, identify-the-scam exercises, explanations and beginner/senior modes |
+| **Incident Response** | "I Think I Have Been Scammed": urgency-aware steps, 1930, cybercrime.gov.in, and a locally generated sanitised checklist |
+| **Analytics** | Real test-split metrics, confusion matrix, baselines and an honest channel-by-channel applicability table |
+| **About** | Developer, architecture, dataset attribution, privacy, licences and verification status |
 
-The three analysis layers are deliberately kept separate and labelled in the interface:
+The analysis layers are deliberately kept separate and labelled in the interface:
 
-1. **Model prediction and explanation** — logistic-regression coefficients × TF-IDF values.
-2. **Rule-based characteristics** — links, OTP requests, prize claims, urgency, amounts.
-3. **Curated awareness guidance** — advice from `content/*.json`, independent of the model.
+1. **SMS model prediction and explanation** — logistic-regression coefficients × TF-IDF
+   values, only for English SMS-like text.
+2. **Deterministic rule indicators** — links, OTP requests, prize claims, urgency,
+   payment requests, authority pressure and similar patterns. These are not model output.
+3. **Structural URL analysis** — host, registered domain, credentials, punycode, odd
+   ports, shorteners and look-alikes. URLs are never fetched, so the app cannot be used
+   for SSRF, and HTTPS is never treated as trust.
+4. **Optional local OCR/QR** — bounded image validation, local Tesseract/pyzbar when
+   installed, explicit manual fallback when not.
+5. **Curated awareness and incident guidance** — from `content/*.json` and the local
+   knowledge base, independent of every model.
 
-The classifier is **English-only**. The interface routes text by writing system:
-Latin-script messages go to the English model, while Kannada, other non-Latin scripts
-and materially mixed-script messages are recognised and not scored. Script routing
-does **not** prove that a message is English, and Romanised Kannada is not detected.
-Kannada awareness content exists but is marked `reviewed: false` until a Kannada
-speaker verifies it. The dataset assessment is in `docs/kannada-assessment.md`.
+The classifier is **English SMS-only**. WhatsApp and e-mail text receive rules but no
+model score and are marked `not_validated`; URLs, screenshots and QR images never
+receive the SMS model's score. Kannada awareness content exists but is marked
+`reviewed: false` until a Kannada speaker verifies it. The dataset assessment is in
+`docs/kannada-assessment.md`.
 
 ---
 
@@ -69,14 +86,14 @@ python scripts\train_model.py
 python scripts\verify_artifact.py
 ```
 
-`python -m pytest` runs the full suite (194 tests). The expected result is
-`194 passed, 1 warning`; the warning is a third-party Starlette/httpx
+`python -m pytest` runs the full suite (375 tests). The expected result is
+`375 passed, 1 warning`; the warning is a third-party Starlette/httpx
 deprecation note, not project code.
 
-### Android app and HTTP API
+### Android app, browser extension and HTTP API
 
-The same analysis service also backs a native Android **Share & Analyze** app and
-an HTTP API:
+The same analysis service also backs a native Android **Share & Analyze** app, a
+local-only Manifest V3 browser extension, and a versioned HTTP API:
 
 ```cmd
 :: start the API used by the Android app
@@ -84,13 +101,26 @@ an HTTP API:
 
 :: build the debug APK (Android SDK build tools + JDK)
 powershell -ExecutionPolicy Bypass -File android\build_apk.ps1
+
+:: run the browser-extension rule-engine tests (Node.js)
+cd browser-extension
+node --test tests
 ```
 
-The Streamlit website and the API call the **same** `scamdetector.service` code,
-so they return identical analysis for the same message. See `docs/api.md`,
-`backend/README.md` and `android/README.md`. The APK is a thin client: it holds
-no model, requests only `INTERNET`, never reads the SMS inbox and never opens
-links.
+The Android app receives shared text or an image, shows it for review, and sends it
+only after an explicit tap. SMS uses `/v3/scan` and may receive the English SMS model;
+WhatsApp and e-mail are marked `not_validated` and receive rules only; links go to
+`/v3/url` and are never opened; images go to `/v3/ocr` or `/v3/qr` with a 5 MB cap.
+It requests only `INTERNET`, never reads the SMS inbox and never opens links. An
+"Offline rules only" mode runs deterministic rules on-device and states that the model
+was not run.
+
+The browser extension has **no network code**: it has only the `activeTab` permission,
+reads the current tab's address only after a click, and renders rule findings without a
+probability. It is an unpacked developer build, not a store release.
+
+See `docs/api.md`, `docs/security-privacy.md`, `android/README.md` and
+`browser-extension/README.md`.
 
 ---
 
@@ -128,55 +158,40 @@ that dataset, not on modern WhatsApp, email or voice scams.
 
 ```
 CyberScamDetection/
-├── .gitattributes               # keeps the raw UCI corpus bytes stable
+├── .github/workflows/ci.yml       # tests, extension checks and artifact guards
 ├── app/
-│   └── streamlit_app.py          # the only Streamlit entry point
+│   ├── streamlit_app.py           # the only Streamlit entry point
+│   └── ui/                        # navigation, V3 pages, theme, components
 ├── android/
-│   ├── app/src/main/             # native Java Share & Analyze client
-│   ├── tools/                    # desktop smoke tests for the client code
-│   ├── build_apk.ps1             # SDK-build-tools-only debug APK build
-│   └── README.md                 # install, connect and demo steps
+│   ├── app/src/main/              # Java client: text/image share, OCR/QR, offline rules
+│   ├── tools/                     # desktop JVM smoke tests
+│   ├── build_apk.ps1              # SDK-build-tools-only debug APK build
+│   └── README.md
 ├── backend/
-│   ├── Dockerfile                # independent FastAPI HTTPS deployment
+│   ├── Dockerfile                 # independent FastAPI HTTPS deployment
 │   └── README.md
-├── content/
-│   ├── awareness_en.json         # curated English awareness content
-│   ├── awareness_kn.json         # Kannada content, review status false
-│   └── reporting.json            # official Indian reporting channels + dates
-├── data/
-│   ├── raw/                      # original UCI files (attribution in data/README.md)
-│   └── processed/                # generated splits (git-ignored, reproducible)
+├── browser-extension/             # local-only Manifest V3 popup + Node tests
+├── content/                       # curated awareness and reporting data
+├── data/                          # raw UCI corpus, generated splits (git-ignored)
 ├── docs/
-│   ├── dataset.md                # provenance, licence, integrity checks
-│   ├── model-card.md             # intended use, metrics, limitations, ethics
-│   ├── architecture.md           # layers, data flow, module responsibilities
-│   ├── demo-script.md            # five-minute demonstration script
-│   ├── deployment.md             # Streamlit Community Cloud readiness and privacy
-│   ├── kannada-assessment.md     # dataset feasibility findings and decision
-│   ├── verification.md           # test and runtime evidence
-│   ├── phase0-verification.md    # environment evidence
-│   └── superpowers/              # approved design and plans
-├── models/
-│   ├── scam_clf.joblib           # 194 KB trained pipeline
-│   ├── scam_clf.joblib.sha256    # checksum verified before every load
-│   └── README.md
-├── reports/                      # metrics, baselines, split and conflict reports
-├── scripts/                      # get_data, prepare_data, train_model, verify_artifact
-├── src/scamdetector/             # domain package (no Streamlit imports)
-│   ├── config.py                 # paths, seed, hyper-parameters, term lists
-│   ├── data.py                   # loading, dedupe, leakage-free splits
-│   ├── features.py               # masking, normalisation, TF-IDF
-│   ├── train.py                  # search, threshold selection, persistence
-│   ├── evaluate.py               # metrics, baselines, reports
-│   ├── predict.py                # checksum verification, validation, inference
-│   ├── explain.py                # contributions and rule-based signals
-│   ├── textmatch.py              # whole-word and phrase matching for rules
-│   ├── language.py               # script detection for English/Kannada routing
-│   ├── guidance.py               # message characteristics -> awareness topics
-│   ├── present.py                # honest UI strings and 0-10 gauge maths
-│   └── awareness.py              # validated bilingual content and channels
-├── .streamlit/config.toml        # shared theme for local and hosted runs
-└── tests/                        # unit and integration tests
+│   ├── api.md                     # v1 and v3 endpoints
+│   ├── architecture.md            # layers, data flow, module responsibilities
+│   ├── security-privacy.md        # threat model and data handling
+│   ├── verification.md            # test and runtime evidence
+│   └── ...
+├── models/                        # checksummed joblib artifact
+├── reports/                       # metrics, baselines, conflict reports
+├── scripts/                       # get_data, prepare_data, train_model, verify_artifact
+├── src/scamdetector/              # domain package (no Streamlit imports)
+│   ├── engine.py                  # universal six-channel analysis + serialiser
+│   ├── indicators.py / urls.py    # deterministic rules and structural URL parsing
+│   ├── images.py / ocr.py / qr.py # bounded images and optional local tools
+│   ├── reputation.py              # consent-only provider adapter
+│   ├── assistant.py / academy.py  # local knowledge base and lessons
+│   ├── incident.py / advisories.py# incident plans and provenance-tagged guidance
+│   ├── service.py                 # shared v1 SMS pipeline
+│   └── ...                        # data, features, training, prediction, explanation
+└── tests/                         # unit, integration, extension and Android guards
 ```
 
 Training code never imports Streamlit. The app never trains: it loads
@@ -212,47 +227,71 @@ The suite covers data parsing and integrity, canonical dataset bytes, dedupe and
 threshold selection, artifact checksum and version checks, prediction validation, script
 and mixed-script routing, whole-word rule matching, contextual topic selection, stale-
 result invalidation, gauge conversion and its disclaimer, explanation direction,
-presentation strings, content schema and review flags, and the Streamlit app itself
-through `streamlit.testing.v1.AppTest`.
+presentation strings, content schema and review flags, the V3 channel engine, URL
+structural analysis, OCR/QR fallbacks, reputation consent, the local assistant, academy
+grading, incident checklists, advisories, all `/v3` endpoints, the eight-section Streamlit
+app through `streamlit.testing.v1.AppTest`, the browser-extension manifest and its Node
+rule-engine tests, and the Android manifest/offline-rule smoke test.
+
+The Node test runner is used only for the extension. It is not required to run the
+Streamlit app.
 
 ---
 
 ## Privacy
 
-The application's own code does not intentionally store submitted messages. A message
-is held in memory for the current session, used to produce the result you see, and is
-not written to disk by this code. Links, emails, amounts and phone numbers are replaced
-with placeholders before the text reaches the model.
+The application's own code does not intentionally store submitted messages, links,
+screenshots or QR payloads. Content is held in memory for the current session, used to
+produce the result you see, and is not written to disk by this code. Default API
+serialisation does not echo raw message text or the full submitted URL. Links, emails,
+amounts and phone numbers are replaced with placeholders before text reaches the SMS
+model. Rate-limited requests are counted without logging content.
 
 What happens next depends on where the app runs:
 
-- **Local execution** — the message is processed by the Python process on your own
-  machine. Inference uses the bundled model file; there is no external AI service, no
-  paid API and no analytics.
-- **Streamlit Community Cloud** — the message is sent to Streamlit's servers so the app
-  can render a result. This project's code still does not persist messages or call an
+- **Local execution** — text, URLs and images are processed by the Python process on
+  your own machine. Inference uses the bundled model; OCR/QR use local optional tools
+  when installed. There is no external AI service, no paid API and no analytics.
+- **Streamlit Community Cloud** — content is sent to Streamlit's servers so the app can
+  render a result. This project's code still does not persist content or call an
   external inference API, but Streamlit's infrastructure logging, retention and access
   controls are outside this codebase and have not been independently verified here.
+- **Reputation** — an external reputation provider is contacted only when the user
+  explicitly consents **and** the deployment has configured a provider and key. Otherwise
+  the UI says "Structural analysis only — reputation not checked."
+- **Android** — the app sends approved text/images to the backend URL you configure. It
+  has no SMS-inbox permission, does not save content and does not log it.
+- **Browser extension** — no network code, no content scripts, no storage. The active
+  tab address is read only after a click.
 
 Never submit a real OTP, PIN, card number or bank account number to any online tool.
-Deployment notes are in `docs/deployment.md`.
+Deployment notes are in `docs/deployment.md`; the full data-handling notes are in
+`docs/security-privacy.md`.
 
 ---
 
 ## Limitations
 
 - English SMS detection only; Kannada messages are recognised but deliberately not
-  scored, and romanised Kannada is not supported at all.
+  scored, and romanised Kannada is not supported at all. WhatsApp, e-mail, URL,
+  screenshot and QR results are rule/structural layers, not a validated fraud model.
 - Dataset from 2011; modern scam channels (WhatsApp, RCS, email, voice, deepfakes) are
   out of distribution.
 - Binary ham/spam classification; it does not identify scam type and cannot confirm
   that a message is a crime.
-- The score is uncalibrated. The 0–10 gauge is a linear display rescaling of raw model
+- The score is uncalibrated. The 0-10 gauge is a linear display rescaling of raw model
   output — not a probability, not a percentage and not a risk band.
 - 1 of 63 spam messages in the test split was missed; 7 ham messages were flagged.
-- Kannada content is an unreviewed translation and is labelled as such in the app.
-- Screenshots are not bundled because the build machine has no browser automation;
-  the interface is verified by AppTest integration tests instead.
+- URL findings are structural only. No page is fetched, no reputation is checked unless
+  explicitly consented and configured, and HTTPS is not treated as trust.
+- OCR/QR require optional local tools. In the verification environment they were not
+  installed, so the tested behaviour is the honest `unavailable`/`manual_required`
+  fallback; no OCR language beyond English is claimed.
+- Kannada and Hindi family guidance are drafts and are labelled review-pending.
+- The browser extension is an unpacked MV3 build, not published to a store.
+- Screenshots for the V3 verification were captured with a real browser at 360, 768,
+  1366 and 1920 px; they live under the git-ignored `verification/` directory and are
+  referenced in the final report rather than shipped with the site.
 
 ---
 

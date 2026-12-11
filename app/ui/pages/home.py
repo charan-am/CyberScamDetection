@@ -1,10 +1,61 @@
-"""Home page: hero, headline statistics, feature entry points and safety strip."""
+"""V3 Home page: AI CyberGuardian hero, channels and entry points."""
 
 from __future__ import annotations
 
 import streamlit as st
 
 from .. import art, components as c, content
+
+_FEATURES = (
+    {
+        "slug": "scan",
+        "icon": "search",
+        "title": "Scan Centre",
+        "body": "SMS, WhatsApp, email, URL, screenshot OCR and QR in one place — with each layer labelled.",
+        "cta": "Open the scanner",
+        "page": "Scan Centre",
+    },
+    {
+        "slug": "assistant",
+        "icon": "book",
+        "title": "AI Assistant",
+        "body": "A local, curated cyber-safety guide. No paid API key and no external language model.",
+        "cta": "Ask a question",
+        "page": "AI Assistant",
+    },
+    {
+        "slug": "protection",
+        "icon": "shield",
+        "title": "Protection",
+        "body": "Family-friendly accessibility, the Android companion, verified advisories and awareness.",
+        "cta": "Explore protection",
+        "page": "Protection",
+    },
+    {
+        "slug": "academy",
+        "icon": "book",
+        "title": "Cyber Academy",
+        "body": "Beginner and Senior lessons, quizzes and identify-the-scam exercises with explanations.",
+        "cta": "Start learning",
+        "page": "Cyber Academy",
+    },
+    {
+        "slug": "incident",
+        "icon": "alert",
+        "title": "Incident Response",
+        "body": "A calm, locally generated checklist for the first hour after a suspected fraud.",
+        "cta": "Get the checklist",
+        "page": "Incident Response",
+    },
+    {
+        "slug": "analytics",
+        "icon": "chart",
+        "title": "Analytics",
+        "body": "Held-out model metrics, baselines, checksums and the V3 coverage matrix.",
+        "cta": "View evidence",
+        "page": "Analytics",
+    },
+)
 
 
 def render(go) -> None:
@@ -13,17 +64,18 @@ def render(go) -> None:
 <div class="cs-hero">
   <div class="cs-hero-grid">
     <div>
-      <div class="cs-eyebrow">Explainable AI · cyber awareness · India</div>
-      <h1>Think Before<br><span class="cs-grad">You Click.</span></h1>
+      <div class="cs-eyebrow">AI CyberGuardian · personal cyber-safety ecosystem</div>
+      <h1>Check the message.<br><span class="cs-grad">Keep the money.</span></h1>
       <p class="cs-lead">
-        An AI-powered second opinion for suspicious SMS. CyberScamDetection
-        combines an English SMS classifier, exact word-level explanations,
-        independent warning rules and practical Indian cyber-safety guidance.
+        CyberScamDetection V3 brings a trained SMS classifier, independent warning
+        rules, safe URL structure analysis, local OCR and QR decoding, an offline
+        assistant and a practical incident checklist into one explainable platform.
       </p>
       <div class="cs-chips">
-        <span class="cs-chip">TF-IDF + Logistic Regression</span>
-        <span class="cs-chip">English SMS model</span>
-        <span class="cs-chip">Kannada awareness</span>
+        <span class="cs-chip">SMS model · measured</span>
+        <span class="cs-chip">Rules kept separate</span>
+        <span class="cs-chip">No link fetching</span>
+        <span class="cs-chip">Local OCR / QR</span>
         <span class="cs-chip">No message storage</span>
       </div>
     </div>
@@ -38,27 +90,27 @@ def render(go) -> None:
         first, second, third = st.columns([1.15, 1, 1])
         with first:
             st.button(
-                "Analyze a Message",
+                "Scan something now",
                 type="primary",
-                key="hero-analyze",
+                key="hero-scan",
                 on_click=go,
-                args=("Message Detection",),
+                args=("Scan Centre",),
                 width="stretch",
             )
         with second:
             st.button(
-                "Explore Cyber Awareness",
-                key="hero-awareness",
+                "Ask the AI Assistant",
+                key="hero-assistant",
                 on_click=go,
-                args=("Cyber Awareness",),
+                args=("AI Assistant",),
                 width="stretch",
             )
         with third:
             st.button(
-                "Mobile Protection",
-                key="hero-mobile",
+                "I think I have been scammed",
+                key="hero-incident",
                 on_click=go,
-                args=("Mobile Protection",),
+                args=("Incident Response",),
                 width="stretch",
             )
 
@@ -67,53 +119,49 @@ def render(go) -> None:
             [
                 (
                     "98.45%",
-                    "Held-out test accuracy",
+                    "Held-out SMS accuracy",
                     "One evaluation on a test split never used for training or threshold choice.",
                 ),
                 (
-                    "5,144",
-                    "Unique SMS messages",
-                    "De-duplicated from 5,574 raw rows of the 2011 UCI SMS Spam Collection.",
+                    "6",
+                    "Input channels",
+                    "SMS, WhatsApp, email, URL, screenshot and QR — with channel-specific limits.",
                 ),
                 (
-                    f"{content.TEST_COUNT}",
-                    "Passing automated tests",
-                    "The complete Python suite at this release, including API and UI tests.",
+                    f"{content.TEST_COUNT}+",
+                    "Automated checks",
+                    "Unit, API, UI, security and artifact tests; the exact count is shown on Analytics.",
                 ),
                 (
-                    "7",
-                    "Awareness categories",
-                    "UPI, OTP, phishing, jobs, lottery, investment, banking and KYC.",
+                    "0",
+                    "Universal fraud scores invented",
+                    "No single probability is claimed across channels. Every layer stays separate.",
                 ),
             ]
         ),
         unsafe_allow_html=True,
     )
     st.caption(
-        "These are held-out research measurements on a 2011 English SMS dataset, "
-        "not live fraud-detection performance. Accuracy alone is misleading for "
-        "an imbalanced dataset, so the performance page also reports precision, "
-        "recall, F1, ROC-AUC, PR-AUC and the confusion matrix."
+        "The accuracy figure is a 2011 English SMS research measurement, not live "
+        "fraud-detection performance. The scanner does not turn rule matches or URL "
+        "structure into a fraud probability."
     )
 
     st.markdown(
         c.section_header(
-            "Platform",
-            "Four connected layers of protection",
-            "Detection, education and transparent reporting share one analysis service and one verified model artifact.",
+            "Ecosystem",
+            "Six entry points, one honest evidence model",
+            "Detection, education, family protection and incident response share the same service and the same limits.",
         ),
         unsafe_allow_html=True,
     )
-
-    for index in range(0, len(content.FEATURES), 2):
-        columns = st.columns(2, gap="medium")
-        for column, feature in zip(columns, content.FEATURES[index : index + 2]):
+    for index in range(0, len(_FEATURES), 3):
+        columns = st.columns(3, gap="medium")
+        for column, feature in zip(columns, _FEATURES[index : index + 3]):
             with column:
                 with st.container(key=f"feature-{feature['slug']}"):
                     st.markdown(
-                        c.feature_head(
-                            feature["icon"], feature["title"], feature["body"]
-                        ),
+                        c.feature_head(feature["icon"], feature["title"], feature["body"]),
                         unsafe_allow_html=True,
                     )
                     st.button(
@@ -126,32 +174,19 @@ def render(go) -> None:
 
     st.markdown(
         c.section_header(
-            "How it works",
+            "How V3 stays honest",
             "Three separate answers, never blended into one claim",
-            "The interface deliberately keeps the model's decision apart from deterministic rules and from awareness reading.",
+            "The model, the deterministic rules and the awareness guidance are different kinds of evidence.",
         ),
         unsafe_allow_html=True,
     )
-    st.markdown(
-        c.pipeline(
-            [
-                ("Message", "Validated and length-checked in memory"),
-                ("Script routing", "Kannada and mixed scripts are not scored"),
-                ("Model", "TF-IDF features → logistic-regression score"),
-                ("Explanation", "Exact term contributions for this message"),
-                ("Guidance", "Curated awareness and reporting steps"),
-            ]
-        ),
-        unsafe_allow_html=True,
-    )
-
     layer_one, layer_two, layer_three = st.columns(3, gap="medium")
     with layer_one:
         st.markdown(
             c.callout(
-                "Layer 1 · ML prediction",
-                "A flagged / not-flagged result and an uncalibrated 0–10 display "
-                "signal. Never called a fraud probability.",
+                "Layer 1 · SMS model only",
+                "The TF-IDF logistic-regression model is applied only to SMS. Its "
+                "score is uncalibrated and never called a probability.",
                 "good",
             ),
             unsafe_allow_html=True,
@@ -159,9 +194,9 @@ def render(go) -> None:
     with layer_two:
         st.markdown(
             c.callout(
-                "Layer 2 · Rule characteristics",
-                "Fixed pattern checks for links, OTP requests, prizes, urgency and "
-                "payments. Independent of what the model used.",
+                "Layer 2 · Independent rules",
+                "OTP requests, payment pushes, prizes, jobs, investment promises, "
+                "impersonation and URL structure are separate deterministic checks.",
                 "warn",
             ),
             unsafe_allow_html=True,
@@ -169,9 +204,9 @@ def render(go) -> None:
     with layer_three:
         st.markdown(
             c.callout(
-                "Layer 3 · Awareness",
-                "What to check, what to do next and where to report. Reading, not "
-                "a predicted scam category.",
+                "Layer 3 · Guidance",
+                "Curated awareness, a local assistant and an incident checklist. "
+                "Reading and next steps — not a predicted scam category.",
                 "",
             ),
             unsafe_allow_html=True,
@@ -181,7 +216,7 @@ def render(go) -> None:
         c.section_header(
             "Safety first",
             "If money has already left your account",
-            "Act quickly. Reporting early gives the authorities and your bank the best chance to act.",
+            "Act quickly. Reporting early gives your bank and the authorities the best chance to act, though recovery is never guaranteed.",
         ),
         unsafe_allow_html=True,
     )
@@ -190,24 +225,16 @@ def render(go) -> None:
         st.markdown(
             c.callout(
                 "Report immediately",
-                "Call the national cyber-fraud helpline 1930 and file a complaint "
-                "on the Ministry of Home Affairs National Cyber Crime Reporting "
-                "Portal. Also inform your bank and freeze the affected account.",
+                "Call 1930 and file a complaint at cybercrime.gov.in. Inform your "
+                "bank and ask it to freeze the affected account or card. Do not pay "
+                "a 'recovery agent'.",
                 "danger",
             ),
             unsafe_allow_html=True,
         )
     with help_col:
-        st.link_button(
-            "Open cybercrime.gov.in",
-            "https://cybercrime.gov.in",
-            width="stretch",
-        )
-        st.link_button(
-            "Open RBI Sachet",
-            "https://sachet.rbi.org.in",
-            width="stretch",
-        )
+        st.link_button("Open cybercrime.gov.in", "https://cybercrime.gov.in/", width="stretch")
+        st.link_button("Open RBI Sachet", "https://sachet.rbi.org.in/", width="stretch")
     st.caption(
         "Never share an OTP, PIN, CVV or password — not with a bank, a delivery "
         "agent, a caller or this website."

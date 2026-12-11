@@ -1,32 +1,47 @@
-# CyberScamDetection Android app
+# AI CyberGuardian Android app
 
 Native Android client for the **Share & Analyze** workflow:
 
 ```
-SMS app -> Share -> CyberScamDetection -> review message -> Analyze
-        -> FastAPI backend -> real model prediction + rules + guidance
+SMS / WhatsApp / e-mail -> Share -> AI CyberGuardian -> review
+    -> backend (/v3/scan) -> rules; the English SMS model for SMS only
 ```
 
-The app contains no model and no API key. It sends only the text the user has
-reviewed to the backend URL shown on screen.
+A link can be shared or pasted for structural analysis (`/v3/url`), and an image
+can be shared for OCR (`/v3/ocr`) or QR decoding (`/v3/qr`). Nothing is sent
+until you tap a button.
 
 ## What the app does
 
-- receives `ACTION_SEND` / `text/plain` from any SMS or messaging app;
-- lets the user review and edit the message before analysis;
-- sends `POST /v1/analyze` to the configured backend;
-- displays the model label, uncalibrated 0-10 display signal, exact term
-  contributions, rule-based warning indicators, awareness recommendations,
-  limitations and privacy text;
+- receives `ACTION_SEND` / `text/plain` from SMS, WhatsApp or e-mail apps;
+- receives `ACTION_SEND` / `image/*` and reads **only the granted URI**;
+- lets you review and edit text, and choose the channel: SMS, WhatsApp, E-mail
+  or URL;
+- sends SMS to `/v3/scan` so the validated English SMS model can run, while
+  WhatsApp/e-mail are explicitly marked as **not validated** and receive rules
+  only;
+- sends links to `/v3/url`, which parses them without ever opening them;
+- uploads a shared image only when you choose **Extract text (OCR)** or
+  **Decode QR**, with a 5 MB client-side cap;
+- shows the extracted OCR text for correction and copies it into the message
+  box on request;
+- shows QR payloads as inert text (never auto-opened) and lists UPI fields with
+  warnings; it never starts a payment and never claims the payee is genuine;
+- offers **Offline rules only**, a clearly-labelled deterministic check that
+  states the SMS model was not run;
+- offers **Senior-friendly text** (larger type, persisted locally as a display
+  preference only);
 - discards a result if the message or backend URL changed while the request was
-  in flight, so stale results are never shown;
+  in flight;
 - retries once on a transient network failure, with short timeouts;
-- does not read the SMS inbox, open links, save messages, or log message text.
+- does not read the SMS inbox, open links, save messages/images, or log content.
 
 ## Permissions
 
 Only `android.permission.INTERNET`. There is no `READ_SMS`, `RECEIVE_SMS`,
-location, contacts, storage or camera permission.
+camera, location, contacts, storage or notification permission. Sharing an image
+uses the temporary URI grant from the sending app; the app does not request
+broad storage access.
 
 ## Build
 
@@ -48,92 +63,44 @@ Output:
 android\build\outputs\apk\debug\CyberScamDetection-debug.apk
 ```
 
-The debug APK is signed with a local debug keystore under `android\build\`,
-which is ignored by Git. It is for personal testing and classroom demonstration,
-not Google Play.
+The output above is a **debug-signed** build, not a Play Store release. The
+keystore is generated locally under `android\build` and is git-ignored.
 
-## Install
+## Tests
 
-```powershell
-# USB debugging enabled on the phone, or an emulator running
-adb install -r android\build\outputs\apk\debug\CyberScamDetection-debug.apk
+The offline rules and the exact networking code compiled into the APK can be
+exercised on a desktop JVM (no emulator required):
+
+```cmd
+cd /d "%USERPROFILE%\CyberScamDetection"
+javac --release 17 -d verification\android-smoke ^
+  android\app\src\main\java\com\charanam\cyberscamdetection\Json.java ^
+  android\app\src\main\java\com\charanam\cyberscamdetection\BackendClient.java ^
+  android\app\src\main\java\com\charanam\cyberscamdetection\LocalRules.java ^
+  android\tools\LocalRulesSmoke.java android\tools\BackendClientSmoke.java
+java -cp verification\android-smoke com.charanam.cyberscamdetection.LocalRulesSmoke
+java -cp verification\android-smoke com.charanam.cyberscamdetection.BackendClientSmoke http://127.0.0.1:8000
 ```
 
-## Connect to the backend
+The Python suite also checks the manifest, permissions and offline-rule smoke
+test:
 
-### Emulator
-
-The default URL is `http://10.0.2.2:8000`, which reaches the host machine.
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn scamdetector.api:app --host 127.0.0.1 --port 8000
+```cmd
+.venv\Scripts\python.exe -m pytest tests\integration\test_android.py -q
 ```
 
-### Physical device over USB
+## Honest status
 
-```powershell
-adb reverse tcp:8000 tcp:8000
-```
-
-Enter `http://127.0.0.1:8000` in the app. `adb reverse` forwards the phone's
-localhost port to the computer.
-
-### Deployed backend
-
-Deploy the FastAPI container behind HTTPS, then enter the `https://...` base
-URL. Plain HTTP is rejected by the app for every host except the local
-development addresses above. TLS certificate verification is handled by the
-Android platform and is never disabled.
-
-## Test the client code
-
-`android/tools/BackendClientSmoke.java` compiles the same `BackendClient` and
-`Json` classes used in the APK and exercises them against a running backend:
-
-```powershell
-$classes = "android\build\smoke-classes"
-New-Item -ItemType Directory -Force $classes | Out-Null
-javac -d $classes `
-  android\app\src\main\java\com\charanam\cyberscamdetection\Json.java `
-  android\app\src\main\java\com\charanam\cyberscamdetection\BackendClient.java `
-  android\tools\BackendClientSmoke.java
-java -cp $classes com.charanam.cyberscamdetection.BackendClientSmoke http://127.0.0.1:8000
-```
-
-This is a desktop JVM test of the shared client code. It is **not** an Android
-device or emulator UI test. The APK itself is verified with `apksigner` and
-`aapt2`; device installation requires an attached device or emulator.
-
-## Demo script
-
-1. Start the backend and confirm `/ready` returns 200.
-2. Install the APK and open it once to confirm the backend URL.
-3. Open the phone's SMS app, choose a synthetic test message, tap Share, and
-   pick **Cyber Scam Detection**.
-4. Review the message in the app, then tap **Analyze message**.
-5. Show the model prediction, model signal, explanation terms, warning
-   indicators and safety recommendations.
-6. Edit one word and show that the old result disappears immediately.
-7. Turn off Wi-Fi/mobile data, analyze again, and show the friendly failure
-   message. Restore the network and retry.
-8. Share a Kannada or mixed-script message and show the honest "not scored"
-   explanation.
-
-Never use a real OTP, PIN, card number, bank account number or private message
-in a demonstration.
-
-## Remaining limitations
-
-- Verified on an Android 11 (API 30) emulator: install, share-intent handoff,
-  analysis against the local backend, stale-result clearing, offline failure and
-  recovery. Not yet installed on a physical phone, and the share sheet was
-  triggered with an explicit `ACTION_SEND` intent rather than from a real SMS
-  app.
-- No public HTTPS backend was deployed, so the on-device TLS path against a
-  deployed certificate is untested. The client validates the URL, requires
-  `https://` for non-local hosts and never disables certificate verification.
-- The classifier is the English SMS model. Kannada and mixed-script messages are
-  recognised and deliberately not scored.
-- The score is uncalibrated. The app shows a 0-10 display signal, not a
-  probability or risk band.
-- The app is a student PBL demonstration, not a security product.
+- **Debug APK build:** verified locally with SDK 35, `javac --release 17`, d8,
+  zipalign and apksigner.
+- **Desktop JVM networking smoke:** verified against a live local API for
+  `/v3/scan`, `/v3/url`, `/v3/ocr`, `/v3/qr`, `/v1/analyze`, error handling and
+  URL policy.
+- **Device/emulator UI:** not runtime-verified in this environment. There is no
+  claim that the screen was exercised on a physical phone.
+- **OCR/QR decoding:** depends on the backend's optional local tooling. When it
+  is unavailable the API returns `unavailable` / `manual_required`, and the app
+  shows that message instead of inventing text or a payload.
+- **Offline mode:** fixed rules only; it is not the model and carries no fraud
+  probability.
+- **Play Store:** not published.

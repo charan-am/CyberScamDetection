@@ -1,6 +1,6 @@
 # Deployment readiness — Streamlit and FastAPI
 
-Date: 2026-12-09
+Date: 2026-12-11
 
 Targets:
 
@@ -25,7 +25,7 @@ code. No hosting account or credential is assumed in these instructions.
 | Paths | Resolved from `config.PROJECT_ROOT` via `__file__`, not from the shell's directory |
 | Case sensitivity | All imports, module names and content paths are lowercase and match their files |
 | `src/` imports | `app/streamlit_app.py` inserts `<repo>/src` into `sys.path`, so no `pip install -e .` is needed at runtime |
-| Secrets | None used; no `.env`, no API keys |
+| Secrets | None required. Optional reputation provider key and Android backend URL only if you opt in |
 | Telemetry | `.streamlit/config.toml` sets `gatherUsageStats = false` |
 | Theme | `.streamlit/config.toml` applies the dark theme on any host |
 
@@ -49,8 +49,11 @@ warm process.
 
 | Check | Expected |
 |---|---|
-| App loads | Six pages: Home, Message Detection, Cyber Awareness, Mobile Protection, Model Performance, About |
-| Example message | "Likely spam", gauge around 9/10, threshold marker near 2.7 |
+| App loads | Eight sections: Home, Scan Centre, AI Assistant, Protection, Cyber Academy, Incident Response, Analytics, About |
+| Scan Centre | SMS, WhatsApp, e-mail, URL, screenshot and QR tabs render; layers are labelled separately |
+| Example SMS | "Likely spam", model signal around 9/10, threshold marker near 2.7, rule indicators |
+| WhatsApp text | Rules shown, no model score, `not_validated` note visible |
+| URL | Host and registered domain only, findings list, "reputation not checked" note |
 | Ham message | "No spam pattern detected" plus the safety caveat |
 | Kannada message | Warning that Kannada detection is not available; no gauge, no prediction |
 | Cyber awareness | English and Kannada content; Kannada warning visible |
@@ -81,7 +84,11 @@ infrastructure this project does not control.
   scikit-learn 1.9.1 artifact refuses to load if the installed major/minor version
   differs; rebuild the artifact with `python scripts\train_model.py` if Cloud ever
   installs a different scikit-learn minor version.
-- The Kannada content is still `reviewed: false`; hosting does not change that.
+- Kannada content is still `reviewed: false`; hosting does not change that.
+- OCR/QR on a host depend on optional local tools. When they are absent the app
+  reports `unavailable`/`manual_required`; it does not fake text or payloads.
+- The reputation adapter stays `not_checked` unless both a provider and a key are
+  configured, and the user consents in the UI.
 
 ## FastAPI backend for Android
 
@@ -113,10 +120,13 @@ host's instructions):
 5. Optional environment variables:
    - `SCAMDETECTOR_RATE_LIMIT` (default `30`)
    - `SCAMDETECTOR_RATE_WINDOW_SECONDS` (default `60`)
+   - `SCAMDETECTOR_REPUTATION_PROVIDER` and `SCAMDETECTOR_REPUTATION_API_KEY`
+     only if you deliberately enable consent-based reputation lookups
 6. Verify from a machine outside the host:
    - `curl https://YOUR-HOST/health`
    - `curl https://YOUR-HOST/ready`
-   - a `POST /v1/analyze` request using the schema in `docs/api.md`.
+   - a `POST /v1/analyze` request using the schema in `docs/api.md`
+   - a `POST /v3/scan` request, and `GET /v3/model`
 7. Set the `https://...` base URL in the Android app. Never use a public
    `http://` URL; the app rejects cleartext for non-local hosts.
 
@@ -125,11 +135,14 @@ app container is stateless apart from the in-process rate-limit counters.
 
 ### Backend security posture
 
-- Only the message text is accepted; extra fields are rejected.
+- Only bounded text, URL and image inputs are accepted; extra fields are
+  rejected and images are size/pixel limited.
 - Body capped at 32 KiB, text at 5,000 characters.
+- `/v1` remains SMS-only; `/v3` adds channel-aware text, structural URL, OCR, QR,
+  assistant, academy, incident, advisory and model-metadata endpoints.
 - Rate limit is in-process and per direct peer; use the hosting proxy's limit as
   the primary abuse control.
-- No CORS middleware, no message logging, no persistence, generic 500 errors.
+- No CORS middleware, no content logging, no persistence, generic 500 errors.
 - HSTS and no-store headers are sent. TLS certificate verification in the
   Android client uses the platform trust store and is not disabled.
 - The model checksum is verified before joblib deserialisation.

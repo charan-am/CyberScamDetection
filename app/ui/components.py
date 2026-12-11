@@ -36,7 +36,7 @@ def brandbar(version: str) -> str:
     <div class="cs-brand-logo">{art.logo(30)}</div>
     <div>
       <div class="cs-brand-name">Cyber<span>ScamDetection</span></div>
-      <div class="cs-brand-tag">Explainable SMS defence · v{esc(version)}</div>
+      <div class="cs-brand-tag">AI CyberGuardian · v{esc(version)}</div>
     </div>
   </div>
   <div class="cs-brand-status">
@@ -407,10 +407,12 @@ def phone_figure(caption: str, badge: str = "Illustration", badge_kind: str = "i
 
 def footer(version: str) -> str:
     links = [
-        ("Message Detection", "?page=detection"),
-        ("Cyber Awareness", "?page=awareness"),
-        ("Mobile Protection", "?page=mobile"),
-        ("Model Performance", "?page=performance"),
+        ("Scan Centre", "?page=scan"),
+        ("AI Assistant", "?page=assistant"),
+        ("Protection", "?page=protection"),
+        ("Cyber Academy", "?page=academy"),
+        ("Incident Response", "?page=incident"),
+        ("Analytics", "?page=analytics"),
         ("About", "?page=about"),
     ]
     link_html = "".join(

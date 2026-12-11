@@ -5,7 +5,7 @@
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ Presentation   app/streamlit_app.py   android/app/...        │
-│  Streamlit six-page UI; Android Share & Analyze; no training │
+│  Streamlit eight-section UI; Android client; no training     │
 └───────────────────────────┬──────────────────────────────────┘
                             │ Analysis / JSON
 ┌───────────────────────────▼──────────────────────────────────┐
