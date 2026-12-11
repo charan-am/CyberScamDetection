@@ -15,9 +15,10 @@ def render(go) -> None:
         c.page_intro(
             "About · Privacy · Licences",
             "An explainable SMS safety aid, built honestly",
-            "CyberScamDetection is a student project by Charan A M. It pairs an "
-            "English SMS classifier with Indian cyber-awareness guidance and makes "
-            "the limits of the evidence visible.",
+            "CyberScamDetection is the AI-Based Cyber Scam Detection and Awareness "
+            "System, a student project by Charan A M. It pairs an English SMS "
+            "classifier with Indian cyber-awareness guidance and makes the limits "
+            "of the evidence visible.",
         ),
         unsafe_allow_html=True,
     )
@@ -59,6 +60,7 @@ def render(go) -> None:
 <div class="cs-facts">
   <div><span>Developer</span><b>Charan A M</b></div>
   <div><span>Project</span><b>CyberScamDetection</b></div>
+  <div><span>Full title</span><b>AI-Based Cyber Scam Detection and Awareness System</b></div>
   <div><span>Type</span><b>Student PBL · educational</b></div>
   <div><span>Version</span><b>{c.esc(__version__)}</b></div>
   <div><span>Interface</span><b>Streamlit · FastAPI · Android</b></div>

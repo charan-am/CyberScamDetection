@@ -331,6 +331,7 @@ def test_about_page_has_developer_licences_and_privacy():
     rendered = _rendered(at)
     assert "Charan A M" in rendered
     assert "CyberScamDetection" in rendered
+    assert "AI-Based Cyber Scam Detection and Awareness System" in rendered
     assert "https://github.com/charan-am/CyberScamDetection" in rendered
     assert "UCI SMS Spam Collection" in rendered
     assert "CC BY 4.0" in rendered
