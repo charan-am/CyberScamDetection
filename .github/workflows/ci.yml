@@ -23,6 +23,17 @@ jobs:
         with:
           enable-cache: true
 
+      - name: Set up Node.js for the extension tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up JDK for the Android code checks
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Create virtual environment
         run: uv venv --python 3.12 .venv
 
