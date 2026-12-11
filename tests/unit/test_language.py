@@ -38,3 +38,35 @@ def test_kannada_ratio_counts_only_kannada_letters():
     assert kannada_ratio("") == 0.0
     ratio = kannada_ratio("ಕನ್ನಡ text")
     assert 0.0 < ratio < 1.0
+
+
+def test_minority_kannada_mixed_with_latin_is_not_routed_to_english():
+    text = (
+        "Your account is blocked please call us now "
+        "ನಿಮ್ಮ ಖಾತೆ ಬ್ಲಾಕ್ ಆಗಿದೆ"
+    )
+    assert detect_language(text) == "mixed"
+
+
+def test_devanagari_mixed_with_latin_is_not_routed_to_english():
+    text = "Your KYC is pending call now आपका खाता बंद हो जाएगा"
+    assert detect_language(text) == "mixed"
+
+
+def test_devanagari_only_is_other_script():
+    assert detect_language("आपका खाता बंद हो जाएगा") == "other"
+
+
+def test_emoji_only_is_unknown():
+    assert detect_language("😀😀😀") == "unknown"
+
+
+def test_punctuation_only_is_unknown():
+    assert detect_language("!!! ... ???") == "unknown"
+
+
+def test_accented_latin_is_still_routed_as_latin_script():
+    # Routing is by script, not language identification: this is Latin text and
+    # is therefore sent to the English classifier, which is documented as a
+    # limitation rather than proof that the message is English.
+    assert detect_language("Votre compte est bloqué, appelez-nous") == "en"

@@ -1,0 +1,5 @@
+# Preserve the exact bytes of the original UCI corpus. The recorded dataset
+# SHA-256 and the committed model artifact depend on LF line endings, so Git
+# must not convert this file to CRLF on a Windows checkout.
+data/raw/SMSSpamCollection -text
+data/raw/readme -text

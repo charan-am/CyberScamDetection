@@ -4,6 +4,8 @@ An explainable machine-learning application that classifies English SMS messages
 ordinary (ham) or scam-like (spam), explains the model's decision, and teaches Indian
 users to recognise and report real scam patterns in **English and Kannada**.
 
+**Developed by Charan A M.**
+
 The project was built as a PBL (project-based learning) submission. It is a genuine
 end-to-end ML system: a real public dataset, reproducible training, a checksummed model
 artifact, a tested Streamlit interface, and documented performance measured on held-out
@@ -13,26 +15,30 @@ data. No metric in this repository is invented.
 
 ## What the application does
 
-Four user-facing areas, available as tabs in one Streamlit app:
+Six user-facing pages, routed with `?page=` query parameters and a responsive
+primary navigation bar in one Streamlit app:
 
-| Area | Contents |
+| Page | Contents |
 |---|---|
-| **Message detection** | Paste an SMS, get the predicted class, an animated 0–10 **Model Spam Signal** gauge with the real decision threshold marked, the words that moved the decision, rule-based message characteristics, related awareness topics and safety guidance |
-| **Cyber awareness** | Seven Indian scam categories — UPI, OTP, phishing, fake jobs, lottery/prize, investment, banking impersonation/KYC — in English and Kannada, plus official reporting channels with verified dates |
-| **Model performance** | Real test-split metrics, confusion matrix, baseline comparison, model configuration, and an explicit list of what the numbers do not cover |
-| **About & privacy** | How a prediction is produced, dataset attribution, model artifact details, honest local-versus-hosted privacy explanation, licences |
+| **Home** | Shield hero ("Think Before You Click"), calls to action, real held-out metrics, four feature cards, the three-layer model, and emergency reporting |
+| **Message Detection** | Paste an SMS, get the predicted class, an animated 0–10 **Model Spam Signal** gauge with the real decision threshold marked, the words that moved the decision, rule-based message characteristics, related awareness topics and safety guidance |
+| **Cyber Awareness** | Seven interactive Indian scam categories — UPI, OTP, phishing, fake jobs, lottery/prize, investment, banking impersonation/KYC — in English and Kannada, plus official reporting channels with verified dates |
+| **Mobile Protection** | The Android Share & Analyze workflow, an illustration clearly marked as not a screenshot, APK availability, install/backend instructions, and an honest emulator/physical-device/HTTPS status table |
+| **Model Performance** | Real test-split metrics, confusion-matrix heatmap, baseline comparison, dataset split, exact configuration, methodology, limitations and checksum integrity |
+| **About** | Developer and objectives, stack and architecture, dataset attribution, local-versus-hosted privacy explanation, licences and a professional footer |
 
 The three analysis layers are deliberately kept separate and labelled in the interface:
 
 1. **Model prediction and explanation** — logistic-regression coefficients × TF-IDF values.
 2. **Rule-based characteristics** — links, OTP requests, prize claims, urgency, amounts.
-3. **Verified awareness guidance** — curated advice from `content/*.json`, independent of the model.
+3. **Curated awareness guidance** — advice from `content/*.json`, independent of the model.
 
-The classifier is **English-only**. The interface detects Kannada script and does not
-send those messages through the English model; it explains that Kannada detection is
-not available yet instead of guessing. Kannada awareness content exists but is marked
-`reviewed: false` until a Kannada speaker verifies it. Romanised Kannada is not
-supported. The dataset assessment is in `docs/kannada-assessment.md`.
+The classifier is **English-only**. The interface routes text by writing system:
+Latin-script messages go to the English model, while Kannada, other non-Latin scripts
+and materially mixed-script messages are recognised and not scored. Script routing
+does **not** prove that a message is English, and Romanised Kannada is not detected.
+Kannada awareness content exists but is marked `reviewed: false` until a Kannada
+speaker verifies it. The dataset assessment is in `docs/kannada-assessment.md`.
 
 ---
 
@@ -63,8 +69,28 @@ python scripts\train_model.py
 python scripts\verify_artifact.py
 ```
 
-`python -m pytest` runs the full suite (99 tests). The expected result is
-`99 passed`.
+`python -m pytest` runs the full suite (194 tests). The expected result is
+`194 passed, 1 warning`; the warning is a third-party Starlette/httpx
+deprecation note, not project code.
+
+### Android app and HTTP API
+
+The same analysis service also backs a native Android **Share & Analyze** app and
+an HTTP API:
+
+```cmd
+:: start the API used by the Android app
+.venv\Scripts\python.exe -m uvicorn scamdetector.api:app --host 127.0.0.1 --port 8000
+
+:: build the debug APK (Android SDK build tools + JDK)
+powershell -ExecutionPolicy Bypass -File android\build_apk.ps1
+```
+
+The Streamlit website and the API call the **same** `scamdetector.service` code,
+so they return identical analysis for the same message. See `docs/api.md`,
+`backend/README.md` and `android/README.md`. The APK is a thin client: it holds
+no model, requests only `INTERNET`, never reads the SMS inbox and never opens
+links.
 
 ---
 
@@ -102,10 +128,19 @@ that dataset, not on modern WhatsApp, email or voice scams.
 
 ```
 CyberScamDetection/
+├── .gitattributes               # keeps the raw UCI corpus bytes stable
 ├── app/
 │   └── streamlit_app.py          # the only Streamlit entry point
+├── android/
+│   ├── app/src/main/             # native Java Share & Analyze client
+│   ├── tools/                    # desktop smoke tests for the client code
+│   ├── build_apk.ps1             # SDK-build-tools-only debug APK build
+│   └── README.md                 # install, connect and demo steps
+├── backend/
+│   ├── Dockerfile                # independent FastAPI HTTPS deployment
+│   └── README.md
 ├── content/
-│   ├── awareness_en.json         # reviewed English awareness content
+│   ├── awareness_en.json         # curated English awareness content
 │   ├── awareness_kn.json         # Kannada content, review status false
 │   └── reporting.json            # official Indian reporting channels + dates
 ├── data/
@@ -135,6 +170,7 @@ CyberScamDetection/
 │   ├── evaluate.py               # metrics, baselines, reports
 │   ├── predict.py                # checksum verification, validation, inference
 │   ├── explain.py                # contributions and rule-based signals
+│   ├── textmatch.py              # whole-word and phrase matching for rules
 │   ├── language.py               # script detection for English/Kannada routing
 │   ├── guidance.py               # message characteristics -> awareness topics
 │   ├── present.py                # honest UI strings and 0-10 gauge maths
@@ -172,11 +208,12 @@ python -m pytest
 python -m pytest -m "not slow"
 ```
 
-The suite covers data parsing and integrity, dedupe and leakage, threshold selection,
-artifact checksum and version checks, prediction validation, script routing, contextual
-topic selection, gauge conversion and its disclaimer, explanation direction, presentation
-strings, content schema and review flags, and the Streamlit app itself through
-`streamlit.testing.v1.AppTest`.
+The suite covers data parsing and integrity, canonical dataset bytes, dedupe and leakage,
+threshold selection, artifact checksum and version checks, prediction validation, script
+and mixed-script routing, whole-word rule matching, contextual topic selection, stale-
+result invalidation, gauge conversion and its disclaimer, explanation direction,
+presentation strings, content schema and review flags, and the Streamlit app itself
+through `streamlit.testing.v1.AppTest`.
 
 ---
 

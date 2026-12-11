@@ -1,4 +1,4 @@
-# Model card — SMS scam classifier v0.1.0
+# Model card — SMS scam classifier (artifact v0.1.0)
 
 ## Overview
 
@@ -6,7 +6,8 @@
 |---|---|
 | Task | Binary text classification: `ham` (ordinary SMS) vs `spam` (unwanted or fraudulent SMS) |
 | Model | scikit-learn `Pipeline`: TF-IDF vectoriser + `LogisticRegression` |
-| Version | 0.1.0 |
+| Artifact version | 0.1.0 (recorded inside `models/scam_clf.joblib`) |
+| Package version | 0.1.1 (`pyproject.toml`; the package patch release did not retrain or change the artifact) |
 | Trained at | 2026-11-18T08:48:38+00:00 |
 | Trained by | Charan A M, for a PBL submission |
 | Artifact | `models/scam_clf.joblib` (194,174 bytes) |
@@ -26,7 +27,8 @@
 - Any decision with legal, financial or safety consequences.
 - Screening WhatsApp, RCS, email, voice calls, screenshots or images.
 - Kannada, Hindi or other Indian-language messages: the model has never seen them. The app
-  detects Kannada script, declines to score it, and says so rather than guessing.
+  routes by writing system and declines to score Kannada, other non-Latin scripts and
+  materially mixed-script text, saying so rather than guessing.
 - Detecting every kind of cyber scam, or confirming that a message is a crime.
 - Production deployment, multi-tenant use, or autonomous blocking of messages.
 

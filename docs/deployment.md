@@ -1,8 +1,16 @@
-# Deployment readiness — Streamlit Community Cloud
+# Deployment readiness — Streamlit and FastAPI
 
-Date: 2026-11-18
-Target: Streamlit Community Cloud, Python 3.12, single entry point
-`app/streamlit_app.py`. No paid APIs, no external inference service, no secrets.
+Date: 2026-12-09
+
+Targets:
+
+- Streamlit Community Cloud, Python 3.12, single entry point
+  `app/streamlit_app.py`;
+- an independent HTTPS deployment of the FastAPI backend in
+  `backend/Dockerfile`, used by the Android app.
+
+No paid APIs, no external inference service, no credentials are required by the
+code. No hosting account or credential is assumed in these instructions.
 
 ## Application facts the platform depends on
 
@@ -13,7 +21,7 @@ Target: Streamlit Community Cloud, Python 3.12, single entry point
 | Dependencies | `requirements.txt`, 39 pinned runtime packages including `streamlit==1.67.0` |
 | Model artifact | `models/scam_clf.joblib` (194 KB) committed with `models/scam_clf.joblib.sha256` |
 | Content | `content/*.json` committed |
-| Metrics | `reports/metrics.json` committed; Performance tab reads it |
+| Metrics | `reports/metrics.json` committed; Model Performance page reads it |
 | Paths | Resolved from `config.PROJECT_ROOT` via `__file__`, not from the shell's directory |
 | Case sensitivity | All imports, module names and content paths are lowercase and match their files |
 | `src/` imports | `app/streamlit_app.py` inserts `<repo>/src` into `sys.path`, so no `pip install -e .` is needed at runtime |
@@ -21,9 +29,11 @@ Target: Streamlit Community Cloud, Python 3.12, single entry point
 | Telemetry | `.streamlit/config.toml` sets `gatherUsageStats = false` |
 | Theme | `.streamlit/config.toml` applies the dark theme on any host |
 
-## Deploy steps (owner action, not performed here)
+## Deploy steps (already performed by the owner)
 
-The repository has **not** been pushed to GitHub by this project. Once the owner pushes:
+The repository is public at `https://github.com/charan-am/CyberScamDetection` and the app
+is live at `https://charan-cyber-scam-detection.streamlit.app/` (checked on 2026-12-09,
+HTTP 200). The steps below document how it was deployed and how to redeploy:
 
 1. Sign in to Streamlit Community Cloud and choose **New app**.
 2. Repository: `charan-am/CyberScamDetection`; branch: `master`.
@@ -39,18 +49,18 @@ warm process.
 
 | Check | Expected |
 |---|---|
-| App loads | Four tabs: Message detection, Cyber awareness, Model performance, About & privacy |
+| App loads | Six pages: Home, Message Detection, Cyber Awareness, Mobile Protection, Model Performance, About |
 | Example message | "Likely spam", gauge around 9/10, threshold marker near 2.7 |
 | Ham message | "No spam pattern detected" plus the safety caveat |
 | Kannada message | Warning that Kannada detection is not available; no gauge, no prediction |
 | Cyber awareness | English and Kannada content; Kannada warning visible |
 | Performance | F1 0.9394, precision 0.8986, recall 0.9841 from the committed metrics file |
-| About & privacy | Local and hosted explanations, both displayed |
-| Credit | "Built by Charan AM" at the bottom |
+| About | Local and hosted explanations, both displayed |
+| Credit | "Developed by Charan A M" at the bottom |
 
 ## Hosted privacy wording
 
-The About tab states the following, and it should stay in sync with
+The About page states the following, and it should stay in sync with
 `present.hosted_privacy_note()`:
 
 > When this app runs on Streamlit Community Cloud, the message you submit is sent to
@@ -72,3 +82,60 @@ infrastructure this project does not control.
   differs; rebuild the artifact with `python scripts\train_model.py` if Cloud ever
   installs a different scikit-learn minor version.
 - The Kannada content is still `reviewed: false`; hosting does not change that.
+
+## FastAPI backend for Android
+
+The Android app needs a publicly reachable HTTPS origin. Streamlit Community
+Cloud does **not** serve this API; deploy the backend separately.
+
+Build and run locally:
+
+```powershell
+docker build -f backend/Dockerfile -t cyberscamdetection-api .
+docker run --rm -p 8000:8000 cyberscamdetection-api
+```
+
+Or without Docker:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn scamdetector.api:app --host 127.0.0.1 --port 8000
+```
+
+Generic deployment procedure (replace the provider-specific UI steps with your
+host's instructions):
+
+1. After approval, push the branch and merge it to the branch the host builds.
+2. Create a web service with build context = repository root and Dockerfile =
+   `backend/Dockerfile`.
+3. Container port: `8000`. Health-check path: `/ready`.
+4. Expose HTTPS only. The container listens on plain HTTP internally; the host's
+   TLS-terminating proxy must be the public endpoint.
+5. Optional environment variables:
+   - `SCAMDETECTOR_RATE_LIMIT` (default `30`)
+   - `SCAMDETECTOR_RATE_WINDOW_SECONDS` (default `60`)
+6. Verify from a machine outside the host:
+   - `curl https://YOUR-HOST/health`
+   - `curl https://YOUR-HOST/ready`
+   - a `POST /v1/analyze` request using the schema in `docs/api.md`.
+7. Set the `https://...` base URL in the Android app. Never use a public
+   `http://` URL; the app rejects cleartext for non-local hosts.
+
+There is no database, persistent disk, GPU, secret or paid API dependency. The
+app container is stateless apart from the in-process rate-limit counters.
+
+### Backend security posture
+
+- Only the message text is accepted; extra fields are rejected.
+- Body capped at 32 KiB, text at 5,000 characters.
+- Rate limit is in-process and per direct peer; use the hosting proxy's limit as
+  the primary abuse control.
+- No CORS middleware, no message logging, no persistence, generic 500 errors.
+- HSTS and no-store headers are sent. TLS certificate verification in the
+  Android client uses the platform trust store and is not disabled.
+- The model checksum is verified before joblib deserialisation.
+
+### What was not done
+
+No hosting account or credential was available, so no public backend was
+deployed during this cycle. The Streamlit deployment and its URL were verified
+independently; the API deployment steps above remain a manual action.

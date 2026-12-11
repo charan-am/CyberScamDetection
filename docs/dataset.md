@@ -13,7 +13,7 @@ Messages are British and Singaporean in origin, dominated by 2003–2011 SMS
 vocabulary: ringtone downloads, "claim your prize", premium-rate reply numbers,
 competition lines. The corpus contains **no** UPI, OTP, KYC, fake-job or investment
 scam messages in modern Indian form. That gap is the single most important fact about
-this dataset for the project (see `docs/model_card.md`).
+this dataset for the project (see `docs/model-card.md`).
 
 ## Why this dataset
 
@@ -31,7 +31,7 @@ asks users to cite the DocEng 2011 paper and to notify the authors of use, and
 provides the corpus "as is" without warranty.
 
 The project code is MIT licensed; the dataset is **not** covered by that licence.
-See `THIRD_PARTY_NOTICES.md` and `docs/licensing.md`.
+See `THIRD_PARTY_NOTICES.md` for the full attribution and licence separation.
 
 ## Integrity
 

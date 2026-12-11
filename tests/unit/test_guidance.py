@@ -38,8 +38,38 @@ def test_bank_account_warning_maps_to_banking_impersonation():
     assert topics[0] == "banking"
 
 
-def test_default_topics_when_no_signal_matches():
-    assert related_category_ids([], "Hello, see you at six") == ["phishing", "otp"]
+def test_account_blocked_warning_maps_to_banking_without_bank_keyword():
+    from scamdetector.explain import detect_signals
+
+    text = "Your account is blocked. Verify now."
+    codes = [signal.code for signal in detect_signals(text)]
+    assert related_category_ids(codes, text)[0] == "banking"
+
+
+def test_no_topics_when_no_signal_matches():
+    assert related_category_ids([], "Hello, see you at six") == []
+
+
+def test_ordinary_message_gets_no_scam_topic():
+    assert related_category_ids([], "Please call me when you reach home.") == []
+
+
+def test_bare_money_amount_does_not_imply_upi():
+    # A detected amount is a rule characteristic, not evidence of a UPI scam.
+    assert related_category_ids(["amount"], "I paid Rs 500 for dinner") == []
+
+
+def test_substrings_do_not_create_false_topics():
+    assert related_category_ids([], "This is a stupid shopping trip") == []
+    assert related_category_ids([], "My accountant will send the papers") == []
+
+
+def test_generic_non_banking_use_of_blocked_does_not_create_banking_topic():
+    from scamdetector.explain import detect_signals
+
+    text = "The road is blocked near the market, take another route."
+    codes = [signal.code for signal in detect_signals(text)]
+    assert "banking" not in related_category_ids(codes, text)
 
 
 def test_topics_are_unique_and_limited():
@@ -52,4 +82,4 @@ def test_topics_are_unique_and_limited():
 
 
 def test_unknown_signal_codes_are_ignored():
-    assert related_category_ids(["mystery"], "plain message") == ["phishing", "otp"]
+    assert related_category_ids(["mystery"], "plain message") == []

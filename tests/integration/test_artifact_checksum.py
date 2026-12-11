@@ -1,6 +1,7 @@
 import pytest
 
 from scamdetector import config
+from scamdetector.data import sha256_file as dataset_sha256
 from scamdetector.predict import ArtifactError, load_artifact, predict_message, verify_artifact
 
 
@@ -16,6 +17,14 @@ def test_recorded_artifact_verifies(real_artifact):
     digest = verify_artifact()
     assert len(digest) == 64
     assert real_artifact["dataset_hash"] == config.DATASET_SHA256
+
+
+@pytest.mark.integration
+def test_raw_dataset_bytes_match_the_canonical_uci_release():
+    # Regression guard for Windows line-ending conversion. The recorded artifact
+    # hash depends on these exact bytes, so a CRLF checkout must fail loudly.
+    assert config.RAW_DATASET.is_file()
+    assert dataset_sha256(config.RAW_DATASET) == config.DATASET_SHA256
 
 
 @pytest.mark.integration

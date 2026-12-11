@@ -19,9 +19,22 @@ data/processed/
 .streamlit/secrets.toml
 *.log
 
+# Android build output, local configuration and signing material
+android/.gradle/
+android/local.properties
+android/.idea/
+*.jks
+*.keystore
+*.apk
+*.aab
+
 # OS noise
 Thumbs.db
 .DS_Store
 
 # Agent scratch workspace (ledger, review packages)
 .superpowers/
+
+# Internal browser-verification scripts and local QA screenshots.
+# They are development evidence, not part of the public website release.
+verification/

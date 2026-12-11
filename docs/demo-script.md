@@ -65,7 +65,7 @@ In the terminal:
 python -m pytest
 ```
 
-Expect `99 passed`. Then:
+Expect `154 passed`. Then:
 
 ```cmd
 git log --oneline
@@ -86,8 +86,9 @@ which weights recall twice as heavily as precision: missing a scam is worse than
 alarm. The test split was untouched during that choice.
 
 **Can it detect Kannada scams?** Not yet. The model is English-only, and the interface
-detects Kannada script and says so instead of scoring it. Kannada exists as awareness
-content, still awaiting native-speaker review.
+recognises Kannada, other non-Latin scripts and materially mixed-script text, and says so
+instead of scoring them. Kannada exists as awareness content, still awaiting
+native-speaker review.
 
 **Is the score a probability?** No. It is uncalibrated model output. The 0–10 gauge is
 a linear rescaling for display only, with the real threshold marked, and the caption says

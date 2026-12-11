@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Cyber Scam Detection</string>
+    <!-- Emulator default. For a physical device use adb reverse and 127.0.0.1. -->
+    <string name="backend_url">http://10.0.2.2:8000</string>
+</resources>

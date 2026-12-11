@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Iterable
 
+from .textmatch import find_terms
+
 __all__ = ["related_category_ids", "SIGNAL_TOPICS"]
 
 #: Rule-based signal codes from :func:`scamdetector.explain.detect_signals`.
@@ -21,23 +23,40 @@ SIGNAL_TOPICS = {
     "short_url": "phishing",
     "email": "phishing",
     "payment": "upi",
-    "amount": "upi",
 }
 
-#: Plain-language cues for topics that have no dedicated signal code.
-UPI_CUES = ("upi", "qr code", "collect request", "gpay", "google pay", "phonepe", "paytm")
+#: Plain-language cues for topics that have no dedicated signal code. Matching
+#: is whole-word/phrase based, so "upi" does not match "stupid" and "account"
+#: does not match "accountant".
+UPI_CUES = (
+    "upi",
+    "qr code",
+    "collect request",
+    "gpay",
+    "google pay",
+    "phonepe",
+    "paytm",
+    "vpa",
+)
 BANKING_CUES = (
     "bank",
+    "banking",
+    "bank account",
     "account",
+    "account number",
     "kyc",
-    "verify",
-    "blocked",
-    "suspended",
-    "frozen",
-    "debit card",
-    "credit card",
     "net banking",
     "netbanking",
+    "debit card",
+    "credit card",
+    "atm card",
+    "ifsc",
+    "account blocked",
+    "account suspended",
+    "account frozen",
+    "account deactivated",
+    "account will be blocked",
+    "account will be suspended",
 )
 
 #: Most specific topics first; links alone fall through to phishing last.
@@ -58,14 +77,15 @@ def related_category_ids(
         if category_id:
             found.add(category_id)
 
-    lowered = text.lower()
-    if any(cue in lowered for cue in UPI_CUES):
+    if find_terms(text, UPI_CUES):
         found.add("upi")
-    if any(cue in lowered for cue in BANKING_CUES):
+    if find_terms(text, BANKING_CUES):
         found.add("banking")
 
     if not found:
-        return ["phishing", "otp"][: max(limit, 1)]
+        # No relevant topic: the interface shows neutral general-safety advice
+        # instead of inventing a scam category for an ordinary message.
+        return []
 
     ordered = [category_id for category_id in PRIORITY if category_id in found]
     return ordered[: max(limit, 1)]

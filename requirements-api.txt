@@ -1,0 +1,7 @@
+# Minimal runtime dependencies for the FastAPI backend.
+# The model artifact requires the pinned scikit-learn version.
+fastapi==0.165.2
+pydantic==2.14.4
+uvicorn==0.54.0
+scikit-learn==1.9.1
+joblib==1.6.0

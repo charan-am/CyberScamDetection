@@ -58,7 +58,8 @@ Kannada messages, evaluated on a held-out split, with an honest comparison to a 
 
 Implement the **honest fallback** specified in the enhancement brief:
 
-- The interface detects Kannada script and **does not score** those messages.
+- The interface recognises Kannada script and **does not score** those messages. It also
+  declines materially mixed-script and other non-Latin text.
 - It states that Kannada detection is not available yet, and why.
 - Kannada awareness guidance stays available, still marked `reviewed: false`.
 - No machine-translated English corpus is used as a substitute, because translated

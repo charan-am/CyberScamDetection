@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from . import config
 from .features import normalise_text
+from .textmatch import find_matches, find_term_spans, find_terms
 
 _URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _SHORT_URL_RE = re.compile(r"(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd)", re.IGNORECASE)
@@ -67,9 +68,128 @@ def top_contributions(pipeline, text: str, k: int = config.TOP_K_TERMS):
     return positive[:k], negative[:k]
 
 
-def _matching_terms(text: str, terms: tuple[str, ...]) -> list[str]:
+#: Verbs that turn a mention of a code or password into a request for it.
+_OTP_REQUEST_CUES = (
+    "share",
+    "send",
+    "give",
+    "tell",
+    "provide",
+    "enter",
+    "submit",
+    "forward",
+    "reply with",
+    "confirm",
+    "verify",
+    "type",
+    "read out",
+    "dictate",
+)
+
+#: Phrases that negate a nearby request, as in "do not share your OTP".
+_NEGATION_PREFIXES = (
+    "do not",
+    "don't",
+    "never",
+    "without",
+    "no need to",
+    "not required to",
+)
+
+#: How close (in characters) a request verb must be to a sensitive term.
+_REQUEST_WINDOW = 50
+
+#: Weak cues that are ordinary English outside a scam-like context. A message
+#: that only contains these words should not be labelled as urgent or a prize.
+_WEAK_URGENCY_TERMS = frozenset({"blocked", "suspended", "deactivated"})
+_URGENCY_CONTEXT_TERMS = (
+    "account",
+    "card",
+    "sim",
+    "service",
+    "bank",
+    "kyc",
+    "payment",
+    "upi",
+    "otp",
+    "verify",
+    "subscription",
+    "number",
+    "policy",
+)
+_WEAK_PRIZE_TERMS = frozenset({"won", "winner", "reward", "congratulations"})
+_PRIZE_CONTEXT_TERMS = (
+    "claim",
+    "free",
+    "gift",
+    "award",
+    "voucher",
+    "coupon",
+    "cash",
+    "draw",
+    "jackpot",
+    "lottery",
+    "prize",
+)
+
+
+def _weak_terms_have_context(
+    text: str,
+    matched: list[str],
+    weak: frozenset[str],
+    context_terms: tuple[str, ...],
+    *,
+    amount_counts_as_context: bool = False,
+) -> bool:
+    """Return True when a weak cue has enough context to be meaningful.
+
+    A strong cue (one not in *weak*) always qualifies. If every match is weak,
+    the message must also contain a contextual term, or a money amount when
+    *amount_counts_as_context* is set. This prevents "I won the match" from
+    being reported as a prize claim and "the road is blocked" from being
+    reported as urgency.
+    """
+    if any(term not in weak for term in matched):
+        return True
+    if amount_counts_as_context and _AMOUNT_RE.search(text):
+        return True
+    return bool(find_terms(text, context_terms))
+
+
+def _spans_are_near(
+    first: tuple[int, int], second: tuple[int, int], gap: int = _REQUEST_WINDOW
+) -> bool:
+    first_start, first_end = first
+    second_start, second_end = second
+    return not (
+        first_end + gap < second_start or second_end + gap < first_start
+    )
+
+
+def _requests_sensitive(text: str) -> bool:
+    """Return True when the text asks the reader to reveal a code or password.
+
+    A bare mention such as "Your OTP is 482913" is not a request. A warning such
+    as "Do not share your OTP" is not a request either. Only a request verb close
+    to a sensitive term, without a negating phrase immediately before it, counts.
+    """
+    sensitive_spans = find_term_spans(text, config.OTP_TERMS)
+    if not sensitive_spans:
+        return False
+
     lowered = text.lower()
-    return [term for term in terms if term in lowered]
+    for cue in _OTP_REQUEST_CUES:
+        for match in find_matches(lowered, cue):
+            cue_span = (match.start(), match.end())
+            if not any(
+                _spans_are_near(cue_span, span) for span in sensitive_spans
+            ):
+                continue
+            prefix = lowered[max(0, match.start() - 24) : match.start()]
+            if any(negation in prefix for negation in _NEGATION_PREFIXES):
+                continue
+            return True
+    return False
 
 
 def _caps_ratio(text: str) -> float:
@@ -100,32 +220,53 @@ def detect_signals(text: str) -> list[Signal]:
     if _AMOUNT_RE.search(text):
         signals.append(Signal("amount", "Mentions a money amount", "Money requests or offers deserve extra checks."))
 
-    urgency = _matching_terms(text, config.URGENCY_TERMS)
-    if urgency:
+    urgency = find_terms(text, config.URGENCY_TERMS)
+    if urgency and _weak_terms_have_context(
+        text, urgency, _WEAK_URGENCY_TERMS, _URGENCY_CONTEXT_TERMS
+    ):
         signals.append(
             Signal("urgency", "Uses pressure or urgency", f"Terms: {', '.join(urgency[:4])}.")
         )
-    prizes = _matching_terms(text, config.PRIZE_TERMS)
-    if prizes:
+    prizes = find_terms(text, config.PRIZE_TERMS)
+    if prizes and _weak_terms_have_context(
+        text,
+        prizes,
+        _WEAK_PRIZE_TERMS,
+        _PRIZE_CONTEXT_TERMS,
+        amount_counts_as_context=True,
+    ):
         signals.append(
             Signal("prize", "Mentions a prize or lottery", f"Terms: {', '.join(prizes[:4])}.")
         )
-    otp = _matching_terms(text, config.OTP_TERMS)
+    otp = find_terms(text, config.OTP_TERMS)
     if otp:
-        signals.append(
-            Signal("otp", "Asks about a code, PIN or password", "Never share an OTP, PIN, CVV or password.")
-        )
-    payments = _matching_terms(text, config.PAYMENT_TERMS)
+        if _requests_sensitive(text):
+            signals.append(
+                Signal(
+                    "otp",
+                    "Asks you to share a code, PIN or password",
+                    "Genuine organisations do not ask for an OTP, PIN, CVV or password.",
+                )
+            )
+        else:
+            signals.append(
+                Signal(
+                    "otp",
+                    "Mentions a code, PIN or password",
+                    "A code or password appears in the message; never share it with anyone.",
+                )
+            )
+    payments = find_terms(text, config.PAYMENT_TERMS)
     if payments:
         signals.append(
             Signal("payment", "References a payment method or bank process", f"Terms: {', '.join(payments[:4])}.")
         )
-    jobs = _matching_terms(text, config.JOB_TERMS)
+    jobs = find_terms(text, config.JOB_TERMS)
     if jobs:
         signals.append(
             Signal("job", "Looks like a job or earning offer", f"Terms: {', '.join(jobs[:4])}.")
         )
-    investments = _matching_terms(text, config.INVESTMENT_TERMS)
+    investments = find_terms(text, config.INVESTMENT_TERMS)
     if investments:
         signals.append(
             Signal("investment", "Looks like an investment pitch", f"Terms: {', '.join(investments[:4])}.")

@@ -5,10 +5,15 @@ from scamdetector.data import load_all_splits, prepare_dataset, verify_no_leakag
 
 
 @pytest.fixture(scope="module")
-def splits():
-    if not config.TRAIN_CSV.exists():
-        prepare_dataset()
-    return load_all_splits()
+def splits(tmp_path_factory):
+    """Build the real splits in an isolated directory.
+
+    The fixture must not write to ``data/processed`` or ``reports``: tests are
+    read-only with respect to the working tree.
+    """
+    base = tmp_path_factory.mktemp("leakage")
+    prepare_dataset(out_dir=base / "processed", reports_dir=base / "reports")
+    return load_all_splits(base / "processed")
 
 
 @pytest.mark.integration

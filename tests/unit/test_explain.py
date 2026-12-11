@@ -52,6 +52,66 @@ def test_plain_message_has_no_signals():
 
 
 @pytest.mark.unit
+def test_substrings_do_not_create_false_sensitive_term_signals():
+    codes = {signal.code for signal in detect_signals("This is a stupid shopping trip")}
+    assert "otp" not in codes
+    assert "payment" not in codes
+
+
+@pytest.mark.unit
+def test_won_inside_wonderful_is_not_a_prize_signal():
+    codes = {signal.code for signal in detect_signals("I had a wonderful time yesterday")}
+    assert "prize" not in codes
+
+
+@pytest.mark.unit
+def test_ordinary_use_of_won_is_not_a_prize_signal():
+    codes = {signal.code for signal in detect_signals("I won the inter-college match yesterday")}
+    assert "prize" not in codes
+
+
+@pytest.mark.unit
+def test_ordinary_use_of_blocked_is_not_urgency():
+    codes = {signal.code for signal in detect_signals("The road is blocked near the market")}
+    assert "urgency" not in codes
+
+
+@pytest.mark.unit
+def test_blocked_account_is_urgency():
+    codes = {signal.code for signal in detect_signals("Your account will be blocked today")}
+    assert "urgency" in codes
+
+
+@pytest.mark.unit
+def test_won_with_money_amount_is_a_prize_signal():
+    codes = {signal.code for signal in detect_signals("You won Rs 25,00,000")}
+    assert "prize" in codes
+
+
+@pytest.mark.unit
+def test_otp_mention_is_not_labelled_as_a_request():
+    signals = [
+        signal for signal in detect_signals(
+            "Your OTP is 482913. Do not share it with anyone."
+        )
+        if signal.code == "otp"
+    ]
+    assert len(signals) == 1
+    assert "Mentions" in signals[0].label
+    assert "Asks" not in signals[0].label
+
+
+@pytest.mark.unit
+def test_otp_request_is_labelled_as_a_request():
+    signals = [
+        signal for signal in detect_signals("Share your OTP with our agent now")
+        if signal.code == "otp"
+    ]
+    assert signals
+    assert "Asks" in signals[0].label
+
+
+@pytest.mark.unit
 def test_signal_details_are_human_readable():
     for signal in detect_signals("http://x.example"):
         assert signal.label and signal.label[0].isupper()
