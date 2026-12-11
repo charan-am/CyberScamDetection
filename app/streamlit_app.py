@@ -25,8 +25,9 @@ import sys
 from pathlib import Path
 
 # Allow `streamlit run app/streamlit_app.py` from a checkout without installing.
-# Streamlit Community Cloud executes this file from the repository root, so both
-# the UI package directory and the domain package need an explicit path entry.
+# Streamlit Community Cloud executes this file from the repository root as the
+# app's main file, so both the UI package directory and the domain package need
+# an explicit path entry.
 APP_DIR = Path(__file__).resolve().parent
 SRC = APP_DIR.parent / "src"
 for entry in (APP_DIR, SRC):
