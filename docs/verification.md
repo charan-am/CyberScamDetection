@@ -453,9 +453,76 @@ This is a point-in-time check against the advisory database on 2026-12-12, not
 a guarantee about future disclosures. Docker is not installed, so the image and
 its OS packages were not scanned.
 
-## Hosted deployment
+## Hosted deployment (published 2026-12-12)
 
-`master` and the public Streamlit deployment were deliberately left untouched
-during V3 development. The hosted app therefore serves the pre-V3 commit until
-the branch is reviewed, merged and the app is rebooted. Hosted V3 behaviour is
-**not** claimed as verified.
+The V3 release is live. The public app is
+`https://charan-cyber-scam-detection.streamlit.app/`, built from `master`
+(merge `88a5f12`, follow-up `21e3281`) with the app settings repository
+`charan-am/CyberScamDetection`, branch `master`, main file
+`app/streamlit_app.py`.
+
+The app's Cloud runtime reports **Python 3.14**, not 3.12: the public app
+configuration (`/api/v2/app/disambiguate`) returns `pythonVersion` 3.14, and
+Streamlit Cloud does not allow changing that in place. The code, all 41 pins and
+an AppTest render were therefore also verified locally on Python 3.14.3
+(`uv pip install -r requirements.txt` + imports + `streamlit.testing` AppTest
+with no exceptions), and `requires-python` was widened to `>=3.12,<3.15`.
+`.python-version` still pins 3.12.16 for local development and CI.
+
+The first build after the merge failed to start ("Error running app", health
+503). The deployment-relevant change was the new `packages.txt`, which contained
+comment lines and `libglib2.0-0`. It now contains package names only:
+
+```
+tesseract-ocr
+tesseract-ocr-eng
+```
+
+`opencv-python-headless` does not need glib, so no GUI library is requested. The
+next push rebuilt automatically; no dashboard action was needed.
+
+### Hosted browser verification
+
+Run with Playwright/Chromium (headless, 1366×1000 desktop and 360×780 mobile)
+against the public URL. Full JSON and screenshots are in the git-ignored
+`verification/` (`hosted-verification.json`, `hosted-*.png`).
+
+| Check | Result |
+|---|---|
+| App title / badge | `AI CyberGuardian — CyberScamDetection V3 · Streamlit`; `V3.0.0` badge visible |
+| Author credit | "Developed by Charan A M" in the footer |
+| Eight sections | Home, Scan Centre, AI Assistant, Protection, Cyber Academy, Incident Response, Analytics, About all switch and render |
+| SMS | Example lottery/OTP SMS → "Likely spam", English SMS model layer 10.0/10, threshold 2.7/10, rule evidence, separate layers |
+| WhatsApp text | Rules and indicators shown, **no** model score, validation caveat present |
+| E-mail text | Rules shown, **no** model score |
+| URL | `sbi-kyc-verify.example`-style address: host shown, structural findings, "reputation not checked", never-fetched note |
+| Screenshot OCR | Tesseract on the host: 95% mean word confidence, `URGENT` and `OTP` extracted, editable corrected text; corrected-text run returned "Likely spam" with the model layer |
+| QR | `upi://pay` decoded on the host: `merchant@example`, `Example Store`, `125.00`; self-declared payee warning and "does not initiate" note |
+| Assistant | Curated local answer for a courier-fee question; "no language model" caveat |
+| Cyber Academy | Modules and exercise present |
+| Incident Response | Checklist built; helpline 1930 and cybercrime.gov.in shown |
+| Analytics | F1 0.9394, threshold 0.27, 384 checks, "Artifact loaded and checksum-verified in this process. Threshold 0.27; scikit-learn 1.9.1" |
+| Model integrity on host | Full artifact SHA-256 `e0b3ee1b…8987a3d` and dataset SHA-256 `7d039a24…96c239d` match; "Dataset match: yes" |
+| Desktop overflow | None (`scrollWidth ≤ clientWidth`) |
+| Mobile 360 px | 0 elements outside the viewport, 24/24 channel-matrix cards inside, no horizontal scroll |
+| Console | No application exceptions; only platform calls — heap analytics CDN 404, `/api/v2/user/details` 404 and a CSRF 403 on `event/open` |
+
+OCR is still English-only and still degrades honestly: if the host ever lacks
+Tesseract, the page returns the explicit "No local OCR engine is installed"
+message and keeps the manual text path. No hosted OCR result is claimed for
+Hindi or Kannada.
+
+### CI on the published commit
+
+CI run `48993571166` on `21e3281`:
+
+- `scripts/verify_artifact.py` → `Artifact OK`;
+- `pytest -q` → `384 passed, 1 warning in 17.06s`;
+- `node --test tests/*.test.mjs` → `18 pass, 0 fail`;
+- Android JVM smoke → `LOCAL RULES SMOKE OK`;
+- Streamlit entry-point import → `3.0.0`.
+
+The extension test now passes explicit `*.test.mjs` paths because Node 22 (the
+pinned CI version) does not expand a bare directory argument; Node 26 locally
+did, which is why the local run had passed while CI failed.
+

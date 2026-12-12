@@ -1,10 +1,17 @@
-# AI CyberGuardian V3.0 — final delivery report
+# AI CyberGuardian V3.0 — release and verification report
 
 Date: 2026-12-12
-Branch: `feature/v3-cyberguardian`
-Base: `master` at `8389aa1` (unchanged; no merge, push or deployment performed)
+Status: **published and hosted-verified**
+Public app: `https://charan-cyber-scam-detection.streamlit.app/`
+Repository: `https://github.com/charan-am/CyberScamDetection`
+Branch: `master`
+Release merge: `88a5f12` (`release: AI CyberGuardian V3.0`, `--no-ff`)
+Follow-up fix: `21e3281` (`fix(deploy): apt file with package names only, portable Node test invocation`)
+Tag: `v3.0.0` (annotated, pushed)
+CI: `https://github.com/charan-am/CyberScamDetection/actions/runs/48993571166` — success
 Production model: unchanged English SMS classifier
 (`e0b3ee1bf70c4e5aa6c3bf08c673d4161c8324f3c0f51e076c710c8a18987a3d`,
+dataset `7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d`,
 F1 0.9394, threshold 0.27)
 
 This report separates what was actually run from what is implemented but still
@@ -18,108 +25,104 @@ static check into a runtime claim.
 | Area | Evidence |
 |---|---|
 | English SMS model | `scripts/verify_artifact.py`: artifact OK, checksum and dataset hash match, sklearn 1.9.1 local/file match |
-| Python regression suite | `384 passed, 1 warning in 18.75s`; no skips; the warning is third-party Starlette/httpx |
-| Browser-extension rule suite | `18 pass, 0 fail` (`node --test tests`) |
-| Genuine OCR | Real Tesseract 5.4.0 (`eng` only) extracted synthetic SMS/WhatsApp/e-mail screenshots at ~0.94–0.95 confidence |
-| OCR end to end | `engine.analyze_input`, live `POST /v3/ocr`, and a real Chrome upload through Streamlit all returned the visible text; the corrected text box is editable and drives a second analysis |
-| Genuine QR | Real OpenCV 5.1.0 decoded URL, plain text, `upi://pay` and `ftp://` payloads; blank → `no_code`, garbage → `invalid`/clean 400 |
-| QR safety | Decoded URL never opened (local counting listener saw zero hits); UPI fields parsed, payee marked self-declared, no payment initiated |
-| API runtime | Live uvicorn: `/health`, `/ready`, V1/V3 endpoints, 422 limits, 413 upload limit, 429 + `Retry-After`, no submitted content in the access log |
-| Local TLS | uvicorn served HTTPS with a self-signed certificate; test request returned 200 |
-| URL network safety | Submitted URL never fetched (counting listener verified zero connections) |
-| Reputation honesty | No provider configured; UI/API retain structural analysis and `not_checked`; no invented keys or results |
-| Streamlit interface | 8 sections; AppTest plus real Chrome; OCR/QR uploads; corrected-text analysis |
-| Visual pass | 32 screenshots (360/768/1366/1920); no horizontal document overflow; one mobile clip found and fixed (channel matrix now stacks below 660 px); targeted 360/480/768 probe: 24 cells, 0 outside, 0 clipped |
-| Browser extension runtime | Loaded unpacked MV3 in an isolated Chromium profile; real action popup via `chrome.action.openPopup()`; message path, OTP finding, inert XSS payload, Clear, no console errors, no external requests; manifest still `activeTab` only |
-| Launcher | `run_v3.bat` skipped occupied 8501/8502, started on 8503 + API 8000, waited for real health, stopped only its own children on Ctrl+Break |
-| Dependency audit | `uvx pip-audit -r requirements.txt -r requirements-api.txt` → no known vulnerabilities (point-in-time) |
-| Android build | APK 41,448 bytes, SHA-256 `C1C84536857011DD9CCF039872F8A1FD3EBC7FFA0AEB491277CE91B645670F1F`, apksigner OK, only `INTERNET` permission |
-| Android code | Exact `Json`, `BackendClient`, `LocalRules` compiled and run on a desktop JVM against the live API; offline rule smoke passed |
+| Python regression suite | `384 passed, 1 warning in 17.06s` in CI (no skips); the warning is third-party Starlette/httpx |
+| Browser-extension rule suite | `18 pass, 0 fail` in CI |
+| CI | Python, Node, JVM and genuine-OCR steps green on `21e3281` |
+| Genuine OCR (local) | Tesseract 5.4.0 (`eng` only) extracted synthetic SMS/WhatsApp/e-mail screenshots at ~0.94–0.95 confidence |
+| Genuine QR (local) | OpenCV 5.1.0 decoded URL, text, `upi://pay` and `ftp://` payloads; blank → `no_code`, garbage → `invalid` |
+| API runtime (local) | Live uvicorn: `/health`, `/ready`, V1/V3 endpoints, 422/413/429 limits, no submitted content in the access log |
+| URL network safety | Submitted URL never fetched (counting listener saw zero connections) |
+| Reputation honesty | No provider configured; structural analysis retained and `not_checked` shown |
+| Streamlit Cloud V3 | Hosted app serves `V3.0.0`; browser run against the public URL: all eight sections, brand bar, "Developed by Charan A M" footer |
+| Hosted SMS scan | "Likely spam", model layer 10.0/10, threshold 2.7/10, separate rule evidence |
+| Hosted WhatsApp / e-mail | Rule evidence shown; no model score; validation caveat visible |
+| Hosted URL analysis | Host shown, structural findings, "reputation not checked", never-fetched note |
+| Hosted OCR | Real Tesseract on the Cloud image: 95% mean word confidence, extracted `URGENT`/`OTP`, editable corrected text, second "Analyze corrected text" run returned "Likely spam" with the model layer |
+| Hosted QR | `upi://pay` decoded on the host: payee `merchant@example`, name `Example Store`, amount `125.00`, self-declared warning, "does not initiate" warning |
+| Hosted assistant | Local curated answer returned; no language-model claim |
+| Hosted academy / incident | Modules and exercise present; checklist built with 1930 and cybercrime.gov.in |
+| Hosted analytics | F1 0.9394, threshold 0.27, 384 checks, "Artifact loaded and checksum-verified in this process … scikit-learn 1.9.1", both full hashes match |
+| Hosted mobile layout | 360 px: 0 overflowing elements, 24/24 channel-matrix cards inside the viewport, no horizontal scroll |
+| Hosted console | No app exceptions; only Streamlit Cloud platform calls (heap analytics CDN 404, `/api/v2/user/details` 404, CSRF 403 on `event/open`) |
+| Visual pass (local) | 32 screenshots at 360/768/1366/1920; no horizontal overflow |
+| Browser extension runtime | Loaded unpacked MV3 in isolated Chromium; popup, OTP finding, inert XSS payload, no external requests; manifest `activeTab` only |
+| Launcher | `run_v3.bat` + `scripts/v3_launcher.py` picked a free port, waited for health, stopped only its own children |
+| Dependency audit | `pip-audit` found no known vulnerabilities (point-in-time) |
+| Android build | APK 41,448 bytes, SHA-256 `C1C84536857011DD9CCF039872F8A1FD3EBC7FFA0AEB491277CE91B645670F1F`, only `INTERNET` permission; not committed |
+| Android code | `Json`, `BackendClient`, `LocalRules` compiled and run on a desktop JVM against the live API; CI repeats the smoke build |
 
 ### IMPLEMENTED BUT NOT RUNTIME VERIFIED
 
 | Area | Why | How to close |
 |---|---|---|
-| Android on-device UI, share sheet, image picker | No emulator or physical device attached (`adb devices` empty) | Follow `docs/android-device-checklist.md` (15 scenarios) |
+| Android on-device UI, share sheet, image picker | No emulator or physical device attached | Follow `docs/android-device-checklist.md` (15 scenarios) |
 | Docker image build/run | Docker is not installed | Build `backend/Dockerfile`, run it, repeat the API checks in-container |
-| Public API HTTPS host | No account/credential used and no deployment allowed yet | Deploy to the recommended host after approval; verify `/ready` and limits externally |
-| Streamlit Cloud V3 | Branch not merged; hosted app still serves the pre-V3 commit | Merge after approval, reboot the app, re-run post-deploy checks |
-| Extension “current page” via a real toolbar click | Automation cannot perform Chrome’s toolbar click that grants transient `activeTab` | Manual steps are documented; the rendering path was exercised with a test-only `tabs` grant and the shipped manifest is unchanged |
-| Hindi/Kannada OCR | Only `eng` and `osd` language data installed | Install and validate the language data before claiming either |
+| Public API HTTPS host | No account/credential used; deployment not authorized | Deploy to the recommended host, then verify `/ready` and limits externally |
+| Extension "current page" via a real toolbar click | Automation cannot perform Chrome's toolbar click that grants transient `activeTab` | Manual steps documented; the shipped manifest is unchanged |
+| Hindi/Kannada OCR | Only `eng`/`osd` language data installed | Install and validate the language data before claiming either |
 | Reputation provider lookup | No provider/key configured | Configure explicitly and test with consent; never fabricate |
 
 ### BLOCKED
 
-- **Push, merge or deploy of V3.0** — requires explicit approval. Nothing was
-  pushed, merged or deployed.
 - **Android device runtime** — blocked on hardware/emulator availability.
 - **Docker build** — blocked on Docker not being installed on this machine.
-- **Hosted V3 verification** — blocked on the approved merge/reboot.
+- **Public API HTTPS host** — no hosting account was created or purchased.
+- **Hosted OCR in other languages** — language data not installed.
 
-## What changed in this verification cycle
+## Publication record
 
-- OCR: Tesseract discovery (`TESSERACT_CMD` → PATH → standard Windows paths),
-  installed-language reporting, 20-second timeout, genuine extraction tests;
-  Streamlit screenshot flow now shows extracted text for review and lets the
-  user correct it before choosing SMS/WhatsApp/e-mail. The corrected-text box is
-  keyed by the image digest, so a second upload never reuses the first image's
-  edits.
-- QR: OpenCV headless decoder confirmed; non-web schemes classified as `other`;
-  genuine decode tests; UPI warnings retained.
-- API: real-upload OCR/QR tests, live runtime probe, TLS and log checks.
-- Visual: mobile channel matrix stacked as labelled cards; 32 screenshots
-  re-captured with no document overflow.
-- Extension: isolated-profile runtime probe and screenshots.
-- Android: physical-device checklist added; APK preserved and checksum
-  re-verified.
-- Deployment: local API evidence, Docker limitation and host recommendation
-  documented.
-- Launcher: `run_v3.bat` + `scripts/v3_launcher.py` with port detection, health
-  waits, clear errors and child-only shutdown.
-- CI: installs `tesseract-ocr`/`tesseract-ocr-eng` so genuine OCR tests run on
-  Ubuntu; `qrcode` is already in `requirements-dev.txt`.
+1. `git fetch` confirmed the remote at `8389aa1` with no conflicting branches or
+   `v3*` tags.
+2. `feature/v3-cyberguardian` (`f0d59e8`) was pushed; `master` was merged with
+   `--no-ff` and pushed as `88a5f12`. No force-push, no branch deletion and no
+   unrelated history rewrite.
+3. `v3.0.0` was created and pushed (`refs/tags/v3.0.0`).
+4. The first Cloud build did not start the app ("Error running app", health 503).
+   The only deployment-relevant addition was the new `packages.txt`, which
+   combined comment lines with `libglib2.0-0`. The file now contains only
+   `tesseract-ocr` and `tesseract-ocr-eng`, and `requires-python` was widened to
+   `>=3.12,<3.15` to match the app's Cloud runtime (Python 3.14). The next build
+   started normally; no manual dashboard action was needed.
+5. CI on the follow-up commit: 384 Python tests, 18 extension tests, artifact
+   checksum, Android JVM smoke and entry-point import all green.
 
-## Release commit and merge plan (not executed)
+Why the CI fix was also needed: the Python test that runs the extension suite
+passed a bare directory to `node --test`, which Node 22 (the pinned CI version)
+does not expand. The test now passes explicit `*.test.mjs` files and the workflow
+uses the same glob; Node 26 locally behaved differently, which is why the local
+run had passed.
 
-The feature work is on `feature/v3-cyberguardian`; this cycle’s verification
-changes are committed on the same branch after `5bc2020` (see
-`git log --oneline master..feature/v3-cyberguardian`).
+## Manual actions still required
 
-1. Review `git log --oneline master..feature/v3-cyberguardian` and
-   `git diff --stat master...feature/v3-cyberguardian`.
-2. Confirm CI is green on the branch (Python, Node, JVM and genuine OCR).
-3. Merge with history preserved:
-   ```cmd
-   git switch master
-   git merge --no-ff feature/v3-cyberguardian -m "release: AI CyberGuardian V3.0"
-   ```
-4. Push `master` **only after release approval**.
-5. Streamlit Cloud: point the app at `master`, reboot and run the post-deploy
-   checks in `docs/deployment.md`.
-6. API: deploy `backend/Dockerfile` to the chosen host, verify `/ready` over
-   HTTPS, then set the Android backend URL and build a signed release APK.
-7. Keep the V3 feature branch until hosted verification is complete.
+- **Streamlit Cloud**: none right now. The app rebuilt from `master` on push.
+  If a later push does not rebuild, open `https://share.streamlit.io`, select the
+  app, and use **Reboot** (or **Manage app → Reboot**) once. Do not recreate the
+  app: that changes the public URL.
+- **FastAPI for Android**: deploy `backend/Dockerfile` over HTTPS, then set the
+  backend URL in the app and run the device checklist. Until then the Android app
+  is an offline-rules demo and must not be described as reaching a public API.
+- **Android release**: build/sign an APK on a machine with the SDK and test on a
+  physical device. No APK or signing key is in this repository.
 
 ## Rollback
 
-- Before merging: `git switch master` (master is untouched at `8389aa1`).
-- After merging but before pushing: `git reset --hard 8389aa1`.
-- After pushing: `git revert -m 1 <merge-commit>` (do not rewrite public
-  history).
-- Streamlit Cloud: select the previous commit/branch in the dashboard and
-  reboot the app.
+- Before merge (historical): `master` was `8389aa1`.
+- After push: `git revert -m 1 88a5f12` (keep public history; do not rewrite).
+- Streamlit Cloud: in the app's **Settings → …** choose the previous commit, or
+  revert and let it rebuild. The app is stateless.
 - API: redeploy the previous image/tag; the service is stateless.
 - Android: keep the previous APK; no store release was made.
-- Local: no data migration exists, so rollback has no database step.
 
 ## Evidence locations (git-ignored QA)
 
 `verification/` contains the runtime probes, screenshots and logs:
+`hosted_verify_v3.py`, `hosted_ocr_flow.py`, `hosted_analytics_probe.py`,
+`hosted-verification.json`, `hosted-*.png` (desktop and 360 px),
 `test_streamlit_upload.py`, `test_extension_runtime.py`,
 `test_api_runtime.py`, `test_launcher.py`, `check_scan_matrix.py`,
 `pytest-full.txt`, `pip-audit.txt`, `runtime-ocr-result.png`,
-`runtime-qr-result.png`, `scan-matrix-360.png`, extension and 32 page
-screenshots. APKs, keys, screenshots and local logs are not committed.
+`runtime-qr-result.png`, 32 local page screenshots and the extension probes.
+APKs, keys, screenshots and local logs are not committed.
 
 ## Honest limitations
 
@@ -128,8 +131,17 @@ screenshots. APKs, keys, screenshots and local logs are not committed.
 - WhatsApp, e-mail, URL, screenshot and QR inputs never receive the SMS model
   score; they receive labelled rules, structural analysis, OCR/QR output and
   guidance.
-- OCR is English-only in this environment. Images are processed locally and are
-  not uploaded or retained; the OCR library uses a short-lived temporary file and
-  deletes it. Hosted infrastructure logging remains outside this project’s control.
+- Hosted OCR needs the Cloud image to install `packages.txt`; it worked during
+  this verification (Tesseract on the host), but OCR remains an optional local
+  tool, English-only, with a 20-second timeout and a manual fallback.
+- Images are processed in the host process and are not written by this
+  application code; platform infrastructure logging is outside this project's
+  control.
 - The browser extension is a developer build and is not published to any store.
-- No public HTTPS API or hosted V3 deployment was verified in this cycle.
+- The public API and the Android app are not deployed together; the Android app
+  must not be claimed to reach a public backend yet.
+- Reputation stays `not_checked` (no provider/key).
+- Hosted Python is 3.14 (Cloud dashboard setting, not changeable in place).
+  Imports, the full test suite and an AppTest render were also verified on
+  3.14.3 locally; the artifact itself pins scikit-learn 1.9.1.
+- Streamlit Cloud sleeps idle apps; the first request after sleep is slower.

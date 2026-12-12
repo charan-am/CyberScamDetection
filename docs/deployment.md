@@ -33,8 +33,9 @@ code. No hosting account or credential is assumed in these instructions.
 ## Deploy steps (already performed by the owner)
 
 The repository is public at `https://github.com/charan-am/CyberScamDetection` and the app
-is live at `https://charan-cyber-scam-detection.streamlit.app/` (checked on 2026-12-09,
-HTTP 200). The steps below document how it was deployed and how to redeploy:
+is live at `https://charan-cyber-scam-detection.streamlit.app/` (V3.0.0 rebuilt from
+`master` and browser-verified on 2026-12-12). The steps below document how it was
+deployed and how to redeploy:
 
 1. Sign in to Streamlit Community Cloud and choose **New app**.
 2. Repository: `charan-am/CyberScamDetection`; branch: `master`.
@@ -48,13 +49,33 @@ Resource note: the model is 194 KB, so the default Community Cloud memory is amp
 first page load reads and checksums the artifact, which takes well under a second on a
 warm process.
 
+## Rebuild and reboot
+
+A push to `master` normally triggers a rebuild on its own. Check the result with:
+
+```cmd
+curl -s -o NUL -w "%{http_code}" https://charan-cyber-scam-detection.streamlit.app/_stcore/health
+```
+
+`200` means the container is up. If the app still shows "Error running app" or keeps
+an older build:
+
+1. Open `https://share.streamlit.io` and sign in as `charan-am`.
+2. Open the workspace app `charan-cyber-scam-detection`.
+3. Use the ⋮ menu → **Reboot**, or **Manage app → Reboot**.
+4. Read the build log in **Manage app**; a failing apt line is the usual cause.
+
+Never delete and recreate the app to change Python or environment settings: the public
+URL changes. `packages.txt` must list one apt package per line with no comment lines,
+because the Cloud builder passes the file to `apt-get`.
+
 ## Post-deploy checks
 
 | Check | Expected |
 |---|---|
 | App loads | Eight sections: Home, Scan Centre, AI Assistant, Protection, Cyber Academy, Incident Response, Analytics, About |
 | Scan Centre | SMS, WhatsApp, e-mail, URL, screenshot and QR tabs render; layers are labelled separately |
-| Example SMS | "Likely spam", model signal around 9/10, threshold marker near 2.7, rule indicators |
+| Example SMS | "Likely spam", model signal near the top of the 0–10 scale, threshold marker near 2.7, rule indicators |
 | WhatsApp text | Rules shown, no model score, `not_validated` note visible |
 | URL | Host and registered domain only, findings list, "reputation not checked" note |
 | Ham message | "No spam pattern detected" plus the safety caveat |
