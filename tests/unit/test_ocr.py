@@ -66,3 +66,65 @@ def test_engine_availability_is_boolean():
 @pytest.mark.unit
 def test_max_ocr_chars_is_bounded():
     assert 0 < ocr.MAX_OCR_CHARS <= 10_000
+
+# --- genuine extraction tests (run when Tesseract is available) -------------
+
+def _text_png(text: str, size: tuple[int, int] = (900, 220)) -> bytes:
+    from PIL import ImageDraw, ImageFont
+
+    font = None
+    for name in (
+        "DejaVuSans.ttf",
+        "arial.ttf",
+        "Arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ):
+        try:
+            font = ImageFont.truetype(name, 30)
+            break
+        except OSError:
+            continue
+    if font is None:
+        font = ImageFont.load_default(size=30)
+    image = Image.new("RGB", size, "white")
+    draw = ImageDraw.Draw(image)
+    y = 30
+    for line in text.splitlines():
+        draw.text((30, y), line, fill="black", font=font)
+        y += 52
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(not ocr.ocr_engine_available(), reason="Tesseract is not installed")
+def test_real_english_ocr_extracts_screenshot_text():
+    result = ocr.run_ocr(
+        _text_png(
+            "SMS from +91 98765 43210\n"
+            "URGENT: You won Rs 25,00,000.\n"
+            "Share your OTP within 24 hours."
+        )
+    )
+    assert result.status == "ok", result.note
+    assert result.engine == "tesseract"
+    assert result.languages == ("eng",)
+    folded = result.text.casefold()
+    assert "urgent" in folded
+    assert "otp" in folded
+    assert "share" in folded
+    assert result.confidence is not None and result.confidence > 0.5
+    assert "review" in result.note.lower()
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(not ocr.ocr_engine_available(), reason="Tesseract is not installed")
+def test_installed_languages_are_reported_and_english_is_verified():
+    languages = ocr.ocr_languages()
+    assert "eng" in languages
+    assert "osd" not in languages
+    result = ocr.run_ocr(_text_png("Share your OTP now"))
+    assert result.status == "ok", result.note
+    assert result.languages == ("eng",)

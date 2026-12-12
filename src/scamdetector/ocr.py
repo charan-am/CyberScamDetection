@@ -11,8 +11,10 @@ other language is claimed.
 
 from __future__ import annotations
 
+import os
 import shutil
 from dataclasses import dataclass
+from pathlib import Path
 
 from .images import ImageValidationError, validate_image_bytes
 
@@ -21,11 +23,21 @@ __all__ = [
     "OcrUnavailable",
     "MAX_OCR_CHARS",
     "ocr_engine_available",
+    "ocr_languages",
     "run_ocr",
 ]
 
 MAX_OCR_CHARS = 5000
+#: Languages verified by this project's extraction tests.
 _TESTED_LANGUAGES = ("eng",)
+OCR_TIMEOUT_SECONDS = 20
+_WINDOWS_CANDIDATES = (
+    Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Tesseract-OCR" / "tesseract.exe",
+    Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
+    / "Tesseract-OCR"
+    / "tesseract.exe",
+    Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Tesseract-OCR" / "tesseract.exe",
+)
 
 
 class OcrUnavailable(RuntimeError):
@@ -52,14 +64,37 @@ class OcrResult:
         return bool(self.text.strip())
 
 
+def _tesseract_path() -> str | None:
+    """Locate Tesseract without requiring it to be on ``PATH``.
+
+    ``TESSERACT_CMD`` wins, then ``PATH``, then the standard Windows
+    installation directories used by the UB-Mannheim installer.
+    """
+    configured = os.environ.get("TESSERACT_CMD", "").strip()
+    if configured and Path(configured).is_file():
+        return configured
+    found = shutil.which("tesseract")
+    if found:
+        return found
+    for candidate in _WINDOWS_CANDIDATES:
+        try:
+            if candidate.is_file():
+                return str(candidate)
+        except OSError:
+            continue
+    return None
+
+
 def _backend():
-    """Return an available local Tesseract backend, or ``None``."""
-    if shutil.which("tesseract") is None:
+    """Return a configured local Tesseract backend, or ``None``."""
+    binary = _tesseract_path()
+    if binary is None:
         return None
     try:
         import pytesseract  # type: ignore[import-not-found]
     except Exception:
         return None
+    pytesseract.pytesseract.tesseract_cmd = binary
     try:
         pytesseract.get_tesseract_version()
     except Exception:
@@ -71,6 +106,17 @@ def ocr_engine_available() -> bool:
     return _backend() is not None
 
 
+def ocr_languages() -> tuple[str, ...]:
+    """Return the installed Tesseract languages, or an empty tuple."""
+    backend = _backend()
+    if backend is None:
+        return ()
+    try:
+        return tuple(sorted(lang for lang in backend.get_languages() if lang != "osd"))
+    except Exception:
+        return ()
+
+
 def _clean(text: object) -> str:
     value = str(text or "").replace("\x00", "")
     lines = [" ".join(line.split()) for line in value.splitlines()]
@@ -78,7 +124,13 @@ def _clean(text: object) -> str:
 
 
 def run_ocr(data: object, language: str = "eng") -> OcrResult:
-    """Run local OCR on image bytes. Never stores or transmits the image."""
+    """Run local OCR on image bytes without uploading or retaining the image.
+
+    ``pytesseract`` hands the decoded image to the Tesseract binary through a
+    short-lived operating-system temporary file and deletes it after the call.
+    This project does not keep the image or the extracted text outside the
+    caller's result object.
+    """
     try:
         info, image = validate_image_bytes(data)
     except ImageValidationError as exc:
@@ -111,9 +163,16 @@ def run_ocr(data: object, language: str = "eng") -> OcrResult:
 
     try:
         data_map = backend.image_to_data(
-            image, lang=language, output_type=backend.Output.DICT
+            image,
+            lang=language,
+            output_type=backend.Output.DICT,
+            timeout=OCR_TIMEOUT_SECONDS,
         )
-        text = _clean(backend.image_to_string(image, lang=language))
+        text = _clean(
+            backend.image_to_string(
+                image, lang=language, timeout=OCR_TIMEOUT_SECONDS
+            )
+        )
         confidences = []
         for raw in data_map.get("conf", []):
             try:

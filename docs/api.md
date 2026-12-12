@@ -154,13 +154,15 @@ Structural analysis only. The URL is parsed, never fetched. The response include
 `multipart/form-data` with `file` (image) and optional `assume_sms=false`. The image is
 validated, optionally OCR'd locally and analysed. OCR text is returned so the user can
 correct it. When OCR is unavailable the status is `unavailable` or `manual_required`
-with a paste-it-yourself fallback.
+with a paste-it-yourself fallback. Verified on 2026-12-12 with Tesseract 5.4.0
+(`eng` only) and a real screenshot upload.
 
 ### `POST /v3/qr`
 
 `multipart/form-data` with `file` (image) and optional `consent_reputation=false`.
 Returns the decoded payload as inert data and, for UPI, the parsed fields plus warnings.
 It never opens the payload, never initiates a payment and never certifies the payee.
+Verified on 2026-12-12 with OpenCV 5.1.0 on real URL, text and UPI QR images.
 
 ### `POST /v3/assistant`
 

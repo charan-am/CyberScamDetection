@@ -895,6 +895,28 @@ a:focus-visible {
 .cs-v3-table th { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--cs-muted); }
 .cs-v3-table td b { color: var(--cs-text); }
 .cs-v3-table td span { color: var(--cs-muted); font-size: .74rem; }
+@media (max-width: 660px) {
+  /* Stack the channel matrix as cards so no capability text is clipped off-screen. */
+  .cs-v3-table-wrap { overflow-x: visible; border: 0; background: transparent; }
+  .cs-v3-table { display: block; min-width: 0; }
+  .cs-v3-table caption { padding: .1rem 0 .55rem; }
+  .cs-v3-table thead { display: none; }
+  .cs-v3-table tbody { display: block; }
+  .cs-v3-table tr {
+    display: block; margin-bottom: .55rem; padding: .6rem .75rem;
+    border: 1px solid var(--cs-border); border-radius: 12px;
+    background: rgba(8, 21, 37, .65);
+  }
+  .cs-v3-table td { display: block; border: 0; padding: .16rem 0; }
+  .cs-v3-table td::before {
+    content: attr(data-label); display: block;
+    font-size: .62rem; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--cs-muted); margin-bottom: .05rem;
+  }
+  .cs-v3-table td:first-child { padding-bottom: .2rem; }
+  .cs-v3-table td:first-child::before { display: none; }
+  .cs-v3-table td:last-child { padding-top: .3rem; }
+}
 
 .cs-v3-advisory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .85rem; margin: .4rem 0 .9rem; align-items: start; }
 @media (max-width: 860px) { .cs-v3-advisory-grid { grid-template-columns: 1fr; } }

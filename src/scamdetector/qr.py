@@ -187,6 +187,8 @@ def _kind(payload: str) -> str:
         return "url"
     if re.match(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::\d+)?(?:/.*)?$", payload.strip()):
         return "url"
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", payload.strip()):
+        return "other"
     if payload.strip():
         return "text"
     return "other"

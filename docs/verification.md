@@ -1,6 +1,6 @@
 # Verification record — V3.0
 
-Recorded on 2026-12-11 from the `feature/v3-cyberguardian` branch on Windows 11
+Recorded on 2026-12-12 from the `feature/v3-cyberguardian` branch on Windows 11
 with the project virtual environment (Python 3.12.16), Node 26.12.1 and JDK 26
 compiling with `--release 17`. Outputs below are copied from real runs. Where a
 check could not be performed in this environment, the document says so instead
@@ -15,12 +15,13 @@ python -m pytest
 ........................................................................ [ 57%]
 ........................................................................ [ 76%]
 ........................................................................ [ 95%]
-...................                                                      [100%]
-375 passed, 1 warning in 16.10s
+....................                                                     [100%]
+384 passed, 1 warning in 18.75s
 ```
 
 The single warning is a third-party Starlette note about `httpx` in
-`TestClient`; it is not raised by project code.
+`TestClient`; it is not raised by project code. Result: **384 passed, 0 failed,
+0 skipped, 0 errors**.
 
 Collection counts by file:
 
@@ -42,14 +43,14 @@ Collection counts by file:
 | Leakage checks | `tests/integration/test_leakage.py` | 4 |
 | Shared v1 service | `tests/unit/test_service.py` | 11 |
 | v1 HTTP API | `tests/integration/test_api.py` | 18 |
-| **V3 HTTP API** | `tests/integration/test_api_v3.py` | 23 |
+| **V3 HTTP API** | `tests/integration/test_api_v3.py` | 25 |
 | **V3 unified engine** | `tests/integration/test_engine.py` | 20 |
 | **V3 Streamlit app** | `tests/integration/test_app.py` | 23 |
 | Deterministic indicators | `tests/unit/test_indicators.py` | 24 |
 | Structural URL analysis | `tests/unit/test_urls.py` | 34 |
 | Image validation | `tests/unit/test_images.py` | 9 |
-| OCR fallbacks | `tests/unit/test_ocr.py` | 5 |
-| QR decoding and UPI parsing | `tests/unit/test_qr.py` | 10 |
+| OCR fallbacks and genuine extraction | `tests/unit/test_ocr.py` | 7 |
+| QR decoding and UPI parsing | `tests/unit/test_qr.py` | 15 |
 | Reputation consent adapter | `tests/unit/test_reputation.py` | 8 |
 | Local assistant | `tests/unit/test_assistant.py` | 10 |
 | Cyber Academy | `tests/unit/test_academy.py` | 11 |
@@ -104,36 +105,45 @@ labelled as such in the engine and the UI.
 
 ## V3 engine and API runtime checks
 
-The API was started locally with:
+The API was started locally on a free port with:
 
 ```
-.venv\Scripts\python.exe -m uvicorn scamdetector.api:app --host 127.0.0.1 --port 8011
+.venv\Scripts\python.exe -m uvicorn scamdetector.api:app --host 127.0.0.1 --port <free>
 ```
 
-`GET /health` and `GET /ready` returned 200 after the model loaded. The
-following were exercised with real HTTP requests and with the desktop Android
-client classes:
+`verification/test_api_runtime.py` then ran real HTTP requests against that
+process (not only the in-process TestClient). `GET /health` and `GET /ready`
+returned 200 after the model loaded. The following were exercised:
 
-- `POST /v3/scan` for `sms`, `whatsapp` and `url` channels;
-- `POST /v3/url` with look-alike, IP-literal, credential and encoded URLs;
-- `POST /v3/assistant` with a guidance question and an injection-marker question;
-- `POST /v3/incident/checklist` for a UPI-loss scenario;
-- `GET /v3/advisories`, `GET /v3/academy/lessons` and `GET /v3/model`;
-- `POST /v3/ocr` and `POST /v3/qr` with a valid PNG (fallback path, because
-  Tesseract/pyzbar are not installed here);
-- schema rejection (unknown channel, extra field, empty text), 413 on oversized
-  upload, and 429 with `Retry-After` after the rate limit.
+- `POST /v1/analyze` and `POST /v3/scan` for `sms` and `email` channels;
+- `POST /v3/url` with an address pointing at a local counting listener;
+- `POST /v3/ocr` with a real rendered SMS screenshot;
+- `POST /v3/qr` with real URL, plain-text and UPI QR images, a blank image
+  and a non-image payload;
+- schema rejection (extra field, 5,001-character text → 422);
+- a body over the 8 MB image limit (→ 413);
+- a 3-request rate-limit window (→ 429 with `Retry-After`);
+- HTTPS with a local self-signed certificate (→ 200);
+- the access log, checked for a sentinel string placed in submitted text.
 
 Observed invariants:
 
-- An SMS response may contain a model score; WhatsApp and e-mail responses
-  return `model: null` with `model_applicability: "not_validated"`.
+- An SMS response may contain a model score; e-mail responses return
+  `model_applicability` other than `sms_model_applies`.
 - No response contains a single universal fraud probability.
-- `/v3/url` returns the host and registered domain, never the full address, and
-  reports `not_checked` reputation without consent plus
-  "Structural analysis only — reputation not checked".
+- The URL endpoint returned structural results and the local counting listener
+  received **zero** connections; a decoded QR URL was also never opened.
+- OCR returned `status: ok`, `engine: tesseract`, `languages: ["eng"]` and the
+  visible OTP text; QR returned the exact UPI payload and parsed payee fields.
 - Error bodies do not echo submitted text, URLs or image bytes.
+- The sentinel string did not appear in the uvicorn access log.
 - `/v1/analyze` remains available and unchanged for SMS-only clients.
+
+Docker is not installed on this machine. `backend/Dockerfile` was checked
+statically (Tesseract packages, `pytesseract`, OpenCV headless,
+`python-multipart`, non-root `appuser`, `/ready` health check), but the image was
+**not built** and no container was run here. See
+`docs/deployment.md` for the host recommendation and this limitation.
 
 ## Streamlit interface
 
@@ -177,12 +187,42 @@ Visual review found the layout readable at 360 px: the navigation wraps into a
 grid, hero text stacks above the shield art, scanner result cards stack, and no
 control overlaps or clips.
 
+One confirmed defect was found and fixed: at 360 px the Scan Centre channel
+matrix kept its 620 px minimum width inside a horizontal scroller, so the
+"Honest limit" and "Status" columns were cut off with no visible hint. The table
+now stacks into labelled cards below 660 px. A targeted probe loaded the page at
+360, 480 and 768 px and reported 24 cells with `outside: 0`, `clipped: 0` and no
+document overflow at every width. The full capture was then repeated:
+`CAPTURED 32 screenshots`, `NO HORIZONTAL OVERFLOW`.
+
+### Real upload flow in Chrome
+
+Playwright drove the running Streamlit app through real file uploads
+(`verification/test_streamlit_upload.py`):
+
+- uploaded a rendered SMS screenshot, pressed **Extract text**, and confirmed
+  the panel showed the exact visible text (`URGENT`, `OTP`), the `tesseract`
+  engine label and the OCR confidence;
+- the **Corrected text** box was populated and editable; the test appended a
+  sentence, pressed **Analyze corrected text**, and saw the separate model
+  layer and a spam result;
+- uploaded a UPI QR image, pressed **Decode QR**, and confirmed the exact
+  payload, parsed payee/name/amount and the self-declared-payee and
+  no-payment warnings;
+- uploaded a second screenshot after editing the first one and confirmed the
+  corrected-text box was rebuilt from the new image, with no stale edits reused
+  (the box key includes the image digest);
+- screenshots: `verification/runtime-ocr-result.png`,
+  `verification/runtime-qr-result.png`.
+
+This proves the Streamlit upload path, not only the engine functions.
+
 ## Browser extension
 
 ```
 cd browser-extension
 node --test tests
-18 pass, 0 fail
+18 pass, 0 fail, 0 skipped
 ```
 
 The Python integration guard also checks the manifest and source:
@@ -194,6 +234,44 @@ The Python integration guard also checks the manifest and source:
 - no `fetch`, `XMLHttpRequest`, `WebSocket` or remote URL in extension code;
 - findings rendered with `textContent`;
 - the documented unpacked-install path exists.
+
+### Isolated-profile runtime check
+
+`verification/test_extension_runtime.py` loaded the unpacked package into
+Chromium with a temporary profile. `chrome://extensions-internals` reported:
+
+```
+"manifest_version": 3
+"permissions": {"active": {"api": ["activeTab"], "explicit_hosts": [], "manifest": []},
+                "optional": {"api": []}}
+```
+
+The real action popup was opened with `chrome.action.openPopup()` (Playwright
+cannot click the browser toolbar) and driven over CDP:
+
+- the popup title, message box and result card rendered;
+- a spam message produced a summary and an OTP finding;
+- the result note said the English SMS model was **not** used and that no
+  probability is claimed;
+- an `<img onerror=alert(1)>` payload stayed inert text, created no image node
+  and fired no alert;
+- **Clear** emptied the message and hid the result;
+- no console errors and no request to any origin other than `chrome-extension://`,
+  `chrome://` and the local harmless test page were observed.
+
+The current-page path needs Chrome's transient `activeTab` grant, which only a
+real toolbar click provides; automation cannot perform that click. A temporary
+copy with a test-only `tabs` grant exercised the same popup code and showed the
+active tab URL plus a structural result with "not checked" reputation wording.
+The shipped `manifest.json` was never modified and still declares `activeTab`
+only. Screenshots: `verification/extension-popup-runtime.png`,
+`verification/extension-url-runtime.png`.
+
+Manual confirmation of the toolbar path: load `browser-extension/` via
+**chrome://extensions → Developer mode → Load unpacked**, open any `http(s)`
+page, click the extension icon, press **Check current page URL**, and confirm
+the shown address matches the page and the result says reputation is not
+checked.
 
 The extension is a developer build and has not been submitted to any store.
 
@@ -269,11 +347,16 @@ SMS model was not run.
 
 There is no emulator or physical device attached in this environment. The V3
 screen flow, share-sheet handoff and image picker were therefore **not** driven
-on-device. The desktop JVM checks exercise the exact networking and rule code,
-and `tests/integration/test_android.py` checks the manifest, permissions and
+on-device. `adb devices` on 2026-12-12 again listed no attached devices. The
+desktop JVM checks exercise the exact networking and rule code, and
+`tests/integration/test_android.py` checks the manifest, permissions and
 activity source, but they are not a substitute for a device UI run. The V3 UI
 should be treated as **implemented, compiled and statically verified; device
-runtime is pending**.
+runtime is pending**. A 15-scenario physical-phone procedure, including the
+exact `adb` commands and the expected result for each case, is in
+`docs/android-device-checklist.md`. The built APK was preserved and its
+checksum re-verified on 2026-12-12
+(`C1C84536857011DD9CCF039872F8A1FD3EBC7FFA0AEB491277CE91B645670F1F`).
 
 ## Advisories and external integrations
 
@@ -291,20 +374,84 @@ runtime is pending**.
 
 ## OCR and QR
 
-Tesseract and pyzbar/OpenCV are not installed in this environment. Real OCR
-text extraction and real QR decoding are therefore **not runtime-verified**.
-What was verified:
+Both are now **genuinely runtime-verified** on this machine, not just fallback
+states.
 
-- image validation rejects oversized, malformed and unsupported bytes;
-- decompression-bomb warnings are treated as errors;
-- the OCR endpoint returns `unavailable` / `manual_required` and asks for manual
-  correction when the tool is absent;
-- the QR endpoint returns an explicit unavailable/manual state rather than
-  inventing a payload;
-- the UPI parser is unit-tested for `upi://pay` fields and warns that the payee
-  name is self-declared and that no payment is initiated.
+Installed for this verification:
 
-Only English OCR (`eng`) is claimed, and only when the local tool is present.
+```
+Tesseract 5.4.0.20240606  (winget: UB-Mannheim.TesseractOCR)
+  executable: C:\Program Files\Tesseract-OCR\tesseract.exe
+  languages:  eng, osd          (no Hindi or Kannada language data)
+pytesseract 0.3.13
+opencv-python-headless 5.1.0.95  (cv2 5.1.0)
+qrcode 8.2                       (development-only, used to create test images)
+```
+
+Evidence:
+
+- Synthetic SMS, WhatsApp and e-mail screenshots were rendered and read with
+  the real Tesseract binary. Each returned `status: ok`, `engine: tesseract`,
+  confidence about **0.939–0.954**, and the exact visible wording, including
+  phone numbers and URLs.
+- `tests/unit/test_ocr.py` and `tests/unit/test_qr.py` run the genuine binary
+  and decoder when available. The full suite reports **384 passed with no
+  skips** in this environment.
+- The same genuine images passed through `engine.analyze_input`, the live
+  `/v3/ocr` and `/v3/qr` endpoints, and the Streamlit upload flow (see above).
+  The extracted text is shown for review and is editable before analysis.
+- QR decoding in this environment used OpenCV's `QRCodeDetector` (pyzbar with
+  the zbar library remains an optional fallback; neither calls an external
+  service). A harmless URL, plain text, a synthetic `upi://pay` URI and an
+  `ftp://` URI all decoded. The non-web `ftp://` URI is classified as `other`,
+  not as a web URL.
+- A blank image returns `no_code`; garbage bytes return `invalid` (or a clean
+  400 over HTTP). No payload is invented.
+- The UPI parser showed payee address, name and amount, and warned that the
+  payee details are self-declared and that no payment is initiated. The payload
+  is inert text; the project never opens the URL or starts a payment.
+- Fallbacks are still tested and retained: if Tesseract or OpenCV is absent,
+  OCR reports `unavailable`/manual review and QR reports an explicit
+  unavailable state instead of guessing.
+
+Only English OCR (`eng`) is claimed. No Hindi or Kannada OCR claim is made,
+because those language files are not installed and were not tested.
+
+Reproduction helpers are kept outside Git in `verification/`:
+`ocr_probe.py`, `qr_probe.py`, `make_runtime_images.py`, and the Playwright
+flow `test_streamlit_upload.py`.
+
+## One-click launcher
+
+`run_v3.bat` (with `scripts/v3_launcher.py`) was tested end to end on
+2026-12-12, with a dummy HTTP server deliberately occupying port 8501 and an
+unrelated Streamlit server on 8502:
+
+- it skipped both busy ports and started on **8503**, with the API on **8000**;
+- it waited for real `/health` and `/ready` responses before reporting ready;
+- it started no duplicate on an occupied port;
+- after `Ctrl+Break`, it stopped **only its own two children**; the dummy
+  listener and the unrelated 8502 server were still answering afterwards;
+- `run_v3.bat --help` printed the usage without side effects.
+
+The pre-existing launch command
+(`python -m streamlit run app\streamlit_app.py`) is unchanged and still works.
+
+## Dependencies and vulnerability check
+
+The pinned versions in `requirements.txt` and `requirements-api.txt` match the
+installed environment (FastAPI 0.165.2, Pydantic 2.14.4, uvicorn 0.54.0,
+scikit-learn 1.9.1, joblib 1.6.0, NumPy 2.5.5, Pillow 13.0.0, pytesseract
+0.3.13, OpenCV headless 5.1.0.95, python-multipart 0.0.34).
+
+```
+uvx pip-audit -r requirements.txt -r requirements-api.txt
+No known vulnerabilities found
+```
+
+This is a point-in-time check against the advisory database on 2026-12-12, not
+a guarantee about future disclosures. Docker is not installed, so the image and
+its OS packages were not scanned.
 
 ## Hosted deployment
 

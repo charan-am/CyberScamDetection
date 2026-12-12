@@ -1,0 +1,6 @@
+# Streamlit Community Cloud system packages (Debian/Ubuntu apt names).
+# The app uses local Tesseract OCR for screenshot text extraction; the glib
+# runtime is needed by the OpenCV headless wheel on slim Debian images.
+tesseract-ocr
+tesseract-ocr-eng
+libglib2.0-0

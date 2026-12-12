@@ -90,3 +90,52 @@ def test_valid_image_without_a_code_is_honest_about_the_outcome():
 @pytest.mark.unit
 def test_decoder_availability_is_boolean():
     assert isinstance(qr.decoder_available(), bool)
+
+# --- genuine decode tests (run when a local decoder is installed) -----------
+
+def _qr_png(payload: str) -> bytes:
+    qrcode = pytest.importorskip("qrcode")
+    image = qrcode.make(payload, box_size=10, border=4)
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(not qr.decoder_available(), reason="No local QR decoder is installed")
+@pytest.mark.parametrize(
+    ("payload", "kind"),
+    [
+        ("https://example.com/safe", "url"),
+        ("Hello, this is plain text", "text"),
+        (
+            "upi://pay?pa=merchant@example&pn=Example%20Store&am=125.00"
+            "&cu=INR&tn=Order%20123",
+            "upi",
+        ),
+        ("ftp://example.com/file", "other"),
+    ],
+)
+def test_real_qr_images_decode_without_opening_them(payload, kind):
+    result = qr.decode_qr(_qr_png(payload))
+    assert result.status == "ok", result.note
+    assert result.payload == payload
+    assert result.payload_kind == kind
+    assert result.decoder in {"opencv", "pyzbar"}
+    assert "not opened" in result.note.lower()
+
+
+@pytest.mark.unit
+@pytest.mark.skipif(not qr.decoder_available(), reason="No local QR decoder is installed")
+def test_real_upi_qr_is_parsed_but_never_paid():
+    payload = (
+        "upi://pay?pa=merchant@example&pn=Example%20Store&am=125.00&cu=INR"
+    )
+    result = qr.decode_qr(_qr_png(payload))
+    assert result.status == "ok"
+    assert result.upi is not None
+    assert result.upi.payee_address == "merchant@example"
+    assert result.upi.payee_name == "Example Store"
+    assert result.upi.amount == "125.00"
+    assert any("self-declared" in warning for warning in result.upi.warnings)
+    assert any("does not initiate" in warning for warning in result.upi.warnings)

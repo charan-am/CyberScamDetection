@@ -175,7 +175,7 @@ def test_screenshot_mode_offers_manual_fallback_copy():
     assert not at.exception
     rendered = _rendered(at)
     assert "Local OCR only" in rendered
-    assert "manual fallback" in rendered.lower()
+    assert "manual box" in rendered.lower()
 
 
 def test_qr_mode_states_it_never_pays():
@@ -281,6 +281,9 @@ def test_analytics_shows_real_metrics_and_v3_coverage():
     assert "What each channel actually receives in V3" in rendered
     assert "WhatsApp text" in rendered
     assert "No WhatsApp-validated model is claimed" in rendered
+    # The narrow-viewport card layout relies on these labels being present.
+    assert 'data-label="Honest limit"' in rendered
+    assert 'data-label="Status"' in rendered
     labels = [expander.label for expander in at.expander]
     assert "Why there is no universal fraud probability" in labels
     assert "Evaluation boundaries" in labels

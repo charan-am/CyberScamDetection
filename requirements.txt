@@ -15,12 +15,14 @@ jsonschema-specifications==2025.9.1
 markupsafe==3.0.4
 narwhals==2.29.0
 numpy==2.5.5
+opencv-python-headless==5.1.0.95
 packaging==26.3
 pandas==3.1.1
 pillow==13.0.0
 protobuf==7.36.2
 pyarrow==26.0.1
 pydeck==0.9.3
+pytesseract==0.3.13
 python-dateutil==4.0.0
 python-multipart==0.0.34
 referencing==0.37.0

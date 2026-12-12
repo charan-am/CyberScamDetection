@@ -1,6 +1,6 @@
 # Deployment readiness — Streamlit and FastAPI
 
-Date: 2026-12-11
+Date: 2026-12-12
 
 Targets:
 
@@ -18,7 +18,8 @@ code. No hosting account or credential is assumed in these instructions.
 |---|---|
 | Entry point | `app/streamlit_app.py` |
 | Python | `3.12` (`.python-version` pins 3.12.16 locally; select 3.12 in Cloud) |
-| Dependencies | `requirements.txt`, 39 pinned runtime packages including `streamlit==1.67.0` |
+| Dependencies | `requirements.txt`, 41 pinned runtime packages including `streamlit==1.67.0` |
+| System packages | `packages.txt` requests `tesseract-ocr`, `tesseract-ocr-eng` and `libglib2.0-0` on Debian-based hosts (Streamlit Cloud supports this file). Without Tesseract, OCR falls back honestly |
 | Model artifact | `models/scam_clf.joblib` (194 KB) committed with `models/scam_clf.joblib.sha256` |
 | Content | `content/*.json` committed |
 | Metrics | `reports/metrics.json` committed; Model Performance page reads it |
@@ -85,8 +86,10 @@ infrastructure this project does not control.
   differs; rebuild the artifact with `python scripts\train_model.py` if Cloud ever
   installs a different scikit-learn minor version.
 - Kannada content is still `reviewed: false`; hosting does not change that.
-- OCR/QR on a host depend on optional local tools. When they are absent the app
-  reports `unavailable`/`manual_required`; it does not fake text or payloads.
+- OCR/QR on a host depend on optional local tools. Locally they were verified with
+  Tesseract 5.4.0 (English `eng` only) and OpenCV 5.1.0; a hosted deployment has
+  not been verified. When the tools are absent the app reports
+  `unavailable`/`manual_required` and never fakes text or payloads.
 - The reputation adapter stays `not_checked` unless both a provider and a key are
   configured, and the user consents in the UI.
 
@@ -107,6 +110,50 @@ Or without Docker:
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn scamdetector.api:app --host 127.0.0.1 --port 8000
 ```
+
+The one-click launcher starts this service together with the app:
+
+```cmd
+run_v3.bat --with-api
+```
+
+### Local runtime evidence (2026-12-12)
+
+The API was started under uvicorn on this machine and exercised with real HTTP
+requests (`verification/test_api_runtime.py`):
+
+| Check | Result |
+|---|---|
+| `GET /health`, `GET /ready` | 200; version 3.0.0; checksummed model loaded |
+| `POST /v3/scan` (SMS) | complete; model layer applies only to SMS |
+| `POST /v3/scan` (e-mail) | rules only; no SMS score |
+| `POST /v3/url` | structural analysis; a listening sink confirmed the URL was never fetched |
+| `POST /v3/ocr` | genuine Tesseract extraction (`eng`), engine `tesseract` |
+| `POST /v3/qr` | genuine OpenCV decode; UPI fields parsed; decoded URL never opened |
+| Invalid/no-code images | handled with an explicit state or a clean 400, no crash |
+| Oversized text / extra fields | 422 |
+| Upload over 8 MB | 413 |
+| Rate limit | 429 with `Retry-After` (verified with a 3-request test window) |
+| Access log | submitted sentinel text did not appear |
+| TLS | uvicorn served HTTPS with a local self-signed certificate |
+| Dockerfile | statically checked (Tesseract packages, OCR/QR deps, non-root user, health check) |
+
+Docker is not installed on this machine, so `docker build` and a container run
+were **not** performed. The static checks do not replace a real image build.
+
+### Recommended host (not created, no account used)
+
+**Render — Free web service (Docker).** It builds `backend/Dockerfile`, gives a
+free HTTPS `onrender.com` hostname, supports a `/ready` health check, and needs
+no database or paid add-on. Its free instance has 512 MB RAM and sleeps after
+inactivity, so the first request after sleep is slow and OCR/QR burst usage may
+be tight. If the image is rejected for memory, **Hugging Face Spaces (Docker,
+CPU basic)** is the fallback; it also terminates TLS and is free for public
+demos. Both are recommendations only — nothing was deployed in this cycle.
+
+Steps for either host: build context = repository root, Dockerfile =
+`backend/Dockerfile`, container port `8000`, health path `/ready`, public HTTPS
+only. Then run the post-deploy checks below.
 
 Generic deployment procedure (replace the provider-specific UI steps with your
 host's instructions):
@@ -152,3 +199,29 @@ app container is stateless apart from the in-process rate-limit counters.
 No hosting account or credential was available, so no public backend was
 deployed during this cycle. The Streamlit deployment and its URL were verified
 independently; the API deployment steps above remain a manual action.
+
+## One-click local launcher
+
+`run_v3.bat` starts the Streamlit app, skips ports already in use, waits for the
+real health endpoint and opens the browser. It never enumerates or stops
+processes it did not start.
+
+```cmd
+run_v3.bat                    :: app only
+run_v3.bat --with-api         :: app plus the FastAPI service
+run_v3.bat --no-browser       :: do not open a browser
+run_v3.bat --port 8510        :: prefer a specific Streamlit port
+run_v3.bat --api-port 8010    :: prefer a specific API port
+```
+
+It uses `.venv\Scripts\python.exe` when present, then `py -3.12`, then `python`,
+and prints the exact setup commands if Streamlit/FastAPI is missing. Logs go to
+`%TEMP%\cyberguardian-v3\`. With no `--port`/`--api-port`, the next free port is
+chosen automatically (for example, API port 8000 is in use locally, so it picks
+8001). An explicitly requested port that is busy stops with a clear error
+instead of silently using another. The launcher was tested with a dummy
+listener on
+8501 and an unrelated server on 8502: it skipped both, started on 8503, waited
+for `/health` and `/ready`, then stopped only its own children on Ctrl+C. The
+existing launch command (`python -m streamlit run app\streamlit_app.py`) still
+works unchanged.

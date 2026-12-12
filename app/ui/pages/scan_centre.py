@@ -330,7 +330,8 @@ def _screenshot_mode() -> None:
         c.callout(
             "Local OCR only",
             "The image is validated for type, bytes and pixel count, then processed "
-            "in memory. Nothing is uploaded to a cloud OCR service or written to disk.",
+            "locally. Nothing is uploaded to a cloud OCR service or retained after "
+            "extraction; the OCR library removes its temporary file immediately.",
             "good",
         ),
         unsafe_allow_html=True,
@@ -341,61 +342,101 @@ def _screenshot_mode() -> None:
         key="scan_screenshot",
         help="Maximum 8 MB and 24 million pixels. Malformed images are rejected.",
     )
-    assume_sms = st.checkbox(
-        "The screenshot is an SMS (apply the SMS model)",
-        key="scan_assume_sms",
-        help="Otherwise no model is applied, because the channel is unknown.",
+    extract = st.button(
+        "Extract text",
+        type="primary",
+        key="v3-extract-screenshot",
+        width="stretch",
     )
-    analyze = st.button("Extract and analyze", type="primary", key="v3-analyze-screenshot", width="stretch")
     data = upload.getvalue() if upload is not None else b""
     digest = hashlib.sha256(data).hexdigest() if data else ""
-    if analyze and data:
-        result = _run("screenshot", image=data, assume_sms=assume_sms)
-        if result is not None:
-            st.session_state.scan_result = result
-            st.session_state.scan_result_input = (("screenshot", assume_sms), digest)
+    if extract and data:
+        with st.spinner("Reading the image locally"):
+            from scamdetector.ocr import run_ocr
 
-    result = st.session_state.get("scan_result")
-    stored = st.session_state.get("scan_result_input")
-    if result is not None and stored == (("screenshot", assume_sms), digest) and digest:
-        _render_result(result)
-        if result.status == "manual_required":
-            st.markdown(
-                c.section_header(
-                    "Manual fallback",
-                    "Paste the visible text and correct it",
-                    "OCR is optional. You can always analyse corrected text directly.",
-                ),
-                unsafe_allow_html=True,
-            )
-            corrected = st.text_area(
-                "Corrected text",
-                key="scan_corrected_text",
-                height=160,
-                max_chars=config.MAX_MESSAGE_CHARS,
-                placeholder="Type or paste what the screenshot says…",
-            )
-            manual_channel = st.selectbox(
-                "Analyse corrected text as",
-                list(_KIND_LABELS),
-                key="scan_manual_channel",
-            )
-            if st.button("Analyze corrected text", key="v3-analyze-corrected", type="primary"):
-                manual = _run(_KIND_LABELS[manual_channel], (corrected or "").strip())
-                if manual is not None:
-                    st.session_state.scan_manual_result = manual
-                    st.session_state.scan_manual_input = (manual_channel, (corrected or "").strip())
-            manual_result = st.session_state.get("scan_manual_result")
-            manual_stored = st.session_state.get("scan_manual_input")
-            if manual_result is not None and manual_stored == (manual_channel, (corrected or "").strip()):
-                st.markdown("<div class='cs-mt'></div>", unsafe_allow_html=True)
-                _render_result(manual_result)
-    else:
+            extracted = run_ocr(data)
+        if extracted.status == "invalid":
+            st.warning(extracted.note)
+        else:
+            st.session_state.scan_ocr_result = extracted
+            st.session_state.scan_ocr_digest = digest
+            st.session_state.pop("scan_manual_result", None)
+            st.session_state.pop("scan_manual_input", None)
+
+    extracted = st.session_state.get("scan_ocr_result")
+    stored_digest = st.session_state.get("scan_ocr_digest")
+    if extracted is None or stored_digest != digest or not digest:
         st.markdown(
             c.callout(
                 "No image processed yet",
-                "Upload a screenshot and choose whether it is an SMS. If OCR is "
-                "unavailable, the manual fallback keeps the scanner usable.",
+                "Upload a screenshot and extract its text. You review and correct the "
+                "text before any scan runs. If OCR is unavailable, the manual box keeps "
+                "the scanner usable.",
+                "",
+            ),
+            unsafe_allow_html=True,
+        )
+        return
+
+    st.markdown(
+        c.section_header(
+            "Screenshot text",
+            "Extracted locally for you to correct",
+            "Review OCR output carefully. Digits, links and names are the most common errors.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(v3.ocr_panel(extracted), unsafe_allow_html=True)
+
+    st.markdown(
+        c.section_header(
+            "Review before analysis",
+            "Correct the text, then choose the channel",
+            "The scan uses the corrected text below, not the raw OCR output. Nothing "
+            "is stored outside this session.",
+        ),
+        unsafe_allow_html=True,
+    )
+    corrected_key = f"scan_corrected_text_{digest[:12]}"
+    for stale_key in [
+        key
+        for key in st.session_state
+        if key.startswith("scan_corrected_text_") and key != corrected_key
+    ]:
+        del st.session_state[stale_key]
+    corrected = st.text_area(
+        "Corrected text",
+        value=extracted.text,
+        key=corrected_key,
+        height=190,
+        max_chars=config.MAX_MESSAGE_CHARS,
+        placeholder="Type or paste what the screenshot says",
+    )
+    manual_channel = st.selectbox(
+        "Analyse corrected text as",
+        list(_KIND_LABELS),
+        key="scan_manual_channel",
+    )
+    st.caption(
+        "Only SMS is scored by the trained English model. WhatsApp and e-mail use "
+        "rules and URL structure only."
+    )
+    if st.button("Analyze corrected text", key="v3-analyze-corrected", type="primary"):
+        manual = _run(_KIND_LABELS[manual_channel], (corrected or "").strip())
+        if manual is not None:
+            st.session_state.scan_manual_result = manual
+            st.session_state.scan_manual_input = (manual_channel, (corrected or "").strip())
+    manual_result = st.session_state.get("scan_manual_result")
+    manual_stored = st.session_state.get("scan_manual_input")
+    if manual_result is not None and manual_stored == (manual_channel, (corrected or "").strip()):
+        st.markdown("<div class='cs-mt'></div>", unsafe_allow_html=True)
+        _render_result(manual_result)
+    else:
+        st.markdown(
+            c.callout(
+                "Nothing has been scanned yet",
+                "Correct the extracted text above, then press Analyze corrected text. "
+                "No image is sent to a model.",
                 "",
             ),
             unsafe_allow_html=True,

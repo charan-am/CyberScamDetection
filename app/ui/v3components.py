@@ -412,8 +412,10 @@ def channel_matrix() -> str:
         ("QR", "Local decode + UPI field parsing", "Payload is inert; payee is not verified.", "warn"),
     )
     body = "".join(
-        f'<tr><td><b>{esc(name)}</b></td><td>{esc(capability)}</td><td>{esc(caveat)}</td>'
-        f'<td>{_badge(tone, tone)}</td></tr>'
+        f'<tr><td data-label="Channel"><b>{esc(name)}</b></td>'
+        f'<td data-label="Capability">{esc(capability)}</td>'
+        f'<td data-label="Honest limit">{esc(caveat)}</td>'
+        f'<td data-label="Status">{_badge(tone, tone)}</td></tr>'
         for name, capability, caveat, tone in rows
     )
     return f"""

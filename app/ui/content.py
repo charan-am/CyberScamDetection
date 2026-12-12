@@ -4,7 +4,7 @@ from __future__ import annotations
 
 #: Size of the automated Python suite at this release. Updated only after the
 #: full suite has actually been run.
-TEST_COUNT = 375
+TEST_COUNT = 384
 
 EXAMPLES = (
     {

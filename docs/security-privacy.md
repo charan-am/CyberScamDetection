@@ -52,14 +52,16 @@ the app.
 - Pillow opens a probe, verifies the image, rejects unsupported formats and treats
   decompression-bomb warnings as errors. A decoded RGB copy is made and the original
   buffer is not reused.
-- Uploaded bytes are not written to disk or included in responses. The local UI shows
-  extracted OCR text only so the user can correct it.
+- Uploaded bytes are not included in responses and are not retained by the app. The
+  OCR library passes the decoded image to the local Tesseract binary through a
+  short-lived operating-system temporary file and deletes it after extraction. The
+  local UI shows extracted OCR text only so the user can correct it.
 - OCR uses a local Tesseract binary when installed. Only tested languages are claimed
-  (`eng` in this environment). When unavailable, the result is `unavailable` with a
-  manual-paste fallback.
-- QR decoding uses a local decoder when installed. The payload is displayed as inert
-  text. The app never opens it, never starts a payment and never claims the payee is
-  legitimate. UPI fields are parsed for display only.
+  (`eng` in this environment; verified with Tesseract 5.4.0 on 2026-12-12). When
+  unavailable, the result is `unavailable` with a manual-paste fallback.
+- QR decoding uses a local decoder when installed (OpenCV 5.1.0 verified). The payload
+  is displayed as inert text. The app never opens it, never starts a payment and never
+  claims the payee is legitimate. UPI fields are parsed for display only.
 - The Android client caps shared images at 5 MB, reads only the URI granted by the
   sending app, and uploads only after an explicit OCR/QR tap.
 

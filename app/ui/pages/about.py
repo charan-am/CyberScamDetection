@@ -179,7 +179,7 @@ Learning Repository under **CC BY 4.0**.
             [
                 ("Website storage", "No application database or message log"),
                 ("FastAPI", "Stateless analysis; raw text is not echoed or logged"),
-                ("Screenshots / QR", "Validated and processed in memory; never stored"),
+                ("Screenshots / QR", "Validated locally; the app does not retain images or payloads"),
                 ("External reputation", "Off by default; explicit consent + server configuration required"),
                 ("Android", "No message persistence, no inbox access, no analytics"),
                 ("Transport", "HTTPS for deployed backends; cleartext only for loopback/emulator"),

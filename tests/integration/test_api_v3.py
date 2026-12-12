@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from scamdetector import academy
+from scamdetector import academy, ocr, qr
 from scamdetector.api import app, create_app
 
 SENTINEL = "ZXQ-V3-SENTINEL-5521"
@@ -239,3 +239,103 @@ def test_v3_endpoints_share_the_rate_limiter():
         response = client.post("/v3/assistant", json=payload)
         assert response.status_code == 429
         assert int(response.headers["Retry-After"]) >= 1
+
+# --- genuine OCR and QR endpoint tests --------------------------------------
+
+def _text_png(text: str) -> bytes:
+    from PIL import ImageDraw, ImageFont
+
+    font = None
+    for name in (
+        "DejaVuSans.ttf",
+        "arial.ttf",
+        "Arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ):
+        try:
+            font = ImageFont.truetype(name, 30)
+            break
+        except OSError:
+            continue
+    if font is None:
+        font = ImageFont.load_default(size=30)
+    image = Image.new("RGB", (900, 240), "white")
+    draw = ImageDraw.Draw(image)
+    y = 30
+    for line in text.splitlines():
+        draw.text((30, y), line, fill="black", font=font)
+        y += 55
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def _qr_png(payload: str) -> bytes:
+    qrcode = pytest.importorskip("qrcode")
+    image = qrcode.make(payload, box_size=10, border=4)
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not ocr.ocr_engine_available(), reason="Tesseract is not installed")
+def test_v3_ocr_extracts_real_sms_screenshot_text(client):
+    image = _text_png(
+        "SMS from +91 98765 43210\n"
+        "URGENT: You won Rs 25,00,000.\n"
+        "Share your OTP within 24 hours."
+    )
+    response = client.post(
+        "/v3/ocr",
+        files={"file": ("sms.png", image, "image/png")},
+        data={"assume_sms": "true"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["kind"] == "screenshot"
+    assert body["status"] == "complete"
+    assert body["ocr"]["status"] == "ok"
+    assert body["ocr"]["engine"] == "tesseract"
+    assert body["ocr"]["languages"] == ["eng"]
+    assert "OTP" in body["ocr"]["text"]
+    assert any(item["code"] == "otp_request" for item in body["indicators"])
+    assert body["model"] is not None
+    assert body["model_applicability"] == "sms_model_applies"
+    assert "probability" not in body
+    assert "universal_probability" not in body
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not qr.decoder_available(), reason="No local QR decoder is installed")
+def test_v3_qr_decodes_real_url_and_upi_images(client):
+    url_payload = "https://example.com/safe"
+    url_response = client.post(
+        "/v3/qr",
+        files={"file": ("url.png", _qr_png(url_payload), "image/png")},
+    )
+    assert url_response.status_code == 200, url_response.text
+    url_body = url_response.json()
+    assert url_body["qr"]["status"] == "ok"
+    assert url_body["qr"]["payload"] == url_payload
+    assert url_body["qr"]["payload_kind"] == "url"
+    assert url_body["qr"]["decoder"] in {"opencv", "pyzbar"}
+
+    upi_payload = (
+        "upi://pay?pa=merchant@example&pn=Example%20Store&am=125.00&cu=INR"
+    )
+    upi_response = client.post(
+        "/v3/qr",
+        files={"file": ("upi.png", _qr_png(upi_payload), "image/png")},
+    )
+    assert upi_response.status_code == 200, upi_response.text
+    upi_body = upi_response.json()
+    assert upi_body["qr"]["status"] == "ok"
+    assert upi_body["qr"]["payload_kind"] == "upi"
+    assert upi_body["qr"]["upi"]["payee_address"] == "merchant@example"
+    assert upi_body["qr"]["upi"]["payee_name"] == "Example Store"
+    assert upi_body["qr"]["upi"]["amount"] == "125.00"
+    assert any(
+        "self-declared" in warning for warning in upi_body["qr"]["upi"]["warnings"]
+    )

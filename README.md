@@ -46,8 +46,10 @@ The analysis layers are deliberately kept separate and labelled in the interface
 3. **Structural URL analysis** — host, registered domain, credentials, punycode, odd
    ports, shorteners and look-alikes. URLs are never fetched, so the app cannot be used
    for SSRF, and HTTPS is never treated as trust.
-4. **Optional local OCR/QR** — bounded image validation, local Tesseract/pyzbar when
-   installed, explicit manual fallback when not.
+4. **Optional local OCR/QR** — bounded image validation, local Tesseract extraction
+   (English `eng` only) and OpenCV QR decoding when the optional tools are installed,
+   with an explicit manual fallback when they are not. Images are processed locally
+   and are not retained.
 5. **Curated awareness and incident guidance** — from `content/*.json` and the local
    knowledge base, independent of every model.
 
@@ -77,6 +79,10 @@ python -m pytest
 python -m streamlit run app\streamlit_app.py
 ```
 
+After setup, `run_v3.bat` is the one-click launcher: it skips busy ports, waits for
+the app to be healthy and opens the browser. Add `--with-api` to start the FastAPI
+service too, or `--no-browser` in scripts. The manual command above still works.
+
 The trained artifact is committed, so the app runs immediately after setup. If you want
 to reproduce training from the raw dataset:
 ```cmd
@@ -86,8 +92,8 @@ python scripts\train_model.py
 python scripts\verify_artifact.py
 ```
 
-`python -m pytest` runs the full suite (375 tests). The expected result is
-`375 passed, 1 warning`; the warning is a third-party Starlette/httpx
+`python -m pytest` runs the full suite (384 tests). The expected result is
+`384 passed, 1 warning`; the warning is a third-party Starlette/httpx
 deprecation note, not project code.
 
 ### Android app, browser extension and HTTP API
@@ -284,9 +290,10 @@ Deployment notes are in `docs/deployment.md`; the full data-handling notes are i
 - 1 of 63 spam messages in the test split was missed; 7 ham messages were flagged.
 - URL findings are structural only. No page is fetched, no reputation is checked unless
   explicitly consented and configured, and HTTPS is not treated as trust.
-- OCR/QR require optional local tools. In the verification environment they were not
-  installed, so the tested behaviour is the honest `unavailable`/`manual_required`
-  fallback; no OCR language beyond English is claimed.
+- OCR/QR use optional local tools. They were genuinely verified on 2026-12-12 with
+  Tesseract 5.4.0 (`eng` only) and OpenCV 5.1.0; when a tool is absent the honest
+  `unavailable`/`manual_required` fallback still applies. No OCR language beyond
+  English is claimed.
 - Kannada and Hindi family guidance are drafts and are labelled review-pending.
 - The browser extension is an unpacked MV3 build, not published to a store.
 - Screenshots for the V3 verification were captured with a real browser at 360, 768,
