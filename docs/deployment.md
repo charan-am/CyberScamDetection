@@ -4,7 +4,7 @@ Date: 2026-12-12
 
 Targets:
 
-- Streamlit Community Cloud, Python 3.12, single entry point
+- Streamlit Community Cloud, Python 3.12 or 3.14, single entry point
   `app/streamlit_app.py`;
 - an independent HTTPS deployment of the FastAPI backend in
   `backend/Dockerfile`, used by the Android app.
@@ -17,9 +17,9 @@ code. No hosting account or credential is assumed in these instructions.
 | Requirement | Status in this repository |
 |---|---|
 | Entry point | `app/streamlit_app.py` |
-| Python | `3.12` (`.python-version` pins 3.12.16 locally; select 3.12 in Cloud) |
+| Python | Local tests and CI run on `3.12` (`.python-version` pins 3.12.16). The existing Cloud app is configured for Python `3.14` in the dashboard, so the code and all 41 pins are verified on both 3.12 and 3.14 |
 | Dependencies | `requirements.txt`, 41 pinned runtime packages including `streamlit==1.67.0` |
-| System packages | `packages.txt` requests `tesseract-ocr`, `tesseract-ocr-eng` and `libglib2.0-0` on Debian-based hosts (Streamlit Cloud supports this file). Without Tesseract, OCR falls back honestly |
+| System packages | `packages.txt` installs `tesseract-ocr` and `tesseract-ocr-eng`. It contains package names only: the Cloud builder feeds the file to `apt-get`, so comments are kept out and no GUI libraries are listed (the `opencv-python-headless` wheel does not need `libglib`) |
 | Model artifact | `models/scam_clf.joblib` (194 KB) committed with `models/scam_clf.joblib.sha256` |
 | Content | `content/*.json` committed |
 | Metrics | `reports/metrics.json` committed; Model Performance page reads it |
@@ -39,7 +39,9 @@ HTTP 200). The steps below document how it was deployed and how to redeploy:
 1. Sign in to Streamlit Community Cloud and choose **New app**.
 2. Repository: `charan-am/CyberScamDetection`; branch: `master`.
 3. Main file path: `app/streamlit_app.py`.
-4. Advanced settings: Python version **3.12**.
+4. Advanced settings: Python version **3.12** for a new app. The existing
+   `charan-cyber-scam-detection` app was created with **3.14**; Streamlit Cloud
+   does not allow changing that in place, so the release is verified on both.
 5. Deploy. No secrets need to be added.
 
 Resource note: the model is 194 KB, so the default Community Cloud memory is ample. The
@@ -81,10 +83,11 @@ infrastructure this project does not control.
 ## Known platform limitations
 
 - Community Cloud apps sleep after inactivity; the first request after sleep is slower.
-- The hosting provider's Python patch version may differ from 3.12.16. The pinned
-  scikit-learn 1.9.1 artifact refuses to load if the installed major/minor version
-  differs; rebuild the artifact with `python scripts\train_model.py` if Cloud ever
-  installs a different scikit-learn minor version.
+- The hosting provider's Python version is 3.12 or 3.14 with an arbitrary patch
+  release. The pinned scikit-learn 1.9.1 artifact refuses to load if the installed
+  major/minor version differs; rebuild the artifact with
+  `python scripts\train_model.py` if Cloud ever installs a different scikit-learn
+  minor version.
 - Kannada content is still `reviewed: false`; hosting does not change that.
 - OCR/QR on a host depend on optional local tools. Locally they were verified with
   Tesseract 5.4.0 (English `eng` only) and OpenCV 5.1.0; a hosted deployment has

@@ -81,8 +81,14 @@ def test_popup_renders_results_without_innerhtml():
 @pytest.mark.integration
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
 def test_javascript_rule_engine_tests_pass():
+    test_files = sorted(
+        str(path.relative_to(EXT)) for path in (EXT / "tests").glob("*.test.mjs")
+    )
+    assert test_files, "no JavaScript test files found"
+    # Pass explicit files: Node 22 does not expand a directory argument the way
+    # newer releases do, and shell globbing is unavailable with shell=False.
     result = subprocess.run(
-        ["node", "--test", "tests"],
+        ["node", "--test", *test_files],
         cwd=EXT,
         capture_output=True,
         text=True,

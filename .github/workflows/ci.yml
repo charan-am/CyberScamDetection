@@ -56,7 +56,7 @@ jobs:
         run: .venv/bin/python -m pytest -q
 
       - name: Run browser-extension rule tests
-        run: node --test tests
+        run: node --test tests/*.test.mjs
         working-directory: browser-extension
 
       - name: Compile Android offline rules and networking code
