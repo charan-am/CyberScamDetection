@@ -14,11 +14,12 @@ def render(go) -> None:
     st.markdown(
         c.page_intro(
             "About · Privacy · Licences",
-            "An explainable SMS safety aid, built honestly",
-            "CyberScamDetection is the AI-Based Cyber Scam Detection and Awareness "
+            "AI CyberGuardian, built honestly",
+            "CyberScamDetection V3 is the AI-Based Cyber Scam Detection and Awareness "
             "System, a student project by Charan A M. It pairs an English SMS "
-            "classifier with Indian cyber-awareness guidance and makes the limits "
-            "of the evidence visible.",
+            "classifier with independent rules, safe URL analysis, local OCR/QR, a "
+            "curated assistant and Indian cyber-awareness guidance — and makes the "
+            "limits of each layer visible.",
         ),
         unsafe_allow_html=True,
     )
@@ -36,10 +37,11 @@ def render(go) -> None:
         st.markdown(
             """
 - Show how a classical text classifier can be inspected, not just deployed.
-- Keep the model, the deterministic rules and the awareness guidance visibly separate.
-- Provide practical, locally relevant scam guidance in English and Kannada.
+- Keep the model, the deterministic rules, URL structure, OCR/QR output and awareness guidance visibly separate.
+- Support SMS, WhatsApp text, email text, URL, screenshot and QR inputs without inventing a universal fraud probability.
+- Provide practical, locally relevant scam guidance in English, Kannada and Hindi, with review status shown.
 - Report evaluation honestly, including false positives, false negatives and dataset limits.
-- Offer the same analysis through a website, a FastAPI service and an Android Share & Analyze app.
+- Offer the same analysis through a website, a versioned FastAPI service, a Manifest V3 extension and an Android Share & Analyze app.
 """
         )
         st.markdown(
@@ -100,8 +102,8 @@ def render(go) -> None:
         st.markdown(
             c.callout(
                 "Interfaces",
-                "Streamlit website · FastAPI backend (/health, /ready, "
-                "/v1/analyze) · native Java Android app · Dockerfile",
+                "Streamlit website · FastAPI (/v1 + /v3) · native Java Android app · "
+                "Manifest V3 browser extension · Dockerfile",
                 "",
             ),
             unsafe_allow_html=True,
@@ -176,7 +178,9 @@ Learning Repository under **CC BY 4.0**.
         c.defs(
             [
                 ("Website storage", "No application database or message log"),
-                ("FastAPI", "Stateless analysis; message is not echoed or logged"),
+                ("FastAPI", "Stateless analysis; raw text is not echoed or logged"),
+                ("Screenshots / QR", "Validated locally; the app does not retain images or payloads"),
+                ("External reputation", "Off by default; explicit consent + server configuration required"),
                 ("Android", "No message persistence, no inbox access, no analytics"),
                 ("Transport", "HTTPS for deployed backends; cleartext only for loopback/emulator"),
                 ("Sensitive codes", "Never enter a real OTP, PIN, CVV or account number"),
@@ -194,6 +198,13 @@ Learning Repository under **CC BY 4.0**.
         unsafe_allow_html=True,
     )
     st.markdown("\n".join(f"- {item}" for item in MODEL_LIMITATIONS))
+    st.markdown(
+        "- The universal engine does not produce a single fraud probability; only the English SMS channel has a validated model.\n"
+        "- WhatsApp and email are out of the SMS model's validated domain and are not scored by it.\n"
+        "- URL structure and rule indicators are warning signs, not proof of fraud.\n"
+        "- OCR and QR decoding depend on optional local libraries; when unavailable, the interface says so and offers a manual fallback.\n"
+        "- Advisories are a curated snapshot with provenance, not a live threat feed."
+    )
     st.markdown(
         c.callout(
             "Educational prototype",

@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [master, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python, extension and JVM checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Set up Node.js for the extension tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up JDK for the Android code checks
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the local OCR runtime for genuine OCR tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            tesseract-ocr tesseract-ocr-eng libglib2.0-0
+          tesseract --list-langs
+
+      - name: Create virtual environment
+        run: uv venv --python 3.12 .venv
+
+      - name: Install dependencies
+        run: |
+          uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt
+          uv pip install --python .venv/bin/python -e . --no-deps
+
+      - name: Verify committed model artifact
+        run: .venv/bin/python scripts/verify_artifact.py
+
+      - name: Run Python test suite
+        run: .venv/bin/python -m pytest -q
+
+      - name: Run browser-extension rule tests
+        run: node --test tests
+        working-directory: browser-extension
+
+      - name: Compile Android offline rules and networking code
+        run: |
+          mkdir -p /tmp/android-smoke
+          javac --release 17 -d /tmp/android-smoke \
+            android/app/src/main/java/com/charanam/cyberscamdetection/Json.java \
+            android/app/src/main/java/com/charanam/cyberscamdetection/BackendClient.java \
+            android/app/src/main/java/com/charanam/cyberscamdetection/LocalRules.java \
+            android/tools/LocalRulesSmoke.java \
+            android/tools/BackendClientSmoke.java
+          java -cp /tmp/android-smoke com.charanam.cyberscamdetection.LocalRulesSmoke
+
+      - name: Check Streamlit entry point imports
+        env:
+          PYTHONPATH: src
+        run: .venv/bin/python -c "import scamdetector, scamdetector.engine, scamdetector.api; print(scamdetector.__version__)"

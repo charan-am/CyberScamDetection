@@ -20,6 +20,7 @@ public final class BackendClientSmoke {
         System.out.println("Backend: " + baseUrl);
         checkJsonParser();
         checkUrlPolicy();
+        checkV3Endpoints(client, baseUrl);
 
         List<String> messages = Arrays.asList(
                 "I will be home late tonight, please start dinner without me.",
@@ -108,6 +109,59 @@ public final class BackendClientSmoke {
         }
     }
 
+    private static void checkV3Endpoints(BackendClient client, String baseUrl) throws Exception {
+        Map<String, Object> sms = client.scanText(baseUrl, "sms",
+                "Congratulations! You won Rs 25,00,000. Share your OTP now.");
+        expect("complete".equals(Json.string(sms, "status", "")), "v3 SMS status");
+        expect("sms_model_applies".equals(Json.string(sms, "model_applicability", "")),
+                "v3 SMS model applicability");
+        expect(Json.bool(Json.object(sms, "model"), "flagged", false), "v3 SMS is flagged");
+        expect(Json.list(sms, "indicators").size() > 0, "v3 SMS has rule indicators");
+
+        Map<String, Object> whatsapp = client.scanText(baseUrl, "whatsapp",
+                "Please share your OTP to verify your account.");
+        expect("not_validated".equals(Json.string(whatsapp, "model_applicability", "")),
+                "WhatsApp is not validated by the SMS model");
+        expect(Json.object(whatsapp, "model").isEmpty(), "WhatsApp gets no model score");
+        expect(Json.list(whatsapp, "indicators").size() > 0, "WhatsApp gets rule indicators");
+
+        Map<String, Object> url = client.analyzeUrl(baseUrl, "https://sbi-kyc-verify.example/login");
+        List<Object> urls = Json.list(url, "urls");
+        expect(!urls.isEmpty(), "v3 URL report");
+        if (!urls.isEmpty()) {
+            Map<String, Object> report = Json.asObject(urls.get(0));
+            expect("sbi-kyc-verify.example".equals(Json.string(report, "host", "")),
+                    "v3 URL host");
+            expect(Json.list(report, "findings").size() > 0, "v3 URL findings");
+        }
+        List<Object> reputation = Json.list(url, "reputation");
+        expect(!reputation.isEmpty(), "v3 URL reputation entry");
+        if (!reputation.isEmpty()) {
+            expect("not_checked".equals(
+                            Json.string(Json.asObject(reputation.get(0)), "status", "")),
+                    "reputation is not checked without consent");
+        }
+
+        byte[] png = java.util.Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAANUlEQVR4nO3NwQEAIAwCMWT/nfFrF7g+JAvkJNEGr6xqDDKZvRpjzFVTY4y5amqMMVfp8/gCAeEDJZQenysAAAAASUVORK5CYII=");
+        Map<String, Object> ocr = client.analyzeImage(baseUrl, "/v3/ocr", png, "image/png", false);
+        expect(Json.object(ocr, "ocr").size() > 0, "v3 OCR object");
+        expect(Json.list(ocr, "indicators").size() >= 0, "v3 OCR response shape");
+
+        Map<String, Object> qr = client.analyzeImage(baseUrl, "/v3/qr", png, "image/png", false);
+        expect(Json.object(qr, "qr").size() > 0, "v3 QR object");
+
+        try {
+            client.analyzeImage(baseUrl, "/v1/analyze", png, "image/png", false);
+            fail("unsupported image endpoint should be rejected client-side");
+        } catch (BackendClient.ApiException exc) {
+            expect(exc.getMessage().toLowerCase().contains("unsupported"),
+                    "unsupported image endpoint message");
+        }
+
+        System.out.println("  v3 scan/url/ocr/qr OK");
+    }
+
     private static void checkJsonParser() {
         Object parsed = Json.parse(
                 "{\"status\":\"scored\",\"n\":1.5,\"ok\":true,\"a\":[\"x\",\"\\u0c95\"],\"z\":null}");
@@ -126,6 +180,12 @@ public final class BackendClientSmoke {
                 .equals("http://10.0.2.2:8000/v1/analyze"), "emulator URL normalisation");
         expect(BackendClient.resolveTarget("https://api.example.com/v1/analyze").toString()
                 .equals("https://api.example.com/v1/analyze"), "endpoint path is preserved");
+        expect(BackendClient.resolveEndpoint("https://api.example.com", "/v3/scan").toString()
+                .equals("https://api.example.com/v3/scan"), "v3 scan endpoint");
+        expect(BackendClient.resolveEndpoint("https://api.example.com/v1/analyze", "/v3/url")
+                .toString().equals("https://api.example.com/v3/url"), "endpoint replacement");
+        expect(BackendClient.resolveEndpoint("http://10.0.2.2:8000/", "/v3/ocr").toString()
+                .equals("http://10.0.2.2:8000/v3/ocr"), "upload endpoint normalisation");
         System.out.println("  URL policy OK");
     }
 

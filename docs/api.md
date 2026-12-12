@@ -20,7 +20,7 @@ Interactive schema: `http://127.0.0.1:8000/docs`.
 Liveness only. Does not load the model.
 
 ```json
-{"status": "ok", "version": "0.1.1"}
+{"status": "ok", "version": "3.0.0"}
 ```
 
 ### `GET /ready`
@@ -92,7 +92,7 @@ Success response (abbreviated):
   "limitations": ["..."],
   "disclaimer": "...",
   "privacy": "...",
-  "version": "0.1.1"
+  "version": "3.0.0"
 }
 ```
 
@@ -115,12 +115,116 @@ persisted by the service.
 | `500` | Unexpected analysis failure; generic detail, no stack trace |
 | `503` | Model artifact unavailable or failed verification |
 
+## V3 endpoints
+
+All V3 endpoints share the rate limiter, upload limits and security headers described
+below. Request models forbid extra fields. Responses never include a universal fraud
+probability.
+
+### `POST /v3/scan`
+
+Channel-aware text analysis.
+
+```json
+{"kind": "sms", "text": "...", "consent_reputation": false}
+```
+
+`kind` is one of `sms`, `whatsapp`, `email` or `url`. Only `sms` may return a model
+result (`model_applicability: "sms_model_applies"`). WhatsApp and e-mail return
+`model: null` and `model_applicability: "not_validated"`; URL text is analysed
+structurally. Raw text is not echoed.
+
+Key response fields: `status`, `source_label`, `model`, `model_note`, `indicators`,
+`signals`, `urls`, `reputation`, `uncertainty`, `safety_actions`, `awareness_links`,
+`limitations`, `note`, `official_resources`.
+
+### `POST /v3/url`
+
+```json
+{"url": "https://example.com/login", "consent_reputation": false}
+```
+
+Structural analysis only. The URL is parsed, never fetched. The response includes
+`host`, `registered_domain`, `findings`, `is_shortened`, `has_credentials` and a
+`reputation` entry. Without explicit consent/configuration the reputation status is
+`not_checked` and the note says "Structural analysis only — reputation not checked".
+
+### `POST /v3/ocr`
+
+`multipart/form-data` with `file` (image) and optional `assume_sms=false`. The image is
+validated, optionally OCR'd locally and analysed. OCR text is returned so the user can
+correct it. When OCR is unavailable the status is `unavailable` or `manual_required`
+with a paste-it-yourself fallback. Verified on 2026-12-12 with Tesseract 5.4.0
+(`eng` only) and a real screenshot upload.
+
+### `POST /v3/qr`
+
+`multipart/form-data` with `file` (image) and optional `consent_reputation=false`.
+Returns the decoded payload as inert data and, for UPI, the parsed fields plus warnings.
+It never opens the payload, never initiates a payment and never certifies the payee.
+Verified on 2026-12-12 with OpenCV 5.1.0 on real URL, text and UPI QR images.
+
+### `POST /v3/assistant`
+
+```json
+{"question": "I shared my OTP with a caller"}
+```
+
+Returns `answer`, `steps`, `sources`, `matched_topic`, `match_quality`,
+`injection_detected` and `external_ai_used` (currently always `false`).
+
+### `GET /v3/academy/lessons?mode=Beginner|Senior`
+
+Returns lessons, quizzes and exercises. Mode is validated; unknown modes return 400.
+
+### `POST /v3/academy/grade`
+
+```json
+{"lesson_id": "phishing-basics", "answers": {"q1": 1}}
+```
+
+Returns score, percent, pass state and per-question explanations.
+
+### `POST /v3/incident/checklist`
+
+```json
+{"incident_type": "upi_fraud", "money_lost": true}
+```
+
+Returns urgency, immediate flag, steps, official resources, disclaimer and a locally
+generated sanitised checklist text. It makes no recovery guarantee.
+
+### `GET /v3/advisories`
+
+Returns curated advisories with source name/URL, snapshot date, last-checked date and
+freshness (`current`, `aging`, `stale`, `unavailable`, `unknown`). Unreachable sources
+are never labelled as current.
+
+### `GET /v3/model`
+
+Returns the application version, validated channels (`["sms"]`), not-validated
+channels, artifact checksum/threshold metadata and limitations.
+
+### V3 errors
+
+| Status | Meaning |
+|---|---|
+| `400` | Invalid URL/incident/mode or an input the engine rejects |
+| `413` | Upload over the image limit |
+| `422` | Schema violation, unknown channel, empty field or over-length value |
+| `429` | Rate limit exceeded; `Retry-After` present |
+| `500` | Generic analysis failure; no content echoed |
+| `503` | The SMS model is unavailable for a request that requires it |
+
 ## Consistency test
 
 `tests/integration/test_api.py` compares the API response with a direct call to
 `service.analyze_message` for the same message: label, flagged state, raw
-score, threshold, gauge conversion, rule codes and guidance categories. The
-Android client is a thin HTTP caller of this endpoint.
+score, threshold, gauge conversion, rule codes and guidance categories.
+`tests/integration/test_api_v3.py` exercises the V3 endpoints, schema rejection,
+rate limiting, upload validation and the absence of raw-content echo. The
+Android client is a thin HTTP caller of `/v3/scan`, `/v3/url`, `/v3/ocr` and
+`/v3/qr`; `/v1/analyze` remains available for SMS-only clients.
 
 ## Limits of the built-in protection
 

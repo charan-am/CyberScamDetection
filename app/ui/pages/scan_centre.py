@@ -1,0 +1,530 @@
+"""V3 Scan Centre: SMS, WhatsApp, email, URL, screenshot OCR and QR."""
+
+from __future__ import annotations
+
+import hashlib
+
+import streamlit as st
+
+from scamdetector import config, present
+from scamdetector.engine import InputValidationError, UniversalAnalysis, analyze_input
+from scamdetector.predict import ArtifactError
+
+from .. import components as c, content, v3components as v3
+
+_MODE_KEY = "scan_mode"
+_KIND_LABELS = {"SMS": "sms", "WhatsApp text": "whatsapp", "Email text": "email"}
+
+
+def _set_example(text: str) -> None:
+    st.session_state.scan_text = text
+    st.session_state.pop("scan_result", None)
+    st.session_state.pop("scan_result_input", None)
+
+
+def _clear(kind: str | None = None) -> None:
+    for key in ("scan_result", "scan_result_input", "scan_manual_result", "scan_manual_input"):
+        st.session_state.pop(key, None)
+    if kind == "message":
+        st.session_state.scan_text = ""
+    if kind == "url":
+        st.session_state.scan_url = ""
+
+
+def _invalidate() -> None:
+    for key in ("scan_result", "scan_result_input", "scan_manual_result", "scan_manual_input"):
+        st.session_state.pop(key, None)
+
+
+def _run(kind: str, text: str = "", image: bytes | None = None, *, consent: bool = False, assume_sms: bool = False) -> UniversalAnalysis | None:
+    try:
+        with st.spinner("Analysing in memory…"):
+            result = analyze_input(
+                kind,
+                text=text,
+                image=image,
+                consent_reputation=consent,
+                assume_sms=assume_sms,
+            )
+        return result
+    except InputValidationError as exc:
+        st.warning(str(exc), icon="✏️")
+    except ArtifactError as exc:
+        st.error(f"The SMS model could not be loaded safely. {exc}", icon="🛑")
+    except Exception as exc:  # defensive UI guard
+        st.error(
+            "The input could not be analysed. "
+            f"Technical detail: {type(exc).__name__}.",
+            icon="🛑",
+        )
+    return None
+
+
+def _render_result(result: UniversalAnalysis) -> None:
+    st.markdown(v3.analysis_overview(result), unsafe_allow_html=True)
+
+    if result.model is not None:
+        st.markdown(
+            c.layer_header(
+                1,
+                "English SMS model — separate layer",
+                "Only this SMS path has a trained model. The score is uncalibrated and is not a probability.",
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            c.result_banner(
+                present.label_text(result.model.label),
+                result.model.flagged,
+                present.result_caveat(result.model.label),
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            c.gauge(
+                present.gauge_score(result.model.raw_score),
+                present.gauge_threshold(result.model.threshold),
+                present.gauge_heading(),
+                present.gauge_ends(),
+                present.score_caption(result.model.raw_score, result.model.threshold),
+            ),
+            unsafe_allow_html=True,
+        )
+        left, right = st.columns(2, gap="medium")
+        with left:
+            st.markdown(
+                c.contribution_bars("Toward spam", result.model.top_positive, "pos"),
+                unsafe_allow_html=True,
+            )
+        with right:
+            st.markdown(
+                c.contribution_bars("Toward ham", result.model.top_negative, "neg"),
+                unsafe_allow_html=True,
+            )
+    else:
+        st.markdown(
+            c.callout(
+                "No model score is shown for this channel",
+                result.model_note,
+                "warn",
+            ),
+            unsafe_allow_html=True,
+        )
+
+    st.markdown(
+        c.layer_header(
+            2,
+            "Independent rule indicators",
+            "Deterministic checks. They are not part of any model decision and do not prove fraud.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(v3.indicator_grid(result.indicators), unsafe_allow_html=True)
+
+    if result.url_reports:
+        st.markdown(
+            c.section_header(
+                "URL structure",
+                "The link was inspected as text, never opened",
+                "No DNS lookup, HTTP request, redirect or page download was performed by this project.",
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(v3.url_reports(result.url_reports), unsafe_allow_html=True)
+        st.markdown(v3.reputation_panel(result.reputation), unsafe_allow_html=True)
+
+    if result.qr is not None:
+        st.markdown(
+            c.section_header(
+                "QR payload",
+                "Inert text and conservative UPI field parsing",
+                "The payload is not clickable, no payment is initiated and the payee is not verified.",
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(v3.qr_panel(result.qr), unsafe_allow_html=True)
+
+    if result.ocr is not None:
+        st.markdown(
+            c.section_header(
+                "Screenshot text",
+                "Extracted locally for you to correct",
+                "Review OCR output carefully. Digits, links and names are the most common errors.",
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(v3.ocr_panel(result.ocr), unsafe_allow_html=True)
+
+    st.markdown(
+        c.layer_header(
+            3,
+            "What this evidence can and cannot support",
+            "Uncertainty is qualitative, not a probability. Read it before acting.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(v3.uncertainty_panel(result.uncertainty), unsafe_allow_html=True)
+    st.markdown(v3.safety_actions(result.safety_actions), unsafe_allow_html=True)
+
+    if result.categories:
+        st.markdown(
+            c.section_header(
+                "Related awareness",
+                "Reading matched to the patterns found",
+                "These are curated topics, not a predicted scam category for this input.",
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            c.awareness_grid(result.categories, open_all=False),
+            unsafe_allow_html=True,
+        )
+    elif result.awareness_links:
+        links = " · ".join(
+            f'<a href="{c.esc(href)}">{c.esc(label)}</a>'
+            for label, href in result.awareness_links
+        )
+        st.markdown(
+            c.callout(
+                "General safety applies",
+                "No specific awareness category matched. Never share an OTP, PIN, "
+                "CVV or password; verify links independently; report fraud at "
+                "cybercrime.gov.in or call 1930.",
+                "good",
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(f'<div class="cs-v3-links">{links}</div>', unsafe_allow_html=True)
+
+    with st.expander("Evidence ledger (every finding, labelled by source)"):
+        st.markdown(v3.evidence_table(result.evidence), unsafe_allow_html=True)
+    with st.expander("Limits of this analysis"):
+        st.markdown("\n".join(f"- {item}" for item in result.limitations))
+        st.caption(present.disclaimer_text())
+
+
+def _message_mode() -> None:
+    st.markdown(
+        c.callout(
+            "Privacy: keep real codes out",
+            "Do not paste a real OTP, PIN, CVV, card number or account number. "
+            "Text is analysed in memory for this session; this project does not "
+            "store or log it.",
+            "warn",
+        ),
+        unsafe_allow_html=True,
+    )
+    channel = st.selectbox(
+        "Channel",
+        list(_KIND_LABELS),
+        key="scan_channel",
+        help="Only SMS is scored by the trained model. WhatsApp and email use rules and URL structure only.",
+    )
+    if "scan_text" not in st.session_state:
+        st.session_state.scan_text = ""
+    text = st.text_area(
+        "Message text",
+        key="scan_text",
+        height=190,
+        max_chars=config.MAX_MESSAGE_CHARS,
+        placeholder="Paste the message here…",
+        on_change=_invalidate,
+    )
+    st.markdown(
+        f'<div class="cs-charcount"><b>{len(text or "")}</b> / {config.MAX_MESSAGE_CHARS} characters</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div class="cs-subhead">Try an example</div>', unsafe_allow_html=True)
+    for row in range(0, len(content.EXAMPLES), 3):
+        columns = st.columns(3, gap="small")
+        for column, example in zip(columns, content.EXAMPLES[row : row + 3]):
+            with column:
+                st.button(
+                    example["label"],
+                    key=f"v3-example-{example['key']}",
+                    on_click=_set_example,
+                    args=(example["text"],),
+                    width="stretch",
+                )
+
+    analyze = st.button("Analyze message", type="primary", key="v3-analyze-message", width="stretch")
+    current = (text or "").strip()
+    if analyze:
+        result = _run(_KIND_LABELS[channel], current)
+        if result is not None:
+            st.session_state.scan_result = result
+            st.session_state.scan_result_input = (channel, current)
+
+    result = st.session_state.get("scan_result")
+    stored = st.session_state.get("scan_result_input")
+    if result is not None and stored == (channel, current) and current:
+        _render_result(result)
+    else:
+        st.markdown(
+            c.callout(
+                "Ready when you are",
+                "The result separates the model (SMS only), independent rules, URL "
+                "structure and awareness guidance. Nothing is merged into one score.",
+                "",
+            ),
+            unsafe_allow_html=True,
+        )
+
+
+def _url_mode() -> None:
+    st.markdown(
+        c.callout(
+            "Never visits the link",
+            "The address is parsed as text. This project performs no DNS lookup, "
+            "HTTP request, redirect or content download. HTTPS is not treated as trust.",
+            "good",
+        ),
+        unsafe_allow_html=True,
+    )
+    if "scan_url" not in st.session_state:
+        st.session_state.scan_url = ""
+    url = st.text_input(
+        "Web address",
+        key="scan_url",
+        placeholder="https://example.com/login",
+        on_change=_invalidate,
+    )
+    consent = st.checkbox(
+        "Allow one external reputation check (optional)",
+        key="scan_url_consent",
+        help=(
+            "Off by default. If enabled and the server has a provider configured, "
+            "the URL is sent to that provider. The URL is never fetched by this project."
+        ),
+    )
+    if not consent:
+        st.caption("Structural analysis only — reputation not checked.")
+    analyze = st.button("Analyze URL", type="primary", key="v3-analyze-url", width="stretch")
+    current = (url or "").strip()
+    if analyze:
+        result = _run("url", current, consent=consent)
+        if result is not None:
+            st.session_state.scan_result = result
+            st.session_state.scan_result_input = (("url", consent), current)
+
+    result = st.session_state.get("scan_result")
+    stored = st.session_state.get("scan_result_input")
+    if result is not None and stored == (("url", consent), current) and current:
+        _render_result(result)
+    else:
+        st.markdown(
+            c.callout(
+                "What structure can reveal",
+                "Lookalike domains, embedded credentials, raw IPs, shorteners, "
+                "punycode and unusual ports are warning signs. Their absence is not "
+                "proof of safety.",
+                "",
+            ),
+            unsafe_allow_html=True,
+        )
+
+
+def _screenshot_mode() -> None:
+    st.markdown(
+        c.callout(
+            "Local OCR only",
+            "The image is validated for type, bytes and pixel count, then processed "
+            "locally. Nothing is uploaded to a cloud OCR service or retained after "
+            "extraction; the OCR library removes its temporary file immediately.",
+            "good",
+        ),
+        unsafe_allow_html=True,
+    )
+    upload = st.file_uploader(
+        "Upload a screenshot",
+        type=["png", "jpg", "jpeg", "webp", "bmp"],
+        key="scan_screenshot",
+        help="Maximum 8 MB and 24 million pixels. Malformed images are rejected.",
+    )
+    extract = st.button(
+        "Extract text",
+        type="primary",
+        key="v3-extract-screenshot",
+        width="stretch",
+    )
+    data = upload.getvalue() if upload is not None else b""
+    digest = hashlib.sha256(data).hexdigest() if data else ""
+    if extract and data:
+        with st.spinner("Reading the image locally"):
+            from scamdetector.ocr import run_ocr
+
+            extracted = run_ocr(data)
+        if extracted.status == "invalid":
+            st.warning(extracted.note)
+        else:
+            st.session_state.scan_ocr_result = extracted
+            st.session_state.scan_ocr_digest = digest
+            st.session_state.pop("scan_manual_result", None)
+            st.session_state.pop("scan_manual_input", None)
+
+    extracted = st.session_state.get("scan_ocr_result")
+    stored_digest = st.session_state.get("scan_ocr_digest")
+    if extracted is None or stored_digest != digest or not digest:
+        st.markdown(
+            c.callout(
+                "No image processed yet",
+                "Upload a screenshot and extract its text. You review and correct the "
+                "text before any scan runs. If OCR is unavailable, the manual box keeps "
+                "the scanner usable.",
+                "",
+            ),
+            unsafe_allow_html=True,
+        )
+        return
+
+    st.markdown(
+        c.section_header(
+            "Screenshot text",
+            "Extracted locally for you to correct",
+            "Review OCR output carefully. Digits, links and names are the most common errors.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(v3.ocr_panel(extracted), unsafe_allow_html=True)
+
+    st.markdown(
+        c.section_header(
+            "Review before analysis",
+            "Correct the text, then choose the channel",
+            "The scan uses the corrected text below, not the raw OCR output. Nothing "
+            "is stored outside this session.",
+        ),
+        unsafe_allow_html=True,
+    )
+    corrected_key = f"scan_corrected_text_{digest[:12]}"
+    for stale_key in [
+        key
+        for key in st.session_state
+        if key.startswith("scan_corrected_text_") and key != corrected_key
+    ]:
+        del st.session_state[stale_key]
+    corrected = st.text_area(
+        "Corrected text",
+        value=extracted.text,
+        key=corrected_key,
+        height=190,
+        max_chars=config.MAX_MESSAGE_CHARS,
+        placeholder="Type or paste what the screenshot says",
+    )
+    manual_channel = st.selectbox(
+        "Analyse corrected text as",
+        list(_KIND_LABELS),
+        key="scan_manual_channel",
+    )
+    st.caption(
+        "Only SMS is scored by the trained English model. WhatsApp and e-mail use "
+        "rules and URL structure only."
+    )
+    if st.button("Analyze corrected text", key="v3-analyze-corrected", type="primary"):
+        manual = _run(_KIND_LABELS[manual_channel], (corrected or "").strip())
+        if manual is not None:
+            st.session_state.scan_manual_result = manual
+            st.session_state.scan_manual_input = (manual_channel, (corrected or "").strip())
+    manual_result = st.session_state.get("scan_manual_result")
+    manual_stored = st.session_state.get("scan_manual_input")
+    if manual_result is not None and manual_stored == (manual_channel, (corrected or "").strip()):
+        st.markdown("<div class='cs-mt'></div>", unsafe_allow_html=True)
+        _render_result(manual_result)
+    else:
+        st.markdown(
+            c.callout(
+                "Nothing has been scanned yet",
+                "Correct the extracted text above, then press Analyze corrected text. "
+                "No image is sent to a model.",
+                "",
+            ),
+            unsafe_allow_html=True,
+        )
+
+
+def _qr_mode() -> None:
+    st.markdown(
+        c.callout(
+            "Decode, do not pay",
+            "A QR code is inert data. This project never opens the payload, starts a "
+            "payment or verifies the payee. A payee name in a QR is self-declared.",
+            "warn",
+        ),
+        unsafe_allow_html=True,
+    )
+    upload = st.file_uploader(
+        "Upload a QR image",
+        type=["png", "jpg", "jpeg", "webp", "bmp"],
+        key="scan_qr",
+        help="Maximum 8 MB and 24 million pixels.",
+    )
+    consent = st.checkbox(
+        "Allow an external reputation check if the QR contains a URL",
+        key="scan_qr_consent",
+        help="Off by default. Only a web URL is eligible; UPI payloads are never sent.",
+    )
+    analyze = st.button("Decode QR", type="primary", key="v3-analyze-qr", width="stretch")
+    data = upload.getvalue() if upload is not None else b""
+    digest = hashlib.sha256(data).hexdigest() if data else ""
+    if analyze and data:
+        result = _run("qr", image=data, consent=consent)
+        if result is not None:
+            st.session_state.scan_result = result
+            st.session_state.scan_result_input = (("qr", consent), digest)
+
+    result = st.session_state.get("scan_result")
+    stored = st.session_state.get("scan_result_input")
+    if result is not None and stored == (("qr", consent), digest) and digest:
+        _render_result(result)
+    else:
+        st.markdown(
+            c.callout(
+                "No QR processed yet",
+                "If no local decoder is installed, the result says so explicitly and "
+                "you can paste the payload manually. Nothing is uploaded.",
+                "",
+            ),
+            unsafe_allow_html=True,
+        )
+
+
+def render(go) -> None:
+    st.markdown(
+        c.page_intro(
+            "AI CyberGuardian · Scan Centre",
+            "One place to check a message, link, screenshot or QR",
+            "Every channel gets separate evidence: deterministic indicators, URL "
+            "structure, local OCR or QR parsing, and clear limits. Only SMS receives "
+            "the trained model score.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(v3.channel_matrix(), unsafe_allow_html=True)
+
+    mode = st.radio(
+        "Input type",
+        ("Message", "URL", "Screenshot", "QR"),
+        key=_MODE_KEY,
+        horizontal=True,
+        label_visibility="collapsed",
+    )
+    st.markdown("<div class='cs-mt'></div>", unsafe_allow_html=True)
+    if mode == "Message":
+        _message_mode()
+    elif mode == "URL":
+        _url_mode()
+    elif mode == "Screenshot":
+        _screenshot_mode()
+    else:
+        _qr_mode()
+
+    st.markdown(
+        c.callout(
+            "Official reporting, if money has moved",
+            "Call 1930 immediately and file a complaint at cybercrime.gov.in. "
+            "Keep screenshots and transaction references. No recovery is guaranteed.",
+            "danger",
+        ),
+        unsafe_allow_html=True,
+    )

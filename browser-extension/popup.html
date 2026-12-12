@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI CyberGuardian Browser Check</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="shield" aria-hidden="true">CG</div>
+      <div>
+        <p class="eyebrow">AI CyberGuardian</p>
+        <h1>Browser Check</h1>
+        <p class="tagline">Rule-based help, on your device.</p>
+      </div>
+    </header>
+
+    <p class="local-badge">No model score · nothing is uploaded · links are never opened</p>
+
+    <main>
+      <section class="card" aria-labelledby="message-heading">
+        <h2 id="message-heading">Check a message</h2>
+        <p class="hint">Paste an SMS, WhatsApp or e-mail message. The text stays in this popup.</p>
+        <label class="sr-only" for="message-text">Message to check</label>
+        <textarea
+          id="message-text"
+          rows="5"
+          maxlength="2000"
+          placeholder="For example: Pay Rs 6,500 and share your OTP to release your prize."
+        ></textarea>
+        <div class="row">
+          <button id="check-message" class="primary" type="button">Check message</button>
+          <button id="clear-all" class="ghost" type="button">Clear</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="url-heading">
+        <h2 id="url-heading">Check this page’s address</h2>
+        <p class="hint">
+          The address of the active tab is read only after you press the button. It is not
+          fetched, and no reputation service is called.
+        </p>
+        <div class="row">
+          <button id="check-url" class="primary" type="button">Check current page URL</button>
+        </div>
+        <p id="url-shown" class="url-shown" hidden></p>
+      </section>
+
+      <section id="result" class="result" aria-live="polite" hidden>
+        <div class="result-head">
+          <span id="result-kind" class="kind"></span>
+          <span id="result-badge" class="badge">Rule-based only</span>
+        </div>
+        <p id="result-summary" class="summary"></p>
+        <p id="result-note" class="note"></p>
+        <ul id="finding-list" class="findings"></ul>
+        <p id="empty-findings" class="note" hidden>
+          No known rule matched. That is not proof of safety.
+        </p>
+        <p class="disclaimer">
+          This extension has no fraud probability and does not use the English SMS model.
+          It cannot verify a sender, a payee or a website’s legitimacy.
+        </p>
+      </section>
+
+      <section class="card compact" aria-labelledby="help-heading">
+        <h2 id="help-heading">If money has already moved</h2>
+        <p class="hint">
+          Report immediately on <strong>1930</strong> or at
+          <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer"
+            >cybercrime.gov.in</a
+          >. The sooner a transaction is reported, the better the chance a bank can act.
+        </p>
+        <p class="hint">
+          Need the full scanner, academy and incident checklist?
+          <a
+            href="https://charan-cyber-scam-detection.streamlit.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Open AI CyberGuardian</a
+          >.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <span>No tracking. No content script. No background collection.</span>
+      <span>Developed by Charan A M · MIT licence</span>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

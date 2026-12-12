@@ -24,6 +24,11 @@ public final class BackendClient {
     public static final int DEFAULT_CONNECT_TIMEOUT_MS = 5_000;
     public static final int DEFAULT_READ_TIMEOUT_MS = 25_000;
     public static final int MAX_RESPONSE_BYTES = 1_048_576;
+    public static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+    private static final String[] KNOWN_ENDPOINTS = {
+        "/v1/analyze", "/v3/scan", "/v3/url", "/v3/ocr", "/v3/qr"
+    };
 
     private static final int MAX_ATTEMPTS = 2;
     private static final int RETRY_DELAY_MS = 600;
@@ -46,7 +51,7 @@ public final class BackendClient {
     }
 
     /**
-     * Analyse one message.
+     * Analyse one SMS with the validated English model (v1 endpoint).
      *
      * @return the parsed JSON response object
      * @throws ApiException for URL, network, HTTP and response-shape failures
@@ -62,11 +67,87 @@ public final class BackendClient {
         URL target = resolveTarget(baseUrl);
         byte[] body = ("{\"text\":" + quote(message) + "}")
                 .getBytes(StandardCharsets.UTF_8);
+        return sendWithRetry(target, body, "application/json; charset=utf-8");
+    }
 
+    /**
+     * Analyse channel-aware text through {@code /v3/scan}.
+     *
+     * <p>{@code kind} must be one of {@code sms}, {@code whatsapp} or
+     * {@code email}. Only SMS receives a model result; the other kinds are
+     * explicitly marked as not validated by the backend.</p>
+     */
+    public Map<String, Object> scanText(String baseUrl, String kind, String text)
+            throws ApiException {
+        if (text == null || text.trim().isEmpty()) {
+            throw new ApiException(0, "Enter a message to check.", false);
+        }
+        if (text.length() > 5000) {
+            throw new ApiException(0, "Message is longer than the 5,000 character limit.", false);
+        }
+        if (!"sms".equals(kind) && !"whatsapp".equals(kind) && !"email".equals(kind)) {
+            throw new ApiException(0, "Choose a supported message channel.", false);
+        }
+        String body = "{\"kind\":"
+                + quote(kind)
+                + ",\"text\":"
+                + quote(text)
+                + ",\"consent_reputation\":false}";
+        return sendWithRetry(
+                resolveEndpoint(baseUrl, "/v3/scan"),
+                body.getBytes(StandardCharsets.UTF_8),
+                "application/json; charset=utf-8");
+    }
+
+    /** Structural URL analysis only. The submitted URL is never fetched. */
+    public Map<String, Object> analyzeUrl(String baseUrl, String url) throws ApiException {
+        if (url == null || url.trim().isEmpty()) {
+            throw new ApiException(0, "Paste a web address to check.", false);
+        }
+        if (url.length() > 4096) {
+            throw new ApiException(0, "The address is longer than the 4,096 character limit.", false);
+        }
+        String body = "{\"url\":" + quote(url.trim()) + ",\"consent_reputation\":false}";
+        return sendWithRetry(
+                resolveEndpoint(baseUrl, "/v3/url"),
+                body.getBytes(StandardCharsets.UTF_8),
+                "application/json; charset=utf-8");
+    }
+
+    /**
+     * Upload a shared image to {@code /v3/ocr} or {@code /v3/qr}.
+     *
+     * <p>The bytes are held in memory, sent once to the configured backend and
+     * never written to disk or logged. The endpoint is limited to the two
+     * documented upload paths.</p>
+     */
+    public Map<String, Object> analyzeImage(
+            String baseUrl, String endpoint, byte[] image, String mimeType, boolean assumeSms)
+            throws ApiException {
+        if (image == null || image.length == 0) {
+            throw new ApiException(0, "No image was received.", false);
+        }
+        if (image.length > MAX_IMAGE_BYTES) {
+            throw new ApiException(0, "The image is larger than the 5 MB limit.", false);
+        }
+        if (!"/v3/ocr".equals(endpoint) && !"/v3/qr".equals(endpoint)) {
+            throw new ApiException(0, "Unsupported image endpoint.", false);
+        }
+
+        String boundary = "----CyberGuardian" + Long.toHexString(System.nanoTime());
+        byte[] body = buildMultipart(boundary, endpoint, image, mimeType, assumeSms);
+        return sendWithRetry(
+                resolveEndpoint(baseUrl, endpoint),
+                body,
+                "multipart/form-data; boundary=" + boundary);
+    }
+
+    private Map<String, Object> sendWithRetry(URL target, byte[] body, String contentType)
+            throws ApiException {
         ApiException lastFailure = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                return post(target, body);
+                return post(target, body, contentType);
             } catch (ApiException exc) {
                 lastFailure = exc;
                 if (!exc.isRetryable() || attempt == MAX_ATTEMPTS) {
@@ -89,17 +170,74 @@ public final class BackendClient {
                 : lastFailure;
     }
 
-    /** Validate and normalise the configured backend URL. */
+    private static byte[] buildMultipart(
+            String boundary, String endpoint, byte[] image, String mimeType, boolean assumeSms) {
+        String safeMime = mimeType == null ? "" : mimeType.toLowerCase();
+        if (!safeMime.matches("image/(png|jpeg|jpg|webp|gif)")) {
+            safeMime = "application/octet-stream";
+        }
+        String extension;
+        if (safeMime.contains("png")) {
+            extension = "png";
+        } else if (safeMime.contains("webp")) {
+            extension = "webp";
+        } else if (safeMime.contains("gif")) {
+            extension = "gif";
+        } else {
+            extension = "jpg";
+        }
+
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream(
+                image.length + 1024);
+        try {
+            if ("/v3/ocr".equals(endpoint)) {
+                writeAscii(output, "--" + boundary + "\r\n");
+                writeAscii(output, "Content-Disposition: form-data; name=\"assume_sms\"\r\n\r\n");
+                writeAscii(output, assumeSms ? "true" : "false");
+                writeAscii(output, "\r\n");
+            }
+            writeAscii(output, "--" + boundary + "\r\n");
+            writeAscii(output, "Content-Disposition: form-data; name=\"file\"; filename=\"shared-image."
+                    + extension + "\"\r\n");
+            writeAscii(output, "Content-Type: " + safeMime + "\r\n\r\n");
+            output.write(image);
+            writeAscii(output, "\r\n--" + boundary + "--\r\n");
+        } catch (IOException impossible) {
+            throw new IllegalStateException("In-memory multipart write failed", impossible);
+        }
+        return output.toByteArray();
+    }
+
+    private static void writeAscii(java.io.ByteArrayOutputStream output, String value)
+            throws IOException {
+        output.write(value.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    /** Validate and normalise the configured backend URL for v1 analysis. */
     public static URL resolveTarget(String baseUrl) throws ApiException {
+        return resolveEndpoint(baseUrl, "/v1/analyze");
+    }
+
+    /** Validate the base URL and append one documented endpoint. */
+    public static URL resolveEndpoint(String baseUrl, String endpoint) throws ApiException {
         if (baseUrl == null || baseUrl.trim().isEmpty()) {
             throw new ApiException(0, "Enter the backend URL.", false);
+        }
+        if (endpoint == null || endpoint.isEmpty() || endpoint.contains("..")) {
+            throw new ApiException(0, "The analysis endpoint is not valid.", false);
         }
         String value = baseUrl.trim();
         while (value.endsWith("/")) {
             value = value.substring(0, value.length() - 1);
         }
-        if (!value.endsWith("/v1/analyze")) {
-            value = value + "/v1/analyze";
+        for (String known : KNOWN_ENDPOINTS) {
+            if (value.endsWith(known)) {
+                value = value.substring(0, value.length() - known.length());
+                break;
+            }
+        }
+        if (!value.endsWith(endpoint)) {
+            value = value + endpoint;
         }
 
         final URI uri;
@@ -151,7 +289,8 @@ public final class BackendClient {
                 || normalised.equals("[::1]");
     }
 
-    private Map<String, Object> post(URL target, byte[] body) throws IOException, ApiException {
+    private Map<String, Object> post(URL target, byte[] body, String contentType)
+            throws IOException, ApiException {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) target.openConnection();
@@ -162,9 +301,9 @@ public final class BackendClient {
             connection.setUseCaches(false);
             connection.setDoOutput(true);
             connection.setFixedLengthStreamingMode(body.length);
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            connection.setRequestProperty("Content-Type", contentType);
             connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("User-Agent", "CyberScamDetection-Android/1.0");
+            connection.setRequestProperty("User-Agent", "CyberScamDetection-Android/3.0");
 
             try (OutputStream output = connection.getOutputStream()) {
                 output.write(body);

@@ -70,8 +70,8 @@ Write-Host "2/7 Linking resources and generating R.java"
     --java $GenDir `
     --min-sdk-version 24 `
     --target-sdk-version 35 `
-    --version-code 1 `
-    --version-name "1.0.0" `
+    --version-code 3 `
+    --version-name "3.0.0" `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 

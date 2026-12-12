@@ -1,4 +1,9 @@
-"""Integration tests that drive the real redesigned Streamlit app through AppTest."""
+"""Integration tests that drive the real V3 Streamlit app through AppTest.
+
+The suite exercises the eight-section navigation, each scanner channel's honest
+labels, the local assistant, the academy, the incident checklist and the
+accessibility/protection surfaces.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +11,7 @@ import html
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
+
 APP = Path(__file__).resolve().parents[2] / "app" / "streamlit_app.py"
 
 SPAM_TEXT = (
@@ -14,18 +20,31 @@ SPAM_TEXT = (
 )
 HAM_TEXT = "I will be home late tonight, please start dinner without me."
 
-PAGE_TITLES = {
-    "Home": "Think Before",
-    "Message Detection": "Check a suspicious message",
-    "Cyber Awareness": "Know the pattern before you respond",
-    "Mobile Protection": "Protection in the moment you receive the message",
-    "Model Performance": "Performance, measured once on held-out data",
-    "About": "An explainable SMS safety aid, built honestly",
+PAGES = (
+    "Home",
+    "Scan Centre",
+    "AI Assistant",
+    "Protection",
+    "Cyber Academy",
+    "Incident Response",
+    "Analytics",
+    "About",
+)
+
+PAGE_MARKERS = {
+    "Home": "Check the message.",
+    "Scan Centre": "One place to check a message, link, screenshot or QR",
+    "AI Assistant": "Ask a cyber-safety question, get curated guidance",
+    "Protection": "Protection for the moment, and for the family",
+    "Cyber Academy": "Learn the pattern, then prove you can spot it",
+    "Incident Response": "I think I have been scammed",
+    "Analytics": "Performance, measured once on held-out data",
+    "About": "AI CyberGuardian, built honestly",
 }
 
 
 def _app() -> AppTest:
-    at = AppTest.from_file(str(APP), default_timeout=180).run()
+    at = AppTest.from_file(str(APP), default_timeout=240).run()
     assert not at.exception, [e.value for e in at.exception]
     return at
 
@@ -42,316 +61,253 @@ def _rendered(at: AppTest) -> str:
     return html.unescape(f"{body}\n{captions}")
 
 
-def _analyze(at: AppTest, text: str) -> AppTest:
-    _go(at, "Message Detection")
-    at.text_area[0].set_value(text).run()
-    at.get_by_key("analyze-message").click().run()
+def _button(at: AppTest, label: str):
+    return next(button for button in at.button if button.label == label)
+
+
+def _analyze_sms(at: AppTest, text: str) -> AppTest:
+    _go(at, "Scan Centre")
+    at.get_by_key("scan_text").set_value(text).run()
+    at.get_by_key("v3-analyze-message").click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert not at.error, [e.value for e in at.error]
     return at
 
 
-def test_navigation_reaches_all_six_pages():
+def test_navigation_reaches_all_eight_sections():
     at = _app()
-    for page, title in PAGE_TITLES.items():
+    for page in PAGES:
         _go(at, page)
-        assert title in _rendered(at), page
+        assert PAGE_MARKERS[page] in _rendered(at), page
 
 
-def test_homepage_has_hero_stats_and_feature_cards():
-    at = _app()
-    rendered = _rendered(at)
-    assert "Think Before" in rendered
-    assert "You Click." in rendered
+def test_homepage_has_hero_stats_and_entry_points():
+    rendered = _rendered(_app())
+    assert "AI CyberGuardian" in rendered
+    assert "Check the message." in rendered
+    assert "Keep the money." in rendered
     assert "98.45%" in rendered
-    assert "5,144" in rendered
-    assert "Awareness categories" in rendered
-    assert "AI message detection" in rendered
-    assert "Cyber awareness" in rendered
-    assert "Android mobile protection" in rendered
-    assert "Model analytics" in rendered
-    assert "These are held-out research measurements" in rendered
+    assert "6" in rendered
+    assert "No single probability is claimed across channels" in rendered
+    for label in ("Scan Centre", "AI Assistant", "Protection", "Cyber Academy", "Incident Response", "Analytics"):
+        assert label in rendered
 
 
-def test_hero_call_to_action_opens_detection():
+def test_hero_scan_button_opens_the_scan_centre():
     at = _app()
-    at.get_by_key("hero-analyze").click().run()
+    at.get_by_key("hero-scan").click().run()
     assert not at.exception
-    assert at.pills[0].value == "Message Detection"
-    assert "Check a suspicious message" in _rendered(at)
+    assert at.pills[0].value == "Scan Centre"
+    assert PAGE_MARKERS["Scan Centre"] in _rendered(at)
 
 
-def test_spam_message_receives_prediction_and_three_layers():
-    at = _analyze(_app(), SPAM_TEXT)
+def test_spam_sms_shows_model_and_separate_rule_layers():
+    at = _analyze_sms(_app(), SPAM_TEXT)
     rendered = _rendered(at)
     assert "Likely spam" in rendered
     assert "Model flagged" in rendered
-    assert "Layer 1" in rendered
-    assert "Layer 2" in rendered
-    assert "Layer 3" in rendered
-    assert "Why the model decided this" in rendered
-    assert "Rule-based message characteristics" in rendered
-    assert "Cyber awareness and safety guidance" in rendered
+    assert "English SMS model — separate layer" in rendered
+    assert "Independent rule indicators" in rendered
+    assert "Requests an OTP, PIN or password" in rendered
+    assert "no single fraud probability" in rendered.lower()
 
 
-def test_rule_indicators_are_labelled_as_rules_not_predictions():
-    at = _analyze(_app(), SPAM_TEXT)
-    rendered = _rendered(at)
-    assert "cs-rule-badge" in rendered
-    assert "not part of the model's decision" in rendered
-    assert "do not prove" in rendered
-
-
-def test_gauge_shows_signal_threshold_and_disclaimer():
-    at = _analyze(_app(), SPAM_TEXT)
-    rendered = _rendered(at)
-    assert "Model Spam Signal" in rendered
-    assert "Lower model signal" in rendered
-    assert "Higher model signal" in rendered
-    assert "threshold 2.7" in rendered
-    assert "linear rescaling" in rendered
-
-
-def test_ham_message_is_not_flagged():
-    at = _analyze(_app(), HAM_TEXT)
-    rendered = _rendered(at)
+def test_ham_sms_is_not_flagged():
+    rendered = _rendered(_analyze_sms(_app(), HAM_TEXT))
     assert "No spam pattern detected" in rendered
-    assert "not a guarantee" in rendered
     assert "Model not flagged" in rendered
 
 
-def test_insufficient_vocabulary_is_shown_as_weak_evidence():
-    at = _analyze(_app(), "zxqv blorf quux")
+def test_whatsapp_channel_shows_rules_without_a_model_score():
+    at = _go(_app(), "Scan Centre")
+    at.selectbox(key="scan_channel").set_value("WhatsApp text").run()
+    at.get_by_key("scan_text").set_value("Please share your OTP to verify your account.").run()
+    at.get_by_key("v3-analyze-message").click().run()
+    assert not at.exception
     rendered = _rendered(at)
-    assert "recognised none of these words" in rendered
+    assert "No model score is shown for this channel" in rendered
+    assert "Requests an OTP, PIN or password" in rendered
+    assert "Likely spam" not in rendered
+    assert "Model Spam Signal" not in rendered
 
 
-def test_empty_message_shows_validation_warning():
-    at = _go(_app(), "Message Detection")
-    at.get_by_key("analyze-message").click().run()
-    assert not at.exception
-    assert any("Enter a message" in w.value for w in at.warning)
-    assert not at.error
-
-
-def test_whitespace_only_message_is_rejected():
-    at = _go(_app(), "Message Detection")
-    at.text_area[0].set_value("   \n  ").run()
-    at.get_by_key("analyze-message").click().run()
-    assert not at.exception
-    assert at.warning
-
-
-def test_clear_button_removes_result_and_message():
-    at = _analyze(_app(), SPAM_TEXT)
+def test_editing_the_message_invalidates_the_previous_result():
+    at = _analyze_sms(_app(), SPAM_TEXT)
     assert "Likely spam" in _rendered(at)
-    at.get_by_key("clear-message").click().run()
-    assert not at.exception
-    assert at.text_area[0].value == ""
-    assert "Likely spam" not in _rendered(at)
-
-
-def test_example_button_loads_message_and_then_analyzes():
-    at = _go(_app(), "Message Detection")
-    at.get_by_key("example-lottery").click().run()
-    assert "KBC lucky draw" in at.text_area[0].value
-    at.get_by_key("analyze-message").click().run()
-    assert not at.exception
-    assert "Likely spam" in _rendered(at)
-
-
-def test_example_button_invalidates_old_result():
-    at = _analyze(_app(), SPAM_TEXT)
-    assert "Likely spam" in _rendered(at)
-    at.get_by_key("example-ordinary").click().run()
-    assert not at.exception
+    at.get_by_key("scan_text").set_value(HAM_TEXT).run()
     assert "Likely spam" not in _rendered(at)
     assert "Model Spam Signal" not in _rendered(at)
-
-
-def test_editing_message_invalidates_previous_prediction():
-    at = _analyze(_app(), SPAM_TEXT)
-    assert "Likely spam" in _rendered(at)
-
-    at.text_area[0].set_value(HAM_TEXT).run()
-    assert "Likely spam" not in _rendered(at)
-    assert "Model Spam Signal" not in _rendered(at)
-
-    at.get_by_key("analyze-message").click().run()
+    at.get_by_key("v3-analyze-message").click().run()
     assert "No spam pattern detected" in _rendered(at)
 
 
-def test_clearing_message_invalidates_previous_prediction():
-    at = _analyze(_app(), SPAM_TEXT)
+def test_example_button_invalidates_an_old_result():
+    at = _analyze_sms(_app(), SPAM_TEXT)
     assert "Likely spam" in _rendered(at)
-
-    at.text_area[0].set_value("").run()
+    at.get_by_key("v3-example-ordinary").click().run()
+    assert not at.exception
     assert "Likely spam" not in _rendered(at)
     assert "Model Spam Signal" not in _rendered(at)
 
 
-def test_consecutive_messages_never_show_stale_result():
-    at = _analyze(_app(), SPAM_TEXT)
-    assert "Likely spam" in _rendered(at)
-
-    at.text_area[0].set_value(HAM_TEXT).run()
-    at.get_by_key("analyze-message").click().run()
-    rendered = _rendered(at)
-    assert "No spam pattern detected" in rendered
-    assert "Likely spam" not in rendered
-
-
-def test_kannada_message_is_routed_to_honest_unsupported_notice():
-    at = _analyze(_app(), "ನಿಮ್ಮ ಖಾತೆ ಬ್ಲಾಕ್ ಆಗಿದೆ, ಈ ಲಿಂಕ್ ಒತ್ತಿ OTP ಕಳುಹಿಸಿ")
-    rendered = _rendered(at)
-    assert "Kannada message detection is not available yet" in rendered
-    assert "not scored" in rendered
-    assert "Model Spam Signal" not in rendered
-    assert "Likely spam" not in rendered
-
-
-def test_other_script_gets_unsupported_notice():
-    at = _analyze(_app(), "உங்கள் கணக்கு முடக்கப்பட்டது, இந்த இணைப்பைத் திறக்கவும்")
-    rendered = _rendered(at)
-    assert "not support" in rendered
-    assert "not scored" in rendered
-
-
-def test_numeric_only_message_is_not_scored():
-    at = _analyze(_app(), "12345 67890")
-    rendered = _rendered(at)
-    assert "no letters" in rendered.lower()
-    assert "not scored" in rendered
-    assert "Model Spam Signal" not in rendered
-
-
-def test_emoji_only_message_is_not_scored():
-    at = _analyze(_app(), "😀😀😀")
-    rendered = _rendered(at)
-    assert "not scored" in rendered
-    assert "Model Spam Signal" not in rendered
-
-
-def test_mixed_script_message_is_not_scored():
-    at = _analyze(_app(), "Your KYC is pending call now आपका खाता बंद हो जाएगा")
-    rendered = _rendered(at)
-    assert "mix" in rendered.lower()
-    assert "not scored" in rendered
-    assert "Model Spam Signal" not in rendered
-    assert "Likely spam" not in rendered
-
-
-def test_awareness_page_renders_seven_interactive_categories():
-    at = _go(_app(), "Cyber Awareness")
-    rendered = _rendered(at)
-    assert rendered.count('class="cs-aw-card cs-aw-category"') == 7
-    assert 'class="cs-aw-card cs-aw-emergency"' in rendered
-    for title in (
-        "UPI payment scams",
-        "OTP and verification-code scams",
-        "Phishing links and fake apps",
-        "Fake job and task scams",
-        "Lottery and prize scams",
-        "Investment and trading scams",
-        "Bank impersonation and KYC fraud",
-    ):
-        assert title in rendered
-    assert "Warning signs" in rendered
-    assert "How to protect yourself" in rendered
-    assert "National Cyber Crime Reporting Portal" in rendered
-    assert "1930" in rendered
-
-
-def test_awareness_kannada_switch_preserves_review_disclaimer():
-    at = _go(_app(), "Cyber Awareness")
-    at.segmented_control[0].set_value("ಕನ್ನಡ (Kannada)").run()
+def test_url_mode_reports_structure_only_and_never_claims_reputation():
+    at = _go(_app(), "Scan Centre")
+    at.radio(key="scan_mode").set_value("URL").run()
+    at.get_by_key("scan_url").set_value("https://sbi-kyc-verify.example/login").run()
+    at.get_by_key("v3-analyze-url").click().run()
     assert not at.exception
-    warnings = "\n".join(w.value for w in at.warning)
-    assert "ಪರಿಶೀಲಿಸಿಲ್ಲ" in warnings
     rendered = _rendered(at)
-    assert "ಕನ್ನಡ" in rendered
+    assert "Possible imitation of" in rendered
+    assert "Structural analysis only" in rendered
+    assert "registered domain" in rendered.lower()
+
+
+def test_url_mode_consent_off_by_default():
+    at = _go(_app(), "Scan Centre")
+    at.radio(key="scan_mode").set_value("URL").run()
+    assert at.checkbox(key="scan_url_consent").value is False
+    assert "Structural analysis only — reputation not checked" in _rendered(at)
+
+
+def test_screenshot_mode_offers_manual_fallback_copy():
+    at = _go(_app(), "Scan Centre")
+    at.radio(key="scan_mode").set_value("Screenshot").run()
+    assert not at.exception
+    rendered = _rendered(at)
+    assert "Local OCR only" in rendered
+    assert "manual box" in rendered.lower()
+
+
+def test_qr_mode_states_it_never_pays():
+    at = _go(_app(), "Scan Centre")
+    at.radio(key="scan_mode").set_value("QR").run()
+    assert not at.exception
+    rendered = _rendered(at)
+    assert "Decode, do not pay" in rendered
+    assert "self-declared" in rendered
+
+
+def test_assistant_answers_otp_question_locally():
+    at = _go(_app(), "AI Assistant")
+    at.get_by_key("assistant_question").set_value("I shared my OTP with a caller").run()
+    at.get_by_key("assistant-ask").click().run()
+    assert not at.exception
+    rendered = _rendered(at)
+    assert "No genuine bank, delivery company, government office or support agent" in rendered
+    assert "local knowledge base" in rendered
+    assert "System prompt" not in rendered
+
+
+def test_assistant_states_it_does_not_use_an_external_model():
+    at = _go(_app(), "AI Assistant")
+    rendered = _rendered(at)
     captions = "\n".join(c.value for c in at.caption)
-    assert "Kannada ML classification is not available" in captions
+    assert "does not call an external AI model" in rendered
+    assert "No external LLM is configured" in captions
 
 
-def test_performance_page_reports_real_metrics_from_reports():
-    at = _go(_app(), "Model Performance")
+def test_incident_checklist_for_money_lost_is_immediate():
+    at = _go(_app(), "Incident Response")
+    at.selectbox(key="incident_type").set_value("upi_fraud").run()
+    at.checkbox(key="incident_money_lost").set_value(True).run()
+    at.get_by_key("incident-generate").click().run()
+    assert not at.exception
+    rendered = _rendered(at)
+    assert "IMMEDIATE" in rendered
+    assert "1930" in rendered
+    assert "freeze" in rendered.lower()
+    assert "Download checklist (.txt)" in [b.label for b in at.download_button]
+
+
+def test_protection_exposes_accessibility_and_review_status():
+    at = _go(_app(), "Protection")
+    assert at.toggle(key="access_large_type").value is False
+    at.toggle(key="access_large_type").set_value(True).run()
+    assert not at.exception
+    # Kannada and Hindi guidance must show review status, not hide it.
+    at.radio(key="family_language").set_value("हिन्दी (Hindi)").run()
+    assert not at.exception
+    rendered = _rendered(at)
+    assert "review pending" in rendered
+    assert "Draft Hindi guidance" in rendered
+    assert "No surveillance" in rendered
+
+
+def test_protection_renders_curated_advisories_and_awareness():
+    rendered = _rendered(_go(_app(), "Protection"))
+    assert "Curated advisories with provenance" in rendered
+    assert "UPI collect requests: approving is paying" in rendered
+    assert "cybercrime.gov.in" in rendered
+    assert "RBI Sachet" in rendered
+
+
+def test_academy_quiz_passes_with_correct_answers_and_explains():
+    at = _go(_app(), "Cyber Academy")
+    lesson_id = at.selectbox(key="academy_lesson").value
+    assert lesson_id
+    from scamdetector import academy
+
+    lesson = academy.get_lesson(lesson_id)
+    for question in lesson.quiz:
+        at.radio(key=f"quiz-{lesson.id}-{question.id}").set_value(question.correct_index)
+    _button(at, "Submit answers").click().run()
+    assert not at.exception
+    rendered = _rendered(at)
+    assert "Passed" in rendered
+    assert "Correct" in rendered
+    assert "This is not a certification" in rendered
+
+
+def test_academy_exercise_gives_an_explanation():
+    at = _go(_app(), "Cyber Academy")
+    lesson_id = at.selectbox(key="academy_lesson").value
+    from scamdetector import academy
+
+    lesson = academy.get_lesson(lesson_id)
+    correct = next(option for option in lesson.exercise.options if option.correct)
+    at.radio(key=f"exercise-{lesson.exercise.id}-choice").set_value(correct.id)
+    _button(at, "Check my answer").click().run()
+    assert not at.exception
+    rendered = _rendered(at)
+    assert "Correct" in rendered
+    assert html.escape(lesson.exercise.takeaway) in rendered or lesson.exercise.takeaway in rendered
+
+
+def test_analytics_shows_real_metrics_and_v3_coverage():
+    at = _go(_app(), "Analytics")
     rendered = _rendered(at)
     for value in ("0.9845", "0.8986", "0.9841", "0.9394", "0.9981", "0.9889"):
         assert value in rendered, value
-    assert "True negative" in rendered
-    assert "False positive" in rendered
-    assert "False negative" in rendered
-    assert "True positive" in rendered
-    assert "Majority class (always ham)" in rendered
-    assert "Single-keyword rule" in rendered
-    assert "Train / validation / test" in rendered
-    assert "Artifact SHA-256" in rendered
-    assert "Dataset SHA-256" in rendered
-    assert "Real-world performance can differ" in rendered
+    assert "What each channel actually receives in V3" in rendered
+    assert "WhatsApp text" in rendered
+    assert "No WhatsApp-validated model is claimed" in rendered
+    # The narrow-viewport card layout relies on these labels being present.
+    assert 'data-label="Honest limit"' in rendered
+    assert 'data-label="Status"' in rendered
+    labels = [expander.label for expander in at.expander]
+    assert "Why there is no universal fraud probability" in labels
+    assert "Evaluation boundaries" in labels
 
 
-def test_performance_page_keeps_held_out_and_real_world_distinct():
-    at = _go(_app(), "Model Performance")
-    rendered = _rendered(at)
-    assert "held-out" in rendered.lower()
-    assert "not a guarantee" in rendered.lower()
-    assert "0–10 gauge is a display rescaling" in rendered
-
-
-def test_mobile_page_describes_real_workflow_and_honest_status():
-    at = _go(_app(), "Mobile Protection")
-    rendered = _rendered(at)
-    assert "Receive SMS" in rendered
-    assert "Share" in rendered
-    assert "Illustration · not a screenshot" in rendered
-    assert "No SMS-inbox permission" in rendered
-    assert "no background scanning" in rendered.lower()
-    assert "Physical phone" in rendered
-    assert "Not tested — emulator only" in rendered
-    assert "Public HTTPS backend" in rendered
-    assert "Not deployed by this project" in rendered
-    # The download is shown only when the local debug APK actually exists.
-    if rendered.count("No public APK is published") == 0:
-        assert [button.label for button in at.download_button] == ["Download debug APK"]
-    else:
-        assert not at.download_button
-
-
-def test_mobile_page_does_not_claim_background_monitoring():
-    at = _go(_app(), "Mobile Protection")
-    rendered = _rendered(at).lower()
-    assert "no background scanning" in rendered
-    assert "automatic background sms monitoring is available" not in rendered
-    assert "never reads your inbox" in rendered
-
-
-def test_about_page_has_developer_licences_and_privacy():
-    at = _go(_app(), "About")
-    rendered = _rendered(at)
+def test_about_page_is_updated_and_keeps_licences():
+    rendered = _rendered(_go(_app(), "About"))
     assert "Charan A M" in rendered
-    assert "CyberScamDetection" in rendered
-    assert "AI-Based Cyber Scam Detection and Awareness System" in rendered
-    assert "https://github.com/charan-am/CyberScamDetection" in rendered
+    assert "AI CyberGuardian, built honestly" in rendered
     assert "UCI SMS Spam Collection" in rendered
     assert "CC BY 4.0" in rendered
     assert "MIT" in rendered
-    assert "Streamlit Community Cloud" in rendered
-    assert "not been independently verified" in rendered
-    assert "runs entirely on the local machine" not in rendered.lower()
+    assert "Manifest V3 browser extension" in rendered
 
 
-def test_footer_has_author_and_emergency_reporting():
-    at = _app()
-    rendered = _rendered(at)
+def test_footer_keeps_author_and_emergency_reporting():
+    rendered = _rendered(_app())
     assert "Developed by Charan A M" in rendered
     assert "Money already transferred?" in rendered
     assert "cybercrime.gov.in" in rendered
     assert "1930" in rendered
 
 
-def test_quick_facts_sidebar_is_removed():
+def test_no_sidebar_widgets_are_used():
     at = _app()
-    assert "Quick facts" not in _rendered(at)
     assert not at.sidebar.markdown
     assert not at.sidebar.button

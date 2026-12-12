@@ -60,7 +60,7 @@ def _apk_block() -> None:
         c.defs(
             [
                 ("Package", "com.charanam.cyberscamdetection"),
-                ("Version", "1.0.0"),
+                ("Version", __version__),
                 ("Target SDK", "35"),
                 ("File size", _human_size(int(apk["size"]))),
                 ("SHA-256", str(apk["sha256"])),

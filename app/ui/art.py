@@ -253,7 +253,7 @@ def architecture_diagram() -> str:
   <!-- top interfaces -->
   <rect x="24" y="20" width="250" height="76" rx="14" {box}/>
   <text x="44" y="50" {label} font-size="15">Streamlit website</text>
-  <text x="44" y="72" {small}>Six sections · session state</text>
+  <text x="44" y="72" {small}>Eight sections · session state</text>
 
   <rect x="324" y="20" width="250" height="76" rx="14" {box}/>
   <text x="344" y="50" {label} font-size="15">FastAPI backend</text>

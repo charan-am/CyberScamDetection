@@ -1,6 +1,6 @@
 """Design tokens and the global stylesheet.
 
-Everything visual is defined here so the six pages share one premium,
+Everything visual is defined here so the eight sections share one premium,
 cyber-security-inspired system. The CSS is intentionally framework-agnostic and
 only targets stable Streamlit test ids plus our own class names.
 """
@@ -788,6 +788,221 @@ a:focus-visible {
   .cs-brand-status { font-size: .7rem; }
 }
 
+/* ---------- V3 components ---------- */
+.cs-v3-overview {
+  border: 1px solid var(--cs-border); border-radius: 16px; padding: .95rem 1.1rem;
+  background: linear-gradient(135deg, rgba(15, 28, 45, .94), rgba(8, 21, 37, .9));
+  margin: .3rem 0 .9rem;
+}
+.cs-v3-overview.cs-v3-good { border-left: 4px solid var(--cs-success); }
+.cs-v3-overview.cs-v3-warn { border-left: 4px solid var(--cs-warning); }
+.cs-v3-overview.cs-v3-danger { border-left: 4px solid var(--cs-danger); }
+.cs-v3-overview p { margin: .45rem 0 0; font-size: .84rem; color: #c2cfdd; line-height: 1.55; }
+.cs-v3-overview-head { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.cs-v3-badge {
+  display: inline-block; font-size: .64rem; font-weight: 800; letter-spacing: .07em;
+  text-transform: uppercase; border-radius: 999px; padding: .17rem .52rem;
+  border: 1px solid var(--cs-border); color: #cfe6f5; background: rgba(5, 11, 20, .55);
+  white-space: nowrap;
+}
+.cs-v3-badge.cs-v3-good { color: #c8ffe0; background: rgba(34, 197, 94, .12); border-color: rgba(34, 197, 94, .45); }
+.cs-v3-badge.cs-v3-warn { color: #fde7c7; background: rgba(245, 158, 11, .12); border-color: rgba(245, 158, 11, .45); }
+.cs-v3-badge.cs-v3-danger { color: #ffd7d7; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .45); }
+.cs-v3-badge.cs-v3-high { color: #ffd7d7; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .45); }
+.cs-v3-badge.cs-v3-kind { color: #a7e8f4; background: rgba(34, 211, 238, .09); border-color: rgba(34, 211, 238, .3); }
+.cs-v3-badge.cs-v3-neutral, .cs-v3-badge.cs-v3-info { color: var(--cs-muted); }
+
+.cs-v3-indicator-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; margin: .4rem 0 .8rem; }
+@media (max-width: 760px) { .cs-v3-indicator-grid { grid-template-columns: 1fr; } }
+.cs-v3-indicator {
+  border: 1px solid var(--cs-border); border-radius: 14px; padding: .85rem .95rem;
+  background: linear-gradient(160deg, rgba(15, 28, 45, .92), rgba(8, 21, 37, .88));
+}
+.cs-v3-indicator.cs-v3-sev-high { border-color: rgba(239, 68, 68, .35); }
+.cs-v3-indicator.cs-v3-sev-warn { border-color: rgba(245, 158, 11, .3); }
+.cs-v3-indicator-top { display: flex; justify-content: space-between; gap: .5rem; align-items: flex-start; }
+.cs-v3-indicator-label { font-size: .9rem; font-weight: 700; color: var(--cs-text); }
+.cs-v3-indicator p { font-size: .8rem; color: #c2cfdd; line-height: 1.5; margin: .35rem 0 0; }
+.cs-v3-evidence { font-size: .74rem; color: var(--cs-muted); margin-top: .35rem; border-top: 1px dashed var(--cs-border); padding-top: .35rem; }
+
+.cs-v3-url-list { display: flex; flex-direction: column; gap: .8rem; }
+.cs-v3-url {
+  border: 1px solid var(--cs-border); border-radius: 16px; padding: 1rem 1.1rem;
+  background: rgba(8, 21, 37, .72);
+}
+.cs-v3-url-head { display: flex; justify-content: space-between; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.cs-v3-url-host { font-size: .94rem; font-weight: 800; color: var(--cs-accent); word-break: break-all; }
+.cs-v3-url-facts { display: flex; gap: 1rem; flex-wrap: wrap; margin: .55rem 0; font-size: .76rem; color: var(--cs-muted); }
+.cs-v3-url-facts b { color: #c2cfdd; }
+.cs-v3-findings { list-style: none; margin: .3rem 0; padding: 0; }
+.cs-v3-finding { border-left: 3px solid var(--cs-border); padding: .35rem 0 .35rem .65rem; margin: .35rem 0; }
+.cs-v3-finding.cs-v3-sev-high { border-left-color: var(--cs-danger); }
+.cs-v3-finding.cs-v3-sev-warn { border-left-color: var(--cs-warning); }
+.cs-v3-finding div { font-size: .82rem; }
+.cs-v3-finding p { margin: .15rem 0 0; font-size: .78rem; color: #c2cfdd; line-height: 1.45; }
+.cs-v3-url-note { font-size: .74rem; color: var(--cs-muted); margin-top: .55rem; line-height: 1.45; }
+
+.cs-v3-qr, .cs-v3-ocr, .cs-v3-language {
+  border: 1px solid var(--cs-border); border-radius: 16px; padding: 1rem 1.1rem;
+  background: rgba(8, 21, 37, .72); margin: .4rem 0 .8rem;
+}
+.cs-v3-qr-head { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .55rem; }
+.cs-v3-payload {
+  font-family: "Cascadia Code", Consolas, monospace; font-size: .8rem; color: #d7f4fb;
+  background: rgba(5, 11, 20, .8); border: 1px dashed rgba(34, 211, 238, .35);
+  border-radius: 10px; padding: .7rem .8rem; word-break: break-all; white-space: pre-wrap;
+  user-select: text;
+}
+.cs-v3-upi { margin-top: .8rem; }
+.cs-v3-upi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .9rem; margin: .4rem 0; }
+@media (max-width: 620px) { .cs-v3-upi-grid { grid-template-columns: 1fr; } }
+.cs-v3-upi-grid div { border-bottom: 1px dashed rgba(35, 52, 73, .8); padding: .3rem 0; }
+.cs-v3-upi-grid span { display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--cs-muted); }
+.cs-v3-upi-grid b { font-size: .8rem; color: var(--cs-text); word-break: break-all; }
+.cs-v3-warnings { margin: .5rem 0 0 1.05rem; padding: 0; }
+.cs-v3-warnings li { font-size: .78rem; color: #fde7c7; line-height: 1.45; margin-bottom: .25rem; }
+.cs-v3-ocr-text {
+  font-family: "Cascadia Code", Consolas, monospace; font-size: .78rem; color: #d7f4fb;
+  background: rgba(5, 11, 20, .8); border: 1px solid var(--cs-border); border-radius: 10px;
+  padding: .7rem .8rem; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto;
+}
+
+.cs-v3-rep-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; margin: .3rem 0 .7rem; }
+@media (max-width: 760px) { .cs-v3-rep-grid { grid-template-columns: 1fr; } }
+.cs-v3-rep { border: 1px solid var(--cs-border); border-radius: 14px; padding: .8rem .9rem; background: rgba(8, 21, 37, .7); }
+.cs-v3-rep.cs-v3-good { border-color: rgba(34, 197, 94, .35); }
+.cs-v3-rep.cs-v3-danger { border-color: rgba(239, 68, 68, .4); }
+.cs-v3-rep.cs-v3-warn { border-color: rgba(245, 158, 11, .35); }
+.cs-v3-rep p { font-size: .8rem; color: #c2cfdd; line-height: 1.5; margin: .4rem 0; }
+.cs-v3-small { font-size: .72rem; color: var(--cs-muted); line-height: 1.45; }
+
+.cs-v3-uncertainty { border: 1px solid rgba(245, 158, 11, .35); border-radius: 14px; padding: .85rem 1rem; background: rgba(245, 158, 11, .05); margin: .3rem 0 .7rem; }
+.cs-v3-uncertainty.cs-v3-u-very_high, .cs-v3-uncertainty.cs-v3-u-high { border-color: rgba(239, 68, 68, .35); background: rgba(239, 68, 68, .05); }
+.cs-v3-uncertainty-head { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.cs-v3-uncertainty-head span { font-size: .8rem; color: #c2cfdd; }
+.cs-v3-uncertainty ul { margin: .55rem 0 0 1.05rem; padding: 0; }
+.cs-v3-uncertainty li { font-size: .79rem; color: #c2cfdd; line-height: 1.5; margin-bottom: .25rem; }
+
+.cs-v3-actions { border: 1px solid rgba(34, 197, 94, .3); border-radius: 14px; padding: .85rem 1rem; background: rgba(34, 197, 94, .05); margin: .3rem 0 .8rem; }
+.cs-v3-actions ul { margin: .3rem 0 0 1.05rem; padding: 0; }
+.cs-v3-actions li { font-size: .82rem; color: #d6f3e4; line-height: 1.5; margin-bottom: .3rem; }
+.cs-v3-links { display: flex; gap: .7rem; flex-wrap: wrap; font-size: .8rem; margin: .3rem 0 .8rem; }
+
+.cs-v3-table-wrap { overflow-x: auto; border: 1px solid var(--cs-border); border-radius: 14px; margin: .4rem 0 .9rem; background: rgba(8, 21, 37, .65); }
+.cs-v3-table { width: 100%; border-collapse: collapse; min-width: 620px; }
+.cs-v3-table caption { text-align: left; font-size: .75rem; color: var(--cs-muted); padding: .7rem .9rem .2rem; }
+.cs-v3-table th, .cs-v3-table td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid rgba(35, 52, 73, .7); font-size: .78rem; color: #c2cfdd; vertical-align: top; }
+.cs-v3-table th { font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: var(--cs-muted); }
+.cs-v3-table td b { color: var(--cs-text); }
+.cs-v3-table td span { color: var(--cs-muted); font-size: .74rem; }
+@media (max-width: 660px) {
+  /* Stack the channel matrix as cards so no capability text is clipped off-screen. */
+  .cs-v3-table-wrap { overflow-x: visible; border: 0; background: transparent; }
+  .cs-v3-table { display: block; min-width: 0; }
+  .cs-v3-table caption { padding: .1rem 0 .55rem; }
+  .cs-v3-table thead { display: none; }
+  .cs-v3-table tbody { display: block; }
+  .cs-v3-table tr {
+    display: block; margin-bottom: .55rem; padding: .6rem .75rem;
+    border: 1px solid var(--cs-border); border-radius: 12px;
+    background: rgba(8, 21, 37, .65);
+  }
+  .cs-v3-table td { display: block; border: 0; padding: .16rem 0; }
+  .cs-v3-table td::before {
+    content: attr(data-label); display: block;
+    font-size: .62rem; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--cs-muted); margin-bottom: .05rem;
+  }
+  .cs-v3-table td:first-child { padding-bottom: .2rem; }
+  .cs-v3-table td:first-child::before { display: none; }
+  .cs-v3-table td:last-child { padding-top: .3rem; }
+}
+
+.cs-v3-advisory-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .85rem; margin: .4rem 0 .9rem; align-items: start; }
+@media (max-width: 860px) { .cs-v3-advisory-grid { grid-template-columns: 1fr; } }
+.cs-v3-advisory { border: 1px solid var(--cs-border); border-radius: 16px; padding: 1rem 1.05rem; background: linear-gradient(160deg, rgba(15, 28, 45, .94), rgba(8, 21, 37, .9)); }
+.cs-v3-advisory.cs-v3-danger { border-color: rgba(239, 68, 68, .35); }
+.cs-v3-advisory.cs-v3-warn { border-color: rgba(245, 158, 11, .32); }
+.cs-v3-advisory-top { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .4rem; }
+.cs-v3-advisory h3 { margin: .1rem 0 .35rem; font-size: .98rem; }
+.cs-v3-advisory p { font-size: .81rem; color: #c2cfdd; line-height: 1.5; margin: 0 0 .45rem; }
+.cs-v3-advisory ul { margin: .2rem 0 .6rem 1.05rem; padding: 0; }
+.cs-v3-advisory li { font-size: .78rem; color: #c2cfdd; line-height: 1.45; margin-bottom: .25rem; }
+.cs-v3-advisory-source { font-size: .72rem; color: var(--cs-muted); border-top: 1px dashed var(--cs-border); padding-top: .45rem; }
+.cs-v3-advisory-source a { color: var(--cs-accent); }
+
+.cs-v3-assistant-question {
+  border: 1px solid var(--cs-border); border-radius: 14px; padding: .7rem .9rem;
+  background: rgba(5, 11, 20, .55); font-size: .86rem; color: var(--cs-text); margin: .7rem 0 .35rem;
+}
+.cs-v3-assistant-question span { display: block; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--cs-muted); margin-bottom: .2rem; }
+.cs-v3-assistant-reply { border: 1px solid rgba(34, 211, 238, .3); border-radius: 16px; padding: 1rem 1.1rem; background: rgba(34, 211, 238, .04); margin-bottom: .9rem; }
+.cs-v3-assistant-meta { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.cs-v3-assistant-answer { font-size: .88rem; color: #dbe6f3; line-height: 1.6; margin: 0 0 .5rem; }
+.cs-v3-assistant-steps, .cs-v3-assistant-sources { margin: .2rem 0 .6rem 1.1rem; padding: 0; }
+.cs-v3-assistant-steps li, .cs-v3-assistant-sources li { font-size: .8rem; color: #c2cfdd; line-height: 1.5; margin-bottom: .3rem; }
+.cs-v3-injection { border: 1px dashed rgba(245, 158, 11, .5); border-radius: 10px; padding: .5rem .7rem; font-size: .76rem; color: #fde7c7; margin: .5rem 0; }
+
+.cs-v3-lesson { border: 1px solid var(--cs-border); border-radius: 18px; padding: 1.1rem 1.2rem; background: linear-gradient(160deg, rgba(15, 28, 45, .95), rgba(8, 21, 37, .92)); margin: .4rem 0 .8rem; }
+.cs-v3-lesson-top { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .4rem; }
+.cs-v3-lesson h3 { margin: .2rem 0 .35rem; }
+.cs-v3-lesson-summary { font-size: .85rem; color: var(--cs-muted); line-height: 1.55; }
+.cs-v3-lesson-section { border-top: 1px dashed rgba(35, 52, 73, .8); padding-top: .55rem; margin-top: .55rem; }
+.cs-v3-lesson-section h4 { margin: 0 0 .2rem; font-size: .88rem; color: #a7e8f4; }
+.cs-v3-lesson-section p { margin: 0; font-size: .82rem; color: #c2cfdd; line-height: 1.55; }
+
+.cs-v3-quiz-result, .cs-v3-exercise { border: 1px solid var(--cs-border); border-radius: 14px; padding: .85rem 1rem; margin: .5rem 0 .9rem; }
+.cs-v3-quiz-result.cs-v3-good, .cs-v3-exercise.cs-v3-good { border-color: rgba(34, 197, 94, .4); background: rgba(34, 197, 94, .05); }
+.cs-v3-quiz-result.cs-v3-warn { border-color: rgba(245, 158, 11, .4); background: rgba(245, 158, 11, .05); }
+.cs-v3-exercise.cs-v3-danger { border-color: rgba(239, 68, 68, .4); background: rgba(239, 68, 68, .05); }
+.cs-v3-exercise p { font-size: .82rem; color: #c2cfdd; line-height: 1.5; margin: .45rem 0; }
+.cs-v3-quiz-score { font-size: 1.4rem; font-weight: 800; color: var(--cs-text); }
+.cs-v3-quiz-review { margin: .5rem 0; padding-left: 1.1rem; }
+.cs-v3-quiz-review li { font-size: .79rem; color: #c2cfdd; line-height: 1.5; margin-bottom: .4rem; }
+.cs-v3-quiz-review li.cs-v3-good b { color: #86efac; }
+.cs-v3-quiz-review li.cs-v3-danger b { color: #fca5a5; }
+.cs-v3-quiz-review p { margin: .2rem 0 0; color: var(--cs-muted); }
+
+.cs-v3-progress { border: 1px solid var(--cs-border); border-radius: 14px; padding: .85rem 1rem; background: rgba(8, 21, 37, .72); margin: .3rem 0 .8rem; }
+.cs-v3-progress-head { display: flex; justify-content: space-between; gap: .7rem; flex-wrap: wrap; font-size: .78rem; color: var(--cs-muted); }
+.cs-v3-progress-head b { color: var(--cs-text); }
+.cs-v3-progress-track { height: 9px; border-radius: 999px; background: rgba(35, 52, 73, .6); overflow: hidden; margin: .55rem 0; }
+.cs-v3-progress-track div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #22D3EE, #3B82F6); }
+.cs-v3-progress-chips { display: flex; gap: .35rem; flex-wrap: wrap; margin: .4rem 0; }
+.cs-v3-progress-chips span { font-size: .68rem; color: #a7e8f4; border: 1px solid rgba(34, 211, 238, .28); background: rgba(34, 211, 238, .07); border-radius: 999px; padding: .15rem .5rem; }
+
+.cs-v3-incident { border: 1px solid var(--cs-border); border-radius: 18px; padding: 1.1rem 1.2rem; background: rgba(8, 21, 37, .8); margin: .4rem 0 1rem; }
+.cs-v3-incident.cs-v3-danger { border-color: rgba(239, 68, 68, .4); }
+.cs-v3-incident.cs-v3-warn { border-color: rgba(245, 158, 11, .38); }
+.cs-v3-incident h3 { margin: .5rem 0 .6rem; }
+.cs-v3-incident-steps { margin: .2rem 0 .8rem 1.15rem; padding: 0; }
+.cs-v3-incident-steps li { font-size: .83rem; color: #c2cfdd; line-height: 1.55; margin-bottom: .4rem; }
+.cs-v3-incident-resources { margin: .2rem 0 .8rem 1.05rem; padding: 0; }
+.cs-v3-incident-resources li { font-size: .8rem; color: #c2cfdd; line-height: 1.5; margin-bottom: .45rem; }
+.cs-v3-incident-resources span { color: var(--cs-muted); font-size: .74rem; }
+.cs-v3-checklist { border-top: 1px dashed var(--cs-border); margin-top: .7rem; padding-top: .5rem; }
+.cs-v3-checklist summary { cursor: pointer; font-size: .8rem; color: var(--cs-accent); }
+.cs-v3-checklist pre { white-space: pre-wrap; font-size: .74rem; color: #c2cfdd; background: rgba(5, 11, 20, .7); border: 1px solid var(--cs-border); border-radius: 10px; padding: .7rem; max-height: 320px; overflow: auto; }
+.cs-v3-scenario { border-left: 3px solid var(--cs-accent); border-radius: 0 12px 12px 0; background: rgba(5, 11, 20, .55); padding: .7rem .9rem; margin: .4rem 0 .7rem; }
+.cs-v3-scenario p { margin: 0; font-size: .84rem; color: #c2cfdd; line-height: 1.55; }
+.cs-v3-language ul { margin: .55rem 0 0 1.05rem; padding: 0; }
+.cs-v3-language li { font-size: .84rem; color: #c2cfdd; line-height: 1.55; margin-bottom: .3rem; }
+
+/* ---------- accessibility toggles ---------- */
+.stApp.cs-large-type { font-size: 18px; }
+.stApp.cs-large-type p, .stApp.cs-large-type li, .stApp.cs-large-type .cs-aw-sub,
+.stApp.cs-large-type .cs-v3-small, .stApp.cs-large-type .cs-card-sub { font-size: 1.02rem !important; line-height: 1.65 !important; }
+.stApp.cs-large-type .stButton > button, .stApp.cs-large-type .stLinkButton > a { min-height: 50px; font-size: 1rem; }
+.stApp.cs-high-contrast {
+  --cs-muted: #d5e3f1;
+  --cs-border: #6b8aa8;
+  --cs-card: #0b1a2b;
+}
+.stApp.cs-high-contrast [data-testid="stMarkdownContainer"] p,
+.stApp.cs-high-contrast [data-testid="stMarkdownContainer"] li { color: #f4f8fc; }
+.stApp.cs-high-contrast .cs-callout, .stApp.cs-high-contrast .cs-v3-indicator,
+.stApp.cs-high-contrast .cs-aw-card, .stApp.cs-high-contrast .cs-stat { border-color: #6b8aa8; }
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .cs-orbit, .cs-orbit-rev, .cs-pulse, .cs-gauge-fill, .cs-stat:hover,
@@ -800,3 +1015,36 @@ a:focus-visible {
 def inject() -> None:
     """Inject the global stylesheet once per script run."""
     st.markdown(GLOBAL_CSS, unsafe_allow_html=True)
+
+
+def inject_accessibility(large_type: bool = False, high_contrast: bool = False) -> None:
+    """Apply session-only accessibility overrides.
+
+    They are simple CSS overrides rather than a persisted profile: nothing is
+    written to disk or shared.
+    """
+    rules: list[str] = []
+    if large_type:
+        rules.append(
+            """
+html, body, .stApp { font-size: 18px; }
+.stApp p, .stApp li, .cs-aw-sub, .cs-v3-small, .cs-card-sub, .cs-v3-advisory p,
+.stApp [data-testid="stMarkdownContainer"] p, .stApp [data-testid="stMarkdownContainer"] li {
+  font-size: 1.02rem !important; line-height: 1.65 !important;
+}
+.stApp .stButton > button, .stApp .stLinkButton > a { min-height: 50px; font-size: 1rem; }
+"""
+        )
+    if high_contrast:
+        rules.append(
+            """
+:root { --cs-muted: #d5e3f1; --cs-border: #6b8aa8; --cs-card: #0b1a2b; }
+.stApp { --cs-muted: #d5e3f1; --cs-border: #6b8aa8; }
+.stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] li { color: #f4f8fc; }
+.stApp .cs-callout, .stApp .cs-v3-indicator, .stApp .cs-aw-card,
+.stApp .cs-stat, .stApp .cs-v3-overview { border-color: #6b8aa8 !important; }
+"""
+        )
+    if rules:
+        st.markdown("<style>" + "\n".join(rules) + "</style>", unsafe_allow_html=True)

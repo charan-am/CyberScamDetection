@@ -1,22 +1,16 @@
-﻿"""Streamlit interface for the AI-Based Cyber Scam Detection and Awareness System.
+﻿"""Streamlit entry point for CyberScamDetection V3.0 — AI CyberGuardian.
 
 Run with:  python -m streamlit run app\\streamlit_app.py
 
 Design rules enforced here:
 * the app never trains a model; it only loads the checksummed artifact;
-* the 0-10 gauge is a linear rescaling of raw model output for display only,
-  never a probability or a risk band;
-* model explanation, rule-based indicators and awareness guidance are three
-  visually separate layers and are never merged into one claim;
-* Latin-script text is routed to the English classifier; Kannada, other
-  non-Latin scripts and materially mixed-script text are never sent through it,
-  because that model was not trained on them;
-* script routing cannot prove that a message is English;
-* submitted messages are held in memory for the session and never written to
-  disk by this code.
-
-The visual layer lives in ``app/ui``: theme/CSS, SVG art, reusable components,
-navigation and one module per page.
+* the SMS model is applied only to SMS text, never presented as a universal
+  fraud probability;
+* model explanation, deterministic indicators, URL structure, OCR/QR output and
+  awareness guidance are separate layers;
+* URLs are never fetched and external reputation needs explicit consent;
+* submitted text, images and web addresses are held in memory for the session
+  and are never written to disk by this code.
 """
 
 from __future__ import annotations
@@ -40,26 +34,41 @@ from scamdetector import __version__
 
 from ui import components, theme
 from ui.navigation import goto, render_nav
-from ui.pages import about, awareness_page, detection, home, mobile, performance
+from ui.pages import (
+    about,
+    academy_page,
+    analytics_page,
+    assistant_page,
+    home,
+    incident_page,
+    protection_page,
+    scan_centre,
+)
 
 RENDERERS = {
     "Home": home.render,
-    "Message Detection": detection.render,
-    "Cyber Awareness": awareness_page.render,
-    "Mobile Protection": mobile.render,
-    "Model Performance": performance.render,
+    "Scan Centre": scan_centre.render,
+    "AI Assistant": assistant_page.render,
+    "Protection": protection_page.render,
+    "Cyber Academy": academy_page.render,
+    "Incident Response": incident_page.render,
+    "Analytics": analytics_page.render,
     "About": about.render,
 }
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="CyberScamDetection — Think Before You Click",
+        page_title="AI CyberGuardian — CyberScamDetection V3",
         page_icon="🛡️",
         layout="wide",
         initial_sidebar_state="collapsed",
     )
     theme.inject()
+    theme.inject_accessibility(
+        large_type=bool(st.session_state.get("access_large_type", False)),
+        high_contrast=bool(st.session_state.get("access_high_contrast", False)),
+    )
     st.markdown(components.brandbar(__version__), unsafe_allow_html=True)
     selected = render_nav()
     RENDERERS.get(selected, home.render)(goto)
