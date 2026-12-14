@@ -1,241 +1,159 @@
-"""V3 Home page: AI CyberGuardian hero, channels and entry points."""
+"""V3.1 Home: one clear promise, six quick scans and one protection section.
+
+The page is deliberately short. Detailed evidence, model metrics and architecture
+live on Learn, About and the expanders at the bottom of this page.
+"""
 
 from __future__ import annotations
 
 import streamlit as st
 
-from .. import art, components as c, content
+from .. import art, components as c
 
-_FEATURES = (
-    {
-        "slug": "scan",
-        "icon": "search",
-        "title": "Scan Centre",
-        "body": "SMS, WhatsApp, email, URL, screenshot OCR and QR in one place — with each layer labelled.",
-        "cta": "Open the scanner",
-        "page": "Scan Centre",
-    },
-    {
-        "slug": "assistant",
-        "icon": "book",
-        "title": "AI Assistant",
-        "body": "A local, curated cyber-safety guide. No paid API key and no external language model.",
-        "cta": "Ask a question",
-        "page": "AI Assistant",
-    },
-    {
-        "slug": "protection",
-        "icon": "shield",
-        "title": "Protection",
-        "body": "Family-friendly accessibility, the Android companion, verified advisories and awareness.",
-        "cta": "Explore protection",
-        "page": "Protection",
-    },
-    {
-        "slug": "academy",
-        "icon": "book",
-        "title": "Cyber Academy",
-        "body": "Beginner and Senior lessons, quizzes and identify-the-scam exercises with explanations.",
-        "cta": "Start learning",
-        "page": "Cyber Academy",
-    },
-    {
-        "slug": "incident",
-        "icon": "alert",
-        "title": "Incident Response",
-        "body": "A calm, locally generated checklist for the first hour after a suspected fraud.",
-        "cta": "Get the checklist",
-        "page": "Incident Response",
-    },
-    {
-        "slug": "analytics",
-        "icon": "chart",
-        "title": "Analytics",
-        "body": "Held-out model metrics, baselines, checksums and the V3 coverage matrix.",
-        "cta": "View evidence",
-        "page": "Analytics",
-    },
+_QUICK_SCANS = (
+    ("SMS", "Text message", "The trained English SMS model plus rules."),
+    ("WhatsApp", "Chat message", "Rules only; no model score is invented."),
+    ("Email", "Email text", "Rules and URL structure, never the SMS model."),
+    ("URL", "Web address", "Structural checks; the link is never opened."),
+    ("Screenshot", "Image", "Local OCR, then you correct the text."),
+    ("QR", "QR code", "Decoded as inert data; no payment is started."),
+)
+
+_PROTECTION = (
+    (
+        "Android Share & Analyze",
+        "Share a suspicious message from any app. Review and redact it, run local "
+        "checks, then choose whether to send it for hosted analysis.",
+        "shield",
+    ),
+    (
+        "Browser context check",
+        "Select text on a page and choose “Analyze with CyberGuardian”. Only the "
+        "selection you highlight is used, and only when you ask.",
+        "search",
+    ),
 )
 
 
 def render(go) -> None:
+    def open_scan(mode: str) -> None:
+        st.session_state.scan_mode = mode
+        go("Scan")
+
     st.markdown(
         f"""
-<div class="cs-hero">
-  <div class="cs-hero-grid">
-    <div>
-      <div class="cs-eyebrow">AI CyberGuardian · personal cyber-safety ecosystem</div>
-      <h1>Check the message.<br><span class="cs-grad">Keep the money.</span></h1>
-      <p class="cs-lead">
-        CyberScamDetection V3 brings a trained SMS classifier, independent warning
-        rules, safe URL structure analysis, local OCR and QR decoding, an offline
-        assistant and a practical incident checklist into one explainable platform.
-      </p>
-      <div class="cs-chips">
-        <span class="cs-chip">SMS model · measured</span>
-        <span class="cs-chip">Rules kept separate</span>
-        <span class="cs-chip">No link fetching</span>
-        <span class="cs-chip">Local OCR / QR</span>
-        <span class="cs-chip">No message storage</span>
-      </div>
-    </div>
-    <div class="cs-hero-art">{art.hero_art()}</div>
-  </div>
+<div class="cs-home-hero">
+  <div class="cs-home-shield">{art.logo(38)}</div>
+  <div class="cs-eyebrow">AI CyberGuardian</div>
+  <h1>Think before you click.</h1>
+  <p class="cs-home-lead">
+    Check a message, link, screenshot or QR code before you pay, call back or share a code.
+  </p>
 </div>
 """,
         unsafe_allow_html=True,
     )
 
-    with st.container(key="hero-cta"):
-        first, second, third = st.columns([1.15, 1, 1])
-        with first:
-            st.button(
-                "Scan something now",
-                type="primary",
-                key="hero-scan",
-                on_click=go,
-                args=("Scan Centre",),
-                width="stretch",
-            )
-        with second:
-            st.button(
-                "Ask the AI Assistant",
-                key="hero-assistant",
-                on_click=go,
-                args=("AI Assistant",),
-                width="stretch",
-            )
-        with third:
-            st.button(
-                "I think I have been scammed",
-                key="hero-incident",
-                on_click=go,
-                args=("Incident Response",),
-                width="stretch",
-            )
+    with st.container(key="home-cta"):
+        st.button(
+            "Scan a message, link or screenshot",
+            type="primary",
+            key="home-scan",
+            on_click=open_scan,
+            args=("SMS",),
+            width="stretch",
+        )
 
-    st.markdown(
-        c.stat_cards(
-            [
-                (
-                    "98.45%",
-                    "Held-out SMS accuracy",
-                    "One evaluation on a test split never used for training or threshold choice.",
-                ),
-                (
-                    "6",
-                    "Input channels",
-                    "SMS, WhatsApp, email, URL, screenshot and QR — with channel-specific limits.",
-                ),
-                (
-                    f"{content.TEST_COUNT}+",
-                    "Automated checks",
-                    "Unit, API, UI, security and artifact tests; the exact count is shown on Analytics.",
-                ),
-                (
-                    "0",
-                    "Universal fraud scores invented",
-                    "No single probability is claimed across channels. Every layer stays separate.",
-                ),
-            ]
-        ),
-        unsafe_allow_html=True,
-    )
-    st.caption(
-        "The accuracy figure is a 2011 English SMS research measurement, not live "
-        "fraud-detection performance. The scanner does not turn rule matches or URL "
-        "structure into a fraud probability."
-    )
-
-    st.markdown(
-        c.section_header(
-            "Ecosystem",
-            "Six entry points, one honest evidence model",
-            "Detection, education, family protection and incident response share the same service and the same limits.",
-        ),
-        unsafe_allow_html=True,
-    )
-    for index in range(0, len(_FEATURES), 3):
-        columns = st.columns(3, gap="medium")
-        for column, feature in zip(columns, _FEATURES[index : index + 3]):
-            with column:
-                with st.container(key=f"feature-{feature['slug']}"):
-                    st.markdown(
-                        c.feature_head(feature["icon"], feature["title"], feature["body"]),
-                        unsafe_allow_html=True,
-                    )
+    st.markdown('<div class="cs-quick-label">Quick scan</div>', unsafe_allow_html=True)
+    with st.container(key="quick-scans"):
+        for start in range(0, len(_QUICK_SCANS), 3):
+            columns = st.columns(3, gap="small")
+            for column, (mode, title, note) in zip(columns, _QUICK_SCANS[start : start + 3]):
+                with column:
                     st.button(
-                        f"{feature['cta']} →",
-                        key=f"feature-go-{feature['slug']}",
-                        on_click=go,
-                        args=(feature["page"],),
+                        f"{mode} · {title}",
+                        key=f"quick-{mode.lower()}",
+                        on_click=open_scan,
+                        args=(mode,),
+                        help=note,
                         width="stretch",
                     )
 
     st.markdown(
         c.section_header(
-            "How V3 stays honest",
-            "Three separate answers, never blended into one claim",
-            "The model, the deterministic rules and the awareness guidance are different kinds of evidence.",
+            "Protection where you read messages",
+            "One Android app, one browser check",
+            "Both tools are user-triggered, keep working locally, and never read your inbox or browsing history.",
         ),
         unsafe_allow_html=True,
     )
-    layer_one, layer_two, layer_three = st.columns(3, gap="medium")
-    with layer_one:
-        st.markdown(
-            c.callout(
-                "Layer 1 · SMS model only",
-                "The TF-IDF logistic-regression model is applied only to SMS. Its "
-                "score is uncalibrated and never called a probability.",
-                "good",
-            ),
-            unsafe_allow_html=True,
-        )
-    with layer_two:
-        st.markdown(
-            c.callout(
-                "Layer 2 · Independent rules",
-                "OTP requests, payment pushes, prizes, jobs, investment promises, "
-                "impersonation and URL structure are separate deterministic checks.",
-                "warn",
-            ),
-            unsafe_allow_html=True,
-        )
-    with layer_three:
-        st.markdown(
-            c.callout(
-                "Layer 3 · Guidance",
-                "Curated awareness, a local assistant and an incident checklist. "
-                "Reading and next steps — not a predicted scam category.",
-                "",
-            ),
-            unsafe_allow_html=True,
-        )
+    left, right = st.columns(2, gap="medium")
+    for column, (title, body, icon) in zip((left, right), _PROTECTION):
+        with column:
+            st.markdown(
+                f'<div class="cs-protect-card"><div class="cs-feature-icon">{art.icon(icon, 20)}</div>'
+                f"<h3>{c.esc(title)}</h3><p>{c.esc(body)}</p></div>",
+                unsafe_allow_html=True,
+            )
+    st.button(
+        "Set up protection",
+        key="home-protection",
+        on_click=go,
+        args=("Protection",),
+        width="stretch",
+    )
 
     st.markdown(
-        c.section_header(
-            "Safety first",
-            "If money has already left your account",
-            "Act quickly. Reporting early gives your bank and the authorities the best chance to act, though recovery is never guaranteed.",
+        c.callout(
+            "Money already transferred?",
+            "Call 1930 immediately, inform your bank, and file a complaint at "
+            "cybercrime.gov.in. Keep screenshots and transaction references. "
+            "Recovery is never guaranteed, and paid “recovery agents” are a second fraud.",
+            "danger",
         ),
         unsafe_allow_html=True,
     )
-    report_col, help_col = st.columns([1.2, 1])
-    with report_col:
+    report_left, report_right = st.columns(2)
+    with report_left:
+        st.link_button("Call 1930", "tel:1930", width="stretch")
+    with report_right:
+        st.link_button("cybercrime.gov.in", "https://cybercrime.gov.in/", width="stretch")
+
+    with st.expander("How the evidence layers work"):
         st.markdown(
-            c.callout(
-                "Report immediately",
-                "Call 1930 and file a complaint at cybercrime.gov.in. Inform your "
-                "bank and ask it to freeze the affected account or card. Do not pay "
-                "a 'recovery agent'.",
-                "danger",
-            ),
-            unsafe_allow_html=True,
+            """
+- **English SMS model:** a trained TF-IDF + logistic-regression classifier. Its
+  score is uncalibrated and is shown only for SMS, never for WhatsApp, email,
+  URL, OCR or QR inputs.
+- **Independent rules:** deterministic patterns such as OTP requests, payment
+  pushes, fake jobs, investment promises, impersonation, KYC, loans and QR
+  receive traps. They are warning signs, not proof of fraud.
+- **URL structure:** lookalike domains, shorteners and embedded credentials are
+  inspected as text. The link is never fetched.
+- **Guidance:** curated awareness, a local assistant and an incident checklist
+  explain what to do next. No layer is merged into a single fraud probability.
+"""
         )
-    with help_col:
-        st.link_button("Open cybercrime.gov.in", "https://cybercrime.gov.in/", width="stretch")
-        st.link_button("Open RBI Sachet", "https://sachet.rbi.org.in/", width="stretch")
-    st.caption(
-        "Never share an OTP, PIN, CVV or password — not with a bank, a delivery "
-        "agent, a caller or this website."
-    )
+
+    with st.expander("What this site does not claim"):
+        st.markdown(
+            """
+- A “no indicators” result is **not proof that a message is safe**.
+- The 98.45% figure is a 2011 English SMS research measurement, not live
+  detection accuracy and not a multilingual result.
+- Kannada, Hindi and romanised patterns are keyword hints; no model was trained
+  or evaluated on those languages.
+- This is an educational prototype, not a bank tool, security product or
+  substitute for official reporting.
+"""
+        )
+
+    with st.expander("Privacy in one paragraph"):
+        st.markdown(
+            "Analysis happens only after you press a button. Text and images are "
+            "held in memory for this session; the application does not write them "
+            "to a database or log. External reputation checks are off by default "
+            "and need explicit consent. Screenshots are processed locally. The "
+            "Android app has no inbox permission, and the browser extension sees "
+            "only the text you select."
+        )

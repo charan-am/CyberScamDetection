@@ -46,17 +46,18 @@ def test_only_internet_permission_is_declared():
 @pytest.mark.integration
 def test_manifest_accepts_text_and_image_shares():
     text = MANIFEST.read_text(encoding="utf-8")
-    assert text.count("android.intent.action.SEND") == 2
-    assert 'android:mimeType="text/plain"' in text
+    assert text.count("android.intent.action.SEND") == 3
+    assert 'android:mimeType="text/*"' in text
     assert 'android:mimeType="image/*"' in text
+    assert "android.intent.action.SEND_MULTIPLE" in text
     assert 'android:exported="true"' in text
 
 
 @pytest.mark.integration
-def test_version_and_label_are_v3():
+def test_version_and_label_are_v31():
     gradle = (ANDROID / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    assert 'versionName = "3.0.0"' in gradle
-    assert "versionCode = 3" in gradle
+    assert 'versionName = "3.1.0"' in gradle
+    assert "versionCode = 4" in gradle
     strings = (ANDROID / "app" / "src" / "main" / "res" / "values" / "strings.xml").read_text(
         encoding="utf-8"
     )
@@ -80,9 +81,14 @@ def test_client_uses_v3_and_bounds_image_uploads():
 def test_activity_is_explicit_and_never_reads_or_opens_content():
     text = MAIN.read_text(encoding="utf-8")
     assert "ACTION_SEND" in text
-    assert "Nothing has been uploaded yet" in text
-    assert "Offline rules only" in text
-    assert "The SMS model was not run" in text
+    assert "Nothing has been uploaded" in text
+    assert "Local rules only" in text
+    assert "The English SMS model is not run on this phone" in text
+    assert "I reviewed the preview and agree to send it" in text
+    assert "redactSensitive" in text
+    assert "ACTION_SEND_MULTIPLE" in text
+    # Gallery and the Android share sheet may deliver the image only in ClipData.
+    assert "intent.getClipData()" in text
     assert "Senior-friendly text" in text
     for forbidden in (
         "Telephony.Sms",

@@ -34,7 +34,7 @@ def _png() -> bytes:
 def test_health_reports_v3(client):
     body = client.get("/health").json()
     assert body["status"] == "ok"
-    assert body["version"] == "3.0.0"
+    assert body["version"] == "3.1.0"
 
 
 @pytest.mark.integration
@@ -180,7 +180,7 @@ def test_v3_advisories_have_provenance_and_freshness(client):
 @pytest.mark.integration
 def test_v3_model_metadata_is_versioned_and_honest(client):
     body = client.get("/v3/model").json()
-    assert body["version"] == "3.0.0"
+    assert body["version"] == "3.1.0"
     assert body["validated_channels"] == ["sms"]
     assert set(body["not_validated_channels"]) == {
         "whatsapp",

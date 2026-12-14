@@ -80,6 +80,36 @@ const INVEST_RE =
   /\b(investment|trading\s+tip|guaranteed\s+return|double\s+your\s+money|crypto\s+profit|forex\s+signal)\b/i;
 const KYC_RE =
   /\b(kyc|know\s+your\s+customer|re[-\s]?activate|update\s+your\s+(?:account|details)|pan\s+card\s+link)\b/i;
+const UPI_RE =
+  /\b(upi|gpay|google\s+pay|phonepe|paytm|collect\s+request|payment\s+request|upi\s+id|vpa)\b/i;
+const UPI_PUSH_RE =
+  /\b(collect\s+request|payment\s+request|approve\s+(?:the|this)?\s*(?:request|payment)|scan\s+(?:this|the)\s+qr|send\s+money|pay\s+(?:now|to|the)|requesting\s+money)\b/i;
+const QR_RE = /\b(qr|qr\s+code)\b/i;
+const QR_RECEIVE_RE = /\b(receive|refund|cashback|reward|verify|verification)\b/i;
+const SCAN_RE = /\b(scan|scanning)\b/i;
+const CUSTOMER_CARE_RE =
+  /\b(customer\s+care|customer\s+support|helpline|toll[-\s]?free|support\s+executive)\b/i;
+const REMOTE_ACCESS_RE =
+  /\b(anydesk|teamviewer|screen\s+sharing|remote\s+access|quick\s+support)\b/i;
+const CARE_RECOVERY_RE = /\b(refund|blocked|suspended|install|download)\b/i;
+const LOAN_RE =
+  /\b(pre[-\s]?approved\s+loan|instant\s+loan|personal\s+loan|loan\s+approved|loan\s+disbursal|cibil\s+score)\b/i;
+const LOAN_TRIGGER_RE = /\b(processing|advance|deposit|whatsapp|telegram|link|fee)\b/i;
+const MARKETPLACE_RE =
+  /\b(olx|quikr|facebook\s+marketplace|marketplace|buyer|seller|army\s+officer|order\s+id)\b/i;
+const MARKETPLACE_TRIGGER_RE = /\b(advance|token|courier|screenshot|qr|otp)\b/i;
+const GOV_SCHEME_RE =
+  /\b(pm\s*kisan|pm-kisan|ayushman|ujjwala|ration\s+card|government\s+scheme|subsidy|yojana|scholarship|beneficiary)\b/i;
+const ROMANCE_RE = /\b(i\s+love\s+you|my\s+dear|soulmate|my\s+love|met\s+online)\b/i;
+const EMERGENCY_RE = /\b(emergency|hospital|accident|surgery|customs|gift|stranded|visa)\b/i;
+const MONEY_WORDS_RE =
+  /\b(money|transfer|send|gift\s+card|crypto|bitcoin|western\s+union)\b/i;
+const PARCEL_RE =
+  /\b(parcel|courier|shipment|consignment|delivery\s+failed|delivery\s+attempt|india\s+post|speed\s+post)\b/i;
+const PARCEL_TRIGGER_RE =
+  /\b(customs|duty|fee|charge|pay|payment|address|link|held|seized|blocked|failed|reschedule)\b/i;
+const ROUTINE_ACTIVITY_RE = /\b(debited|credited|withdrawn|spent|balance|txn|transaction)\b/i;
+const ROUTINE_ANCHOR_RE = /\b(a\/c|account|card|bank)\b/i;
 
 const URL_RE = /(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const AMOUNT_RE = /(?:rs\.?|inr|₹)\s?\d[\d,]*(?:\.\d{1,2})?/gi;
@@ -349,6 +379,39 @@ function analyseText(raw) {
   const add = (code, label, severity, detail, evidence) =>
     findings.push({ code, label, severity, detail, evidence: evidence || "" });
 
+  const amounts = text.match(AMOUNT_RE) || [];
+
+  const routineAlert =
+    ROUTINE_ACTIVITY_RE.test(text) &&
+    ROUTINE_ANCHOR_RE.test(text) &&
+    !urls.length &&
+    !OTP_RE.test(text) &&
+    !PIN_RE.test(text) &&
+    !FEE_RE.test(text) &&
+    !PRIZE_RE.test(text) &&
+    !AUTHORITY_RE.test(text) &&
+    !CUSTOMER_CARE_RE.test(text) &&
+    !QR_RE.test(text) &&
+    !REMOTE_ACCESS_RE.test(text) &&
+    !JOB_RE.test(text) &&
+    !INVEST_RE.test(text) &&
+    !LOAN_RE.test(text) &&
+    !GOV_SCHEME_RE.test(text) &&
+    !ROMANCE_RE.test(text);
+
+  if (routineAlert) {
+    return {
+      kind: "text",
+      valid: true,
+      findings: [],
+      urlHosts: [],
+      summary:
+        "This looks like a routine bank or transaction alert, and no scam rule fired. That is not proof that the message is safe.",
+      modelUsed: false,
+      networkUsed: false,
+    };
+  }
+
   if (OTP_RE.test(text)) {
     add(
       "otp_request",
@@ -430,7 +493,78 @@ function analyseText(raw) {
     );
   }
 
-  const amounts = text.match(AMOUNT_RE) || [];
+  if (UPI_RE.test(text) && UPI_PUSH_RE.test(text)) {
+    add(
+      "upi_payment",
+      "Pushes a UPI payment, collect request or QR payment",
+      "high",
+      "A collect request takes money out when approved. Check the payee inside your own UPI app, not from this message.",
+    );
+  }
+
+  if (QR_RE.test(text) && SCAN_RE.test(text) && QR_RECEIVE_RE.test(text)) {
+    add(
+      "qr_request",
+      "Asks you to scan a QR code to receive or verify something",
+      "high",
+      "Scanning a payment QR sends money out; it does not receive money. Refunds never need a QR scan.",
+    );
+  }
+
+  if (CUSTOMER_CARE_RE.test(text) && (REMOTE_ACCESS_RE.test(text) || CARE_RECOVERY_RE.test(text))) {
+    add(
+      "customer_care",
+      "Uses a customer-care pretext with a remote-access or refund step",
+      "high",
+      "Real support does not ask for screen sharing, remote access or an OTP. Use the number printed in your own app.",
+    );
+  }
+
+  if (LOAN_RE.test(text) && (FEE_RE.test(text) || LOAN_TRIGGER_RE.test(text))) {
+    add(
+      "loan",
+      "Offers a pre-approved or instant loan and asks for a fee",
+      "medium",
+      "Genuine lenders do not charge an advance fee to release a loan. Check the lender on the RBI register.",
+    );
+  }
+
+  if (MARKETPLACE_RE.test(text) && (QR_RE.test(text) || OTP_RE.test(text) || MARKETPLACE_TRIGGER_RE.test(text))) {
+    add(
+      "marketplace",
+      "Uses a marketplace buyer or seller pretext with a QR, OTP or advance payment",
+      "medium",
+      "A buyer does not need your OTP or a QR scan to pay you. Keep the sale inside the platform.",
+    );
+  }
+
+  if (GOV_SCHEME_RE.test(text) && (FEE_RE.test(text) || OTP_RE.test(text) || urls.length)) {
+    add(
+      "government_scheme",
+      "Uses a government scheme or subsidy pretext with a fee, OTP or link",
+      "medium",
+      "Check schemes only on the official portal. A fee to receive a benefit is a warning sign.",
+    );
+  }
+
+  if (ROMANCE_RE.test(text) && EMERGENCY_RE.test(text) && (MONEY_WORDS_RE.test(text) || amounts.length)) {
+    add(
+      "romance_emergency",
+      "Combines an online relationship with an emergency money request",
+      "high",
+      "Verify the person through a channel you already trust before paying. A photo or video call can be reused.",
+    );
+  }
+
+  if (PARCEL_RE.test(text) && PARCEL_TRIGGER_RE.test(text)) {
+    add(
+      "parcel",
+      "Uses a parcel or courier pretext with a fee or link",
+      "medium",
+      "Track a parcel only in the courier's official app. Do not pay a fee from a message link.",
+    );
+  }
+
   if (amounts.length && (FEE_RE.test(text) || PRIZE_RE.test(text))) {
     add(
       "money_amount",

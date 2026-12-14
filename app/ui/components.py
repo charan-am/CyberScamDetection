@@ -33,7 +33,7 @@ def brandbar(version: str) -> str:
     return f"""
 <div class="cs-brandbar">
   <div class="cs-brand-left">
-    <div class="cs-brand-logo">{art.logo(30)}</div>
+    <div class="cs-brand-logo">{art.logo(24)}</div>
     <div>
       <div class="cs-brand-name">Cyber<span>ScamDetection</span></div>
       <div class="cs-brand-tag">AI CyberGuardian · v{esc(version)}</div>
@@ -407,12 +407,9 @@ def phone_figure(caption: str, badge: str = "Illustration", badge_kind: str = "i
 
 def footer(version: str) -> str:
     links = [
-        ("Scan Centre", "?page=scan"),
-        ("AI Assistant", "?page=assistant"),
+        ("Scan", "?page=scan"),
         ("Protection", "?page=protection"),
-        ("Cyber Academy", "?page=academy"),
-        ("Incident Response", "?page=incident"),
-        ("Analytics", "?page=analytics"),
+        ("Learn", "?page=learn"),
         ("About", "?page=about"),
     ]
     link_html = "".join(

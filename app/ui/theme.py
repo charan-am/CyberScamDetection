@@ -99,19 +99,19 @@ a { color: var(--cs-accent); }
 /* ---------- brand bar ---------- */
 .cs-brandbar {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem; flex-wrap: wrap; margin-bottom: .9rem;
+  gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem;
 }
-.cs-brand-left { display: flex; align-items: center; gap: .8rem; }
+.cs-brand-left { display: flex; align-items: center; gap: .65rem; }
 .cs-brand-logo {
-  width: 50px; height: 50px; display: grid; place-items: center;
-  border-radius: 14px; background: rgba(15, 28, 45, .8);
+  width: 38px; height: 38px; display: grid; place-items: center;
+  border-radius: 11px; background: rgba(15, 28, 45, .8);
   border: 1px solid var(--cs-border);
-  box-shadow: 0 0 28px rgba(34, 211, 238, .18) inset;
+  box-shadow: 0 0 22px rgba(34, 211, 238, .16) inset;
 }
-.cs-brand-name { font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; }
+.cs-brand-name { font-size: 1rem; font-weight: 800; letter-spacing: -.01em; }
 .cs-brand-name span { color: var(--cs-accent); }
 .cs-brand-tag {
-  font-size: .74rem; letter-spacing: .06em; text-transform: uppercase;
+  font-size: .68rem; letter-spacing: .06em; text-transform: uppercase;
   color: var(--cs-muted);
 }
 .cs-brand-status {
@@ -276,6 +276,49 @@ a:focus-visible {
   .cs-hero-art { order: 2; max-height: 150px; overflow: hidden; }
   .cs-hero-art svg { max-width: 150px; }
 }
+
+/* ---------- compact home hero (V3.1) ---------- */
+.cs-home-hero {
+  border: 1px solid var(--cs-border);
+  border-radius: 20px;
+  padding: 1.5rem 1.7rem;
+  background:
+    radial-gradient(620px 260px at 0% 0%, rgba(34, 211, 238, .10), transparent 62%),
+    linear-gradient(135deg, rgba(15, 28, 45, .96), rgba(8, 21, 37, .92));
+  box-shadow: var(--cs-shadow), inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.cs-home-shield {
+  width: 46px; height: 46px; display: grid; place-items: center;
+  border-radius: 13px; margin-bottom: .65rem;
+  background: rgba(34, 211, 238, .09);
+  border: 1px solid rgba(34, 211, 238, .28);
+  box-shadow: 0 0 30px rgba(34, 211, 238, .14) inset;
+}
+.cs-home-hero h1 {
+  font-size: clamp(2rem, 4.6vw, 3rem);
+  line-height: 1.05; margin: .35rem 0 .5rem; font-weight: 800;
+}
+.cs-home-lead {
+  color: #b9c9d9; font-size: 1rem; line-height: 1.55;
+  max-width: 44rem; margin: 0;
+}
+.st-key-home-cta { margin: .9rem 0 .2rem; }
+.st-key-home-cta .stButton > button { min-height: 52px; font-size: 1rem; }
+.cs-quick-label {
+  font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--cs-muted); font-weight: 700; margin: 1.1rem 0 .45rem;
+}
+.st-key-quick-scans .stButton > button {
+  min-height: 44px; justify-content: flex-start; text-align: left;
+  font-size: .86rem; padding: .45rem .8rem;
+}
+.cs-protect-card {
+  border: 1px solid var(--cs-border); border-radius: 16px;
+  background: linear-gradient(160deg, rgba(15, 28, 45, .94), rgba(8, 21, 37, .9));
+  padding: 1rem 1.1rem; height: 100%;
+}
+.cs-protect-card h3 { margin: .1rem 0 .35rem; font-size: 1rem; }
+.cs-protect-card p { margin: 0; font-size: .82rem; color: #c2cfdd; line-height: 1.5; }
 
 /* ---------- section headers ---------- */
 .cs-section { margin: 2.2rem 0 1rem; }

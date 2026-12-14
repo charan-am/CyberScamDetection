@@ -4,7 +4,7 @@ from __future__ import annotations
 
 #: Size of the automated Python suite at this release. Updated only after the
 #: full suite has actually been run.
-TEST_COUNT = 384
+TEST_COUNT = 415
 
 EXAMPLES = (
     {
@@ -43,14 +43,14 @@ EXAMPLES = (
         "key": "kannada",
         "label": "Kannada message",
         "text": (
-            "ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆ ಬ್ಲಾಕ್ ಆಗಿದೆ. ವಿವರಗಳನ್ನು ನವೀಕರಿಸಲು ಈ ಲಿಂಕ್ "
-            "ಒತ್ತಿರಿ. OTP ಅನ್ನು ಯಾರಿಗೂ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ."
+            "à²¨à²¿à²®à³à²® à²¬à³à²¯à²¾à²‚à²•à³ à²–à²¾à²¤à³† à²¬à³à²²à²¾à²•à³ à²†à²—à²¿à²¦à³†. à²µà²¿à²µà²°à²—à²³à²¨à³à²¨à³ à²¨à²µà³€à²•à²°à²¿à²¸à²²à³ à²ˆ à²²à²¿à²‚à²•à³ "
+            "à²’à²¤à³à²¤à²¿à²°à²¿. OTP à²…à²¨à³à²¨à³ à²¯à²¾à²°à²¿à²—à³‚ à²¹à²‚à²šà²¿à²•à³Šà²³à³à²³à²¬à³‡à²¡à²¿."
         ),
     },
     {
         "key": "mixed",
         "label": "Mixed script",
-        "text": "Your KYC ಮುಗಿದಿಲ್ಲ. Update immediately or your account will be blocked.",
+        "text": "Your KYC à²®à³à²—à²¿à²¦à²¿à²²à³à²². Update immediately or your account will be blocked.",
     },
 )
 

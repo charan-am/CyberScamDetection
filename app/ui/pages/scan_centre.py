@@ -8,12 +8,22 @@ import streamlit as st
 
 from scamdetector import config, present
 from scamdetector.engine import InputValidationError, UniversalAnalysis, analyze_input
+from scamdetector.indicators import LANGUAGE_COVERAGE
 from scamdetector.predict import ArtifactError
 
 from .. import components as c, content, v3components as v3
 
 _MODE_KEY = "scan_mode"
-_KIND_LABELS = {"SMS": "sms", "WhatsApp text": "whatsapp", "Email text": "email"}
+#: The six public scanners. SMS, WhatsApp and email share one text box and one
+#: result renderer, but the channel label is kept explicit so the UI never
+#: implies that the SMS model was applied to WhatsApp or email.
+_MODES = ("SMS", "WhatsApp", "Email", "URL", "Screenshot", "QR")
+_KIND_BY_MODE = {"SMS": "sms", "WhatsApp": "whatsapp", "Email": "email"}
+_PLACEHOLDER_BY_MODE = {
+    "SMS": "Paste the SMS here…",
+    "WhatsApp": "Paste the WhatsApp message here…",
+    "Email": "Paste the email text here…",
+}
 
 
 def _set_example(text: str) -> None:
@@ -61,17 +71,10 @@ def _run(kind: str, text: str = "", image: bytes | None = None, *, consent: bool
 
 
 def _render_result(result: UniversalAnalysis) -> None:
+    # 1. Outcome first: what kind of answer this is, then the clearest signal.
     st.markdown(v3.analysis_overview(result), unsafe_allow_html=True)
 
     if result.model is not None:
-        st.markdown(
-            c.layer_header(
-                1,
-                "English SMS model — separate layer",
-                "Only this SMS path has a trained model. The score is uncalibrated and is not a probability.",
-            ),
-            unsafe_allow_html=True,
-        )
         st.markdown(
             c.result_banner(
                 present.label_text(result.model.label),
@@ -80,27 +83,6 @@ def _render_result(result: UniversalAnalysis) -> None:
             ),
             unsafe_allow_html=True,
         )
-        st.markdown(
-            c.gauge(
-                present.gauge_score(result.model.raw_score),
-                present.gauge_threshold(result.model.threshold),
-                present.gauge_heading(),
-                present.gauge_ends(),
-                present.score_caption(result.model.raw_score, result.model.threshold),
-            ),
-            unsafe_allow_html=True,
-        )
-        left, right = st.columns(2, gap="medium")
-        with left:
-            st.markdown(
-                c.contribution_bars("Toward spam", result.model.top_positive, "pos"),
-                unsafe_allow_html=True,
-            )
-        with right:
-            st.markdown(
-                c.contribution_bars("Toward ham", result.model.top_negative, "neg"),
-                unsafe_allow_html=True,
-            )
     else:
         st.markdown(
             c.callout(
@@ -111,6 +93,7 @@ def _render_result(result: UniversalAnalysis) -> None:
             unsafe_allow_html=True,
         )
 
+    # 2. Indicators are the "why" that a reader can check themselves.
     st.markdown(
         c.layer_header(
             2,
@@ -120,6 +103,52 @@ def _render_result(result: UniversalAnalysis) -> None:
         unsafe_allow_html=True,
     )
     st.markdown(v3.indicator_grid(result.indicators), unsafe_allow_html=True)
+
+    # 3. Next action before metadata and advanced explanations.
+    st.markdown(v3.safety_actions(result.safety_actions), unsafe_allow_html=True)
+
+    st.markdown(
+        c.layer_header(
+            3,
+            "What this evidence can and cannot support",
+            "Uncertainty is qualitative, not a probability. Read it before acting.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(v3.uncertainty_panel(result.uncertainty), unsafe_allow_html=True)
+
+    # 4. Model detail is advanced context, not the headline.
+    if result.model is not None:
+        with st.expander("SMS model detail — score, threshold and word contributions"):
+            st.markdown(
+                c.layer_header(
+                    1,
+                    "English SMS model — separate layer",
+                    "Only this SMS path has a trained model. The score is uncalibrated and is not a probability.",
+                ),
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                c.gauge(
+                    present.gauge_score(result.model.raw_score),
+                    present.gauge_threshold(result.model.threshold),
+                    present.gauge_heading(),
+                    present.gauge_ends(),
+                    present.score_caption(result.model.raw_score, result.model.threshold),
+                ),
+                unsafe_allow_html=True,
+            )
+            left, right = st.columns(2, gap="medium")
+            with left:
+                st.markdown(
+                    c.contribution_bars("Toward spam", result.model.top_positive, "pos"),
+                    unsafe_allow_html=True,
+                )
+            with right:
+                st.markdown(
+                    c.contribution_bars("Toward ham", result.model.top_negative, "neg"),
+                    unsafe_allow_html=True,
+                )
 
     if result.url_reports:
         st.markdown(
@@ -154,17 +183,6 @@ def _render_result(result: UniversalAnalysis) -> None:
             unsafe_allow_html=True,
         )
         st.markdown(v3.ocr_panel(result.ocr), unsafe_allow_html=True)
-
-    st.markdown(
-        c.layer_header(
-            3,
-            "What this evidence can and cannot support",
-            "Uncertainty is qualitative, not a probability. Read it before acting.",
-        ),
-        unsafe_allow_html=True,
-    )
-    st.markdown(v3.uncertainty_panel(result.uncertainty), unsafe_allow_html=True)
-    st.markdown(v3.safety_actions(result.safety_actions), unsafe_allow_html=True)
 
     if result.categories:
         st.markdown(
@@ -203,7 +221,8 @@ def _render_result(result: UniversalAnalysis) -> None:
         st.caption(present.disclaimer_text())
 
 
-def _message_mode() -> None:
+def _message_mode(mode: str) -> None:
+    kind = _KIND_BY_MODE[mode]
     st.markdown(
         c.callout(
             "Privacy: keep real codes out",
@@ -214,20 +233,18 @@ def _message_mode() -> None:
         ),
         unsafe_allow_html=True,
     )
-    channel = st.selectbox(
-        "Channel",
-        list(_KIND_LABELS),
-        key="scan_channel",
-        help="Only SMS is scored by the trained model. WhatsApp and email use rules and URL structure only.",
+    st.caption(
+        "Only the SMS scanner receives the trained English model score. WhatsApp "
+        "and email use the independent rules and URL structure only."
     )
     if "scan_text" not in st.session_state:
         st.session_state.scan_text = ""
     text = st.text_area(
-        "Message text",
+        f"{mode} text",
         key="scan_text",
         height=190,
         max_chars=config.MAX_MESSAGE_CHARS,
-        placeholder="Paste the message here…",
+        placeholder=_PLACEHOLDER_BY_MODE[mode],
         on_change=_invalidate,
     )
     st.markdown(
@@ -248,17 +265,17 @@ def _message_mode() -> None:
                     width="stretch",
                 )
 
-    analyze = st.button("Analyze message", type="primary", key="v3-analyze-message", width="stretch")
+    analyze = st.button(f"Analyze {mode} message", type="primary", key="v3-analyze-message", width="stretch")
     current = (text or "").strip()
     if analyze:
-        result = _run(_KIND_LABELS[channel], current)
+        result = _run(kind, current)
         if result is not None:
             st.session_state.scan_result = result
-            st.session_state.scan_result_input = (channel, current)
+            st.session_state.scan_result_input = (mode, current)
 
     result = st.session_state.get("scan_result")
     stored = st.session_state.get("scan_result_input")
-    if result is not None and stored == (channel, current) and current:
+    if result is not None and stored == (mode, current) and current:
         _render_result(result)
     else:
         st.markdown(
@@ -414,7 +431,7 @@ def _screenshot_mode() -> None:
     )
     manual_channel = st.selectbox(
         "Analyse corrected text as",
-        list(_KIND_LABELS),
+        list(_KIND_BY_MODE),
         key="scan_manual_channel",
     )
     st.caption(
@@ -422,7 +439,7 @@ def _screenshot_mode() -> None:
         "rules and URL structure only."
     )
     if st.button("Analyze corrected text", key="v3-analyze-corrected", type="primary"):
-        manual = _run(_KIND_LABELS[manual_channel], (corrected or "").strip())
+        manual = _run(_KIND_BY_MODE[manual_channel], (corrected or "").strip())
         if manual is not None:
             st.session_state.scan_manual_result = manual
             st.session_state.scan_manual_input = (manual_channel, (corrected or "").strip())
@@ -492,26 +509,50 @@ def _qr_mode() -> None:
 def render(go) -> None:
     st.markdown(
         c.page_intro(
-            "AI CyberGuardian · Scan Centre",
-            "One place to check a message, link, screenshot or QR",
-            "Every channel gets separate evidence: deterministic indicators, URL "
-            "structure, local OCR or QR parsing, and clear limits. Only SMS receives "
-            "the trained model score.",
+            "Scan · six inputs, separate evidence",
+            "Check it before you click",
+            "SMS, WhatsApp, email, a link, a screenshot or a QR code. Each scanner "
+            "labels what it can and cannot tell you, and only SMS receives the "
+            "trained English model score.",
         ),
         unsafe_allow_html=True,
     )
-    st.markdown(v3.channel_matrix(), unsafe_allow_html=True)
+    with st.expander("What each scanner can and cannot do"):
+        st.markdown(v3.channel_matrix(), unsafe_allow_html=True)
+        st.markdown(
+            c.defs(
+                [
+                    (
+                        entry["label"],
+                        "Reviewed English rules"
+                        if entry["status"] == "reviewed_rules"
+                        else "Keyword hint · not validated",
+                    )
+                    for entry in LANGUAGE_COVERAGE.values()
+                ]
+            ),
+            unsafe_allow_html=True,
+        )
+        st.caption(
+            "Only English rule patterns have positive and negative tests. Hindi, "
+            "Kannada and romanised patterns are keyword hints; no multilingual model "
+            "was trained or evaluated."
+        )
+
+    # A V3.0 browser tab may still hold the old "Message" value.
+    if st.session_state.get(_MODE_KEY) not in _MODES:
+        st.session_state[_MODE_KEY] = "SMS"
 
     mode = st.radio(
-        "Input type",
-        ("Message", "URL", "Screenshot", "QR"),
+        "Scanner",
+        _MODES,
         key=_MODE_KEY,
         horizontal=True,
         label_visibility="collapsed",
     )
     st.markdown("<div class='cs-mt'></div>", unsafe_allow_html=True)
-    if mode == "Message":
-        _message_mode()
+    if mode in _KIND_BY_MODE:
+        _message_mode(mode)
     elif mode == "URL":
         _url_mode()
     elif mode == "Screenshot":

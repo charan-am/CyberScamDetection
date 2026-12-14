@@ -4,7 +4,8 @@ Native Android client for the **Share & Analyze** workflow:
 
 ```
 SMS / WhatsApp / e-mail -> Share -> AI CyberGuardian -> review
-    -> backend (/v3/scan) -> rules; the English SMS model for SMS only
+    -> local rules (no network) or consented backend (/v3/scan)
+    -> rules; the English SMS model for SMS only
 ```
 
 A link can be shared or pasted for structural analysis (`/v3/url`), and an image
@@ -14,7 +15,10 @@ until you tap a button.
 ## What the app does
 
 - receives `ACTION_SEND` / `text/plain` from SMS, WhatsApp or e-mail apps;
-- receives `ACTION_SEND` / `image/*` and reads **only the granted URI**;
+- receives `ACTION_SEND` / `image/*` and reads **only the granted URI**, from
+  `EXTRA_STREAM` or the share sheet's `ClipData` (Gallery uses ClipData);
+- defaults to **local rules only** (no network) and sends to the backend only
+  after a reviewed preview plus an explicit consent tick;
 - lets you review and edit text, and choose the channel: SMS, WhatsApp, E-mail
   or URL;
 - sends SMS to `/v3/scan` so the validated English SMS model can run, while
@@ -96,8 +100,10 @@ test:
 - **Desktop JVM networking smoke:** verified against a live local API for
   `/v3/scan`, `/v3/url`, `/v3/ocr`, `/v3/qr`, `/v1/analyze`, error handling and
   URL policy.
-- **Device/emulator UI:** not runtime-verified in this environment. There is no
-  claim that the screen was exercised on a physical phone.
+- **Device/emulator UI:** the V3.1 `3.1.0` APK was installed and exercised on an
+  API 30 (Android 11) x86_64 emulator: shared text, local findings, redaction,
+  Gallery image share, hosted `/v3/scan` and the consent gate. No physical phone
+  was attached, and WhatsApp/Gmail/Telegram were not installed.
 - **OCR/QR decoding:** depends on the backend's optional local tooling. When it
   is unavailable the API returns `unavailable` / `manual_required`, and the app
   shows that message instead of inventing text or a payload.

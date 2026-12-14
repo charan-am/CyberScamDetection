@@ -123,8 +123,9 @@ def render(go) -> None:
             "Android companion",
             "Protection in the moment you receive the message",
             "Share a suspicious SMS from Android to CyberScamDetection, review the "
-            "text, and get the same model result and guidance as the website — "
-            "with no inbox access and no background monitoring.",
+            "text, then run the on-device rules without a network or opt in to the "
+            "same hosted model result as the website — with no inbox access and no "
+            "background monitoring.",
         ),
         unsafe_allow_html=True,
     )
@@ -136,7 +137,7 @@ def render(go) -> None:
                 ("Select", "You choose the suspicious message"),
                 ("Share", "Android share sheet → CyberScamDetection"),
                 ("Review", "The text appears in the app for you to edit"),
-                ("Analyze", "Explicit tap sends it to your backend"),
+                ("Analyze", "Local rules run on the phone; hosted analysis needs a tap and consent"),
                 ("Guidance", "Result, rules and safety steps appear"),
             ]
         ),

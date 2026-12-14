@@ -29,7 +29,8 @@ the app.
 - **No secrets in the repo.** The reputation provider key is read from the environment
   (`SCAMDETECTOR_REPUTATION_API_KEY`), never from client input and never serialised.
 - **No analytics or tracking.** The Streamlit config disables usage stats. The extension
-  has no analytics and makes no network requests.
+  has no analytics. Its local checks make no network requests; the optional hosted mode
+  is off by default and requires an explicit HTTPS endpoint, preview and consent.
 
 ## URL handling (SSRF prevention)
 
@@ -100,21 +101,29 @@ so the Android client needs its own backend deployment.
 
 - Only `INTERNET` permission. No SMS inbox, contacts, camera, storage, notification or
   accessibility permissions.
-- Text/images are shown for review and sent only after a button press. Results are
-  discarded if the input or backend URL changes while a request is in flight.
+- Shared text, URLs and the first image of a multi-image share are shown for review and
+  sent only after a button press. Hosted analysis additionally needs a consent tick.
+- Optional redaction replaces long account/card numbers and codes near words such as
+  OTP or PIN. Redaction runs on-device and does not inspect anything not shared.
+- Results are discarded if the input or backend URL changes while a request is in flight.
 - Plain HTTP is accepted only for `10.0.2.2`, `127.0.0.1`, `localhost` and `::1`
   (emulator/adb reverse); deployed backends must use HTTPS.
-- No WebView, no JavaScript bridge, no automatic link opening.
-- Offline mode is deterministic rules only and is labelled as not using the model.
+- No WebView, no JavaScript bridge, no automatic link opening, no payment start.
+- Local rules mode is deterministic rules only and is labelled as not using the model.
 - Debug APK is signed with a local debug key; it is not a distribution build.
 
 ## Browser extension
 
-- Manifest V3, permissions: `activeTab` only. No host permissions, content scripts,
-  background worker, storage, cookies or history.
-- The active tab address is read only after an explicit click and is not transmitted,
-  stored or logged.
-- The extension performs local rule checks only. It has no model and no probability.
+- Manifest V3, permissions: `activeTab` and `contextMenus`. No static host permissions,
+  no content scripts, no storage, cookies or history.
+- `optional_host_permissions` is `https://*/*`, ungranted at install. Access is requested
+  for the exact origin only when the user chooses hosted analysis.
+- The right-click item receives only `selectionText`; the popup reads the active tab
+  address only after an explicit click. Neither is collected in the background.
+- Local rules are the default. The extension has no bundled model and no probability.
+- Hosted mode shows the exact JSON body, needs a public HTTPS endpoint and consent,
+  omits cookies/credentials, refuses redirects, keeps normal TLS validation and times
+  out after 20 seconds.
 - Results are rendered with `textContent`, never `innerHTML`.
 - Unpacked developer build, not published to a store.
 

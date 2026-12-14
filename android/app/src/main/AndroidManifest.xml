@@ -25,16 +25,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Share & Analyze: receive text shared from a messaging app. -->
+            <!-- Share & Analyze: receive text/URL shared from messaging, email or
+                 browser apps. The app never reads the inbox; Android passes only
+                 the item the user explicitly shares. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/*" />
             </intent-filter>
 
             <!-- Explicit image sharing for OCR/QR. Read only the granted URI. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+
+            <!-- Gallery and screenshot UIs can share several images. The app
+                 reads the first image only and says so in the preview. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>

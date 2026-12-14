@@ -38,7 +38,7 @@ import java.util.concurrent.Executors;
  * <p>Text shared from another app is shown for review and sent only after the
  * user taps a button. Images shared with the app are held in memory and uploaded
  * only when the user chooses OCR or QR. Nothing is read from the SMS inbox and
- * nothing is persisted by this app. "Offline rules only" runs deterministic
+ * nothing is persisted by this app. "Local rules only" runs deterministic
  * checks on-device and clearly states that the model was not run.</p>
  */
 public final class MainActivity extends Activity {
@@ -67,8 +67,11 @@ public final class MainActivity extends Activity {
     private Spinner channelSpinner;
     private CheckBox seniorToggle;
     private CheckBox offlineToggle;
+    private CheckBox backendConsent;
     private Button analyseButton;
     private TextView statusView;
+    private TextView reviewSummary;
+    private TextView backendPreview;
     private LinearLayout resultContainer;
     private LinearLayout imagePanel;
     private TextView imageSummary;
@@ -154,16 +157,34 @@ public final class MainActivity extends Activity {
         options.addView(seniorToggle, weighted());
 
         offlineToggle = new CheckBox(this);
-        offlineToggle.setText("Offline rules only");
+        offlineToggle.setText("Local rules only (no network)");
         offlineToggle.setTextColor(TEXT_PRIMARY);
         offlineToggle.setTextSize(scaled(13));
-        offlineToggle.setChecked(false);
+        offlineToggle.setChecked(true);
         offlineToggle.setOnCheckedChangeListener((button, checked) -> {
-            analyseButton.setText(checked ? "Run offline check" : "Check with backend");
+            analyseButton.setText(checked ? "Run local check" : "Check with backend");
+            backendConsent.setVisibility(checked ? View.GONE : View.VISIBLE);
+            updateReviewSummary();
             invalidateResult();
         });
         options.addView(offlineToggle, weighted());
         root.addView(options, matchWrap());
+
+        backendConsent = new CheckBox(this);
+        backendConsent.setText("I reviewed the preview and agree to send it to this backend");
+        backendConsent.setTextColor(TEXT_PRIMARY);
+        backendConsent.setTextSize(scaled(12));
+        backendConsent.setChecked(false);
+        backendConsent.setVisibility(View.GONE);
+        backendConsent.setOnCheckedChangeListener((button, checked) -> invalidateResult());
+        root.addView(backendConsent, matchWrap());
+
+        backendPreview = text(
+                "Hosted analysis is off. Nothing will leave this phone unless you "
+                        + "untick local rules and consent.",
+                11, TEXT_MUTED, false);
+        backendPreview.setPadding(0, 0, 0, dp(8));
+        root.addView(backendPreview, matchWrap());
 
         root.addView(label("Where did this text come from?"));
         channelSpinner = new Spinner(this);
@@ -234,10 +255,27 @@ public final class MainActivity extends Activity {
         messageInput.setHint("Paste or share the message here. Never paste a real OTP, PIN or card number.");
         root.addView(messageInput, matchWrap());
 
+        reviewSummary = text("", 12, TEXT_MUTED, false);
+        reviewSummary.setPadding(0, dp(4), 0, dp(2));
+        root.addView(reviewSummary, matchWrap());
+
+        Button redactButton = new Button(this);
+        redactButton.setText("Redact visible numbers");
+        redactButton.setOnClickListener(v -> redactPreview());
+        root.addView(redactButton, matchWrap());
+
+        TextView redactHelp = text(
+                "Redaction is optional and runs on this device. It replaces long "
+                        + "account/card numbers and codes near words such as OTP or PIN.",
+                11, TEXT_MUTED, false);
+        redactHelp.setPadding(0, dp(2), 0, dp(4));
+        root.addView(redactHelp, matchWrap());
+
         TextView privacy = text(
                 "Privacy: the app does not read your SMS inbox, does not save the message or image, "
-                        + "and does not open links. It sends only what you approve to the configured "
-                        + "backend. Do not submit real OTPs, PINs, CVVs or account numbers.",
+                        + "and does not open links. Local rules run without a network. It sends only "
+                        + "what you approve to the configured backend. Do not submit real OTPs, PINs, "
+                        + "CVVs or account numbers.",
                 12, TEXT_MUTED, false);
         privacy.setPadding(0, dp(8), 0, dp(12));
         root.addView(privacy);
@@ -245,7 +283,7 @@ public final class MainActivity extends Activity {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         analyseButton = new Button(this);
-        analyseButton.setText("Check with backend");
+        analyseButton.setText("Run local check");
         analyseButton.setOnClickListener(v -> analyse());
         buttons.addView(analyseButton, weighted());
 
@@ -272,6 +310,7 @@ public final class MainActivity extends Activity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 invalidateResult();
+                updateReviewSummary();
             }
 
             @Override
@@ -293,10 +332,64 @@ public final class MainActivity extends Activity {
         } else {
             messageInput.setHint("Paste or share the message here. Never paste a real OTP, PIN or card number.");
         }
+        updateReviewSummary();
+    }
+
+    private void updateReviewSummary() {
+        if (reviewSummary == null || messageInput == null) {
+            return;
+        }
+        String value = messageInput.getText().toString().trim();
+        if (value.isEmpty()) {
+            reviewSummary.setText("Preview: no text yet. Paste or share a message, or use the Android share sheet.");
+        } else {
+            String kind = isProbablyUrl(value) ? "web address" : "message text";
+            reviewSummary.setText("Preview: " + kind + " · " + value.length()
+                    + " characters · nothing has been sent");
+        }
+        if (backendPreview == null || offlineToggle == null) {
+            return;
+        }
+        if (offlineToggle.isChecked()) {
+            backendPreview.setText("Local mode: no network request will be made. "
+                    + "The English SMS model is not run on this phone.");
+        } else {
+            String url = backendInput == null ? "" : backendInput.getText().toString().trim();
+            backendPreview.setText("Hosted mode: the reviewed text ("
+                    + value.length() + " characters) will be sent to "
+                    + (url.isEmpty() ? "the configured backend" : url)
+                    + " only after you tick consent and tap the check button. "
+                    + "Images are sent only when you choose OCR or QR.");
+        }
+    }
+
+    private void redactPreview() {
+        String current = messageInput.getText().toString();
+        LocalRules.Redaction redaction = LocalRules.redactSensitive(current);
+        if (redaction.count == 0) {
+            showStatus("No long numbers or labelled codes were found in the preview.",
+                    TEXT_MUTED, true);
+            return;
+        }
+        messageInput.setText(redaction.text);
+        messageInput.setSelection(messageInput.getText().length());
+        showStatus("Redacted " + redaction.count + " number or code in the preview. "
+                + "Review it before analysis.", TEXT_MUTED, true);
     }
 
     private void applyShareIntent(Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) {
+        if (intent == null) {
+            return;
+        }
+        String action = intent.getAction();
+        if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            String multipleType = intent.getType();
+            if (multipleType != null && multipleType.startsWith("image/")) {
+                loadSharedImage(intent, multipleType);
+            }
+            return;
+        }
+        if (!Intent.ACTION_SEND.equals(action)) {
             return;
         }
         String type = intent.getType();
@@ -305,30 +398,70 @@ public final class MainActivity extends Activity {
             loadSharedImage(intent, type);
             return;
         }
-        if (type != null && !"text/plain".equals(type)) {
+        if (type != null && !type.startsWith("text/") && !"application/xhtml+xml".equals(type)) {
             return;
         }
         CharSequence shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         if (shared == null || shared.toString().trim().isEmpty()) {
+            shared = intent.getCharSequenceExtra(Intent.EXTRA_HTML_TEXT);
+        }
+        if (shared == null || shared.toString().trim().isEmpty()) {
+            showStatus("The shared item had no text this app can read. Copy the message "
+                    + "and paste it into the box below.", WARNING, true);
             return;
         }
         String value = shared.toString().trim();
+        if (value.length() > LocalRules.MAX_TEXT_CHARS) {
+            value = value.substring(0, LocalRules.MAX_TEXT_CHARS);
+        }
         generation++;
         resultContainer.removeAllViews();
         messageInput.setText(value);
         messageInput.setSelection(messageInput.getText().length());
-        if (isProbablyUrl(value)) {
-            channelSpinner.setSelection(3);
-        }
+        channelSpinner.setSelection(guessChannel(value, intent));
+        updateReviewSummary();
         showStatus(
-                "Text received from another app. Review it, choose the channel, then tap the check button.",
+                "Text received and previewed. Choose the channel if needed, then tap "
+                        + (offlineToggle.isChecked()
+                                ? "\"Run local check\" — no network request."
+                                : "\"Check with backend\" after ticking consent."),
                 TEXT_MUTED, true);
+        messageInput.requestFocus();
+    }
+
+    private int guessChannel(String value, Intent intent) {
+        Uri referrer = getReferrer();
+        String source = referrer == null ? "" : referrer.toString().toLowerCase(Locale.US);
+        if (source.contains("whatsapp") || source.contains("telegram")) {
+            return 1;
+        }
+        if (source.contains("gmail") || source.contains("mail") || source.contains("outlook")) {
+            return 2;
+        }
+        return isProbablyUrl(value) ? 3 : 0;
     }
 
     private void loadSharedImage(Intent intent, String type) {
         Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        boolean multiple = false;
+        if (uri == null && Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+            java.util.ArrayList<Uri> uris =
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (uris != null && !uris.isEmpty()) {
+                uri = uris.get(0);
+                multiple = uris.size() > 1;
+            }
+        }
+        // Gallery, WhatsApp and the Android share sheet may put the image only in
+        // ClipData; EXTRA_STREAM is not guaranteed. Read the first clip item too.
+        if (uri == null && intent.getClipData() != null
+                && intent.getClipData().getItemCount() > 0) {
+            uri = intent.getClipData().getItemAt(0).getUri();
+            multiple = intent.getClipData().getItemCount() > 1;
+        }
         if (uri == null) {
-            showStatus("The shared image could not be read.", ERROR, true);
+            showStatus("The shared image could not be read. Use a screenshot and share it, "
+                    + "or copy the visible text into the box.", ERROR, true);
             return;
         }
         byte[] data = null;
@@ -365,9 +498,11 @@ public final class MainActivity extends Activity {
         resultContainer.removeAllViews();
         imagePanel.setVisibility(View.VISIBLE);
         imageSummary.setText(String.format(Locale.US,
-                "Image received: %.1f KB. It is held in memory only. Choose OCR or QR.",
-                sharedImage.length / 1024.0));
-        showStatus("Image received. Nothing has been uploaded yet.", TEXT_MUTED, true);
+                "Image preview: %.1f KB%s. Held in memory only. Choose OCR or QR.",
+                sharedImage.length / 1024.0,
+                multiple ? " (first image only)" : ""));
+        showStatus("Image received. Nothing has been uploaded; choose OCR or QR, "
+                + "and the backend is contacted only for that action.", TEXT_MUTED, true);
     }
 
     private void runImage(String endpoint) {
@@ -377,7 +512,13 @@ public final class MainActivity extends Activity {
         }
         if (offlineToggle.isChecked()) {
             showStatus(
-                    "OCR and QR need the backend. Turn off \"Offline rules only\" to try them.",
+                    "OCR and QR need the backend. Turn off \"Local rules only\" to try them.",
+                    WARNING, true);
+            return;
+        }
+        if (!backendConsent.isChecked()) {
+            showStatus("This image would be sent to the configured backend. Review the "
+                    + "image note, tick the consent box, then choose OCR or QR again.",
                     WARNING, true);
             return;
         }
@@ -429,6 +570,7 @@ public final class MainActivity extends Activity {
         imageSummary.setText("");
         resultContainer.removeAllViews();
         statusView.setVisibility(View.GONE);
+        updateReviewSummary();
         messageInput.requestFocus();
     }
 
@@ -447,6 +589,11 @@ public final class MainActivity extends Activity {
         final int channel = Math.max(0, channelSpinner.getSelectedItemPosition());
         if (text.isEmpty()) {
             showStatus("Enter a message or link to check.", ERROR, true);
+            return;
+        }
+        if (!offlineToggle.isChecked() && !backendConsent.isChecked()) {
+            showStatus("Hosted analysis needs explicit consent. Review the preview, tick "
+                    + "the consent box, or switch to local rules.", WARNING, true);
             return;
         }
 
@@ -507,7 +654,7 @@ public final class MainActivity extends Activity {
                 if (finalResponse == null) {
                     showStatus(finalFailure == null ? "Check failed." : finalFailure, ERROR, true);
                     addNote("The backend could not be reached. You can turn on "
-                            + "\"Offline rules only\" for a fixed-rule check without the model.",
+                            + "\"Local rules only\" for a fixed-rule check without the model.",
                             WARNING);
                     return;
                 }
@@ -940,3 +1087,4 @@ public final class MainActivity extends Activity {
         return !trimmed.matches("(?s).*\\s.*");
     }
 }
+

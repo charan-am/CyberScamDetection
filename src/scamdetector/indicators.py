@@ -20,20 +20,28 @@ from .textmatch import find_terms
 __all__ = [
     "Indicator",
     "INDICATOR_LABELS",
+    "LANGUAGE_COVERAGE",
     "detect_indicators",
     "top_indicator_codes",
 ]
 
 #: Stable identifier -> short human label. The UI and API both use these.
+#: New codes are appended in display order; the final sort uses this order.
 INDICATOR_LABELS = {
     "otp_request": "Requests an OTP, PIN or password",
     "upi_payment": "Pushes a UPI payment or collect request",
+    "qr_request": "Asks you to scan a QR code to receive or verify something",
     "prize": "Claims a prize, lottery or windfall",
     "investment": "Promises investment or trading returns",
     "job": "Offers a job, task or daily earning scheme",
     "digital_arrest": "Impersonates police, customs or a 'digital arrest'",
     "parcel": "Uses a parcel, courier or delivery pretext",
     "banking_kyc": "Impersonates a bank or KYC process",
+    "customer_care": "Impersonates customer care, support or a helpline",
+    "loan": "Offers a pre-approved, instant or fee-based loan",
+    "marketplace": "Uses a marketplace sale, buyer or courier pretext",
+    "government_scheme": "Impersonates a government scheme or subsidy",
+    "romance_emergency": "Uses a relationship or emergency-money pretext",
     "urgent_payment": "Pressures an urgent payment or transfer",
     "credential_request": "Asks for credentials or account access",
     "link": "Contains a link that needs independent checking",
@@ -42,15 +50,47 @@ INDICATOR_LABELS = {
 _SEVERITY = {
     "otp_request": "high",
     "upi_payment": "warn",
+    "qr_request": "warn",
     "prize": "warn",
     "investment": "warn",
     "job": "warn",
     "digital_arrest": "high",
     "parcel": "warn",
     "banking_kyc": "warn",
+    "customer_care": "warn",
+    "loan": "warn",
+    "marketplace": "warn",
+    "government_scheme": "warn",
+    "romance_emergency": "warn",
     "urgent_payment": "warn",
     "credential_request": "high",
     "link": "info",
+}
+
+#: What the language coverage actually is. English rules have positive and
+#: negative tests; the other languages are keyword hints only. This dict is
+#: rendered in the website and API so the distinction is visible, not hidden.
+LANGUAGE_COVERAGE = {
+    "en": {
+        "label": "English",
+        "status": "reviewed_rules",
+        "note": "English rule patterns are covered by positive and negative tests.",
+    },
+    "hi": {
+        "label": "Hindi",
+        "status": "pattern_hint",
+        "note": "Hindi keyword hints only; no Hindi model or labelled evaluation.",
+    },
+    "kn": {
+        "label": "Kannada",
+        "status": "pattern_hint",
+        "note": "Kannada keyword hints only; no Kannada model or labelled evaluation.",
+    },
+    "romanised": {
+        "label": "Romanised Indian languages",
+        "status": "pattern_hint",
+        "note": "Romanised keyword hints only (for example 'otp bhejo'); not validated.",
+    },
 }
 
 _OTP_REQUEST_VERBS = (
@@ -239,8 +279,225 @@ _DEADLINES = (
     "expiring",
     "urgent",
 )
+_CUSTOMER_CARE_TERMS = (
+    "customer care",
+    "customer support",
+    "helpline number",
+    "toll free",
+    "toll-free",
+    "support executive",
+    "technical support",
+    "bank helpline",
+)
+_CUSTOMER_CARE_RISK = (
+    "anydesk",
+    "teamviewer",
+    "screen sharing",
+    "remote access",
+    "quick support",
+    "install this app",
+    "download this app",
+    "google play",
+    "whatsapp",
+    "telegram",
+    "refund",
+    "blocked",
+    "suspended",
+)
+_LOAN_TERMS = (
+    "pre-approved loan",
+    "pre approved loan",
+    "instant loan",
+    "personal loan",
+    "loan approved",
+    "loan disbursal",
+    "cibil score",
+    "no documents",
+    "zero interest",
+    "low interest",
+)
+_LOAN_RISK = (
+    "processing fee",
+    "processing charge",
+    "advance",
+    "deposit",
+    "gst",
+    "insurance",
+    "pay",
+    "whatsapp",
+    "telegram",
+    "link",
+)
+_MARKETPLACE_TERMS = (
+    "olx",
+    "quikr",
+    "facebook marketplace",
+    "marketplace",
+    "buyer",
+    "seller",
+    "army officer",
+    "crpf",
+    "canteen",
+    "order id",
+)
+_MARKETPLACE_RISK = (
+    "scan",
+    "qr",
+    "otp",
+    "advance payment",
+    "token amount",
+    "token money",
+    "courier",
+    "pickup",
+    "screenshot",
+)
+_GOV_SCHEME_TERMS = (
+    "pm kisan",
+    "pm-kisan",
+    "ayushman",
+    "ujjwala",
+    "ration card",
+    "government scheme",
+    "subsidy",
+    "yojana",
+    "scholarship",
+    "free laptop",
+    "free cycle",
+    "beneficiary",
+)
+_GOV_SCHEME_RISK = (
+    "registration fee",
+    "fee",
+    "link",
+    "otp",
+    "aadhaar",
+    "bank details",
+    "apply now",
+    "whatsapp",
+    "telegram",
+)
+_ROMANCE_TERMS = (
+    "i love you",
+    "my dear",
+    "soulmate",
+    "my love",
+    "relationship",
+    "met online",
+)
+_ROMANCE_RISK = (
+    "emergency",
+    "hospital",
+    "accident",
+    "surgery",
+    "customs",
+    "gift",
+    "parcel",
+    "stranded",
+    "visa",
+)
+_ROMANCE_MONEY = (
+    "money",
+    "transfer",
+    "send",
+    "pay",
+    "gift card",
+    "crypto",
+    "bitcoin",
+    "western union",
+)
+_QR_TERMS = ("qr", "qr code")
+_QR_RECEIVE = ("receive", "refund", "cashback", "reward", "verify", "verification", "receive money")
+
+#: Non-English / romanised keyword hints. These are pattern hints only: no
+#: labelled multilingual corpus has been used to validate them.
+_MULTILINGUAL_PATTERNS: dict[str, dict[str, tuple[str, ...]]] = {
+    "otp_request": {
+        "hi": ("ओटीपी", "ओ.टी.पी", "वन टाइम पासवर्ड", "सत्यापन कोड"),
+        "kn": ("ಒಟಿಪಿ", "ಓಟಿಪಿ", "ಒನ್ ಟೈಮ್ ಪಾಸ್ವರ್ಡ್"),
+        "romanised": ("otp bhejo", "otp kodi", "otp send karo", "otp share karo", "code bhejo", "otp bataye"),
+    },
+    "banking_kyc": {
+        "hi": ("खाता बंद", "खाता निलंबित", "केवाईसी", "केवायसी", "बैंक खाता"),
+        "kn": ("ಖಾತೆ ಬಂದ್", "ಖಾತೆ ಸ್ಥಗಿತ", "ಕೆವೈಸಿ", "ಬ್ಯಾಂಕ್ ಖಾತೆ"),
+        "romanised": ("khata band", "account band", "kyc update karo", "kyc karvao", "bank account block"),
+    },
+    "prize": {
+        "hi": ("इनाम", "लॉटरी", "जीत गए", "पुरस्कार"),
+        "kn": ("ಬಹುಮಾನ", "ಲಾಟರಿ", "ಗೆದ್ದಿದ್ದೀರಿ"),
+        "romanised": ("inam mila", "jeet gaye", "lottery lagi", "prize mila"),
+    },
+    "job": {
+        "hi": ("नौकरी", "घर से काम", "रोज कमाई", "कमाई"),
+        "kn": ("ಉದ್ಯೋಗ", "ಮನೆಯಿಂದ ಕೆಲಸ", "ದೈನಂದಿನ ಗಳಿಕೆ"),
+        "romanised": ("ghar se kaam", "roz kamai", "daily kamai", "naukri milegi"),
+    },
+    "investment": {
+        "hi": ("निवेश", "मुनाफा", "गारंटीड रिटर्न", "ट्रेडिंग"),
+        "kn": ("ಹೂಡಿಕೆ", "ಲಾಭ", "ಖಾತರಿ ಲಾಭ"),
+        "romanised": ("paisa double", "guaranteed profit", "trading tip"),
+    },
+    "digital_arrest": {
+        "hi": ("गिरफ्तारी", "पुलिस", "सीबीआई", "कोर्ट नोटिस", "डिजिटल अरेस्ट"),
+        "kn": ("ಬಂಧನ", "ಪೊಲೀಸ್", "ಸಿಬಿಐ", "ನ್ಯಾಯಾಲಯ"),
+        "romanised": ("giraftari", "digital arrest", "cbi officer"),
+    },
+    "parcel": {
+        "hi": ("कूरियर", "पार्सल", "डिलीवरी"),
+        "kn": ("ಕೊರಿಯರ್", "ಪಾರ್ಸೆಲ್", "ಡೆಲಿವರಿ"),
+        "romanised": ("parcel aaya", "courier aaya", "parcel pending"),
+    },
+    "loan": {
+        "hi": ("लोन", "ऋण", "तुरंत लोन"),
+        "kn": ("ಸಾಲ", "ತಕ್ಷಣ ಸಾಲ"),
+        "romanised": ("loan approve", "loan mil gaya", "instant loan"),
+    },
+    "customer_care": {
+        "hi": ("कस्टमर केयर", "हेल्पलाइन", "सपोर्ट"),
+        "kn": ("ಗ್ರಾಹಕ ಸೇವೆ", "ಸಹಾಯವಾಣಿ"),
+        "romanised": ("helpline pe call", "customer care se baat", "support se baat"),
+    },
+    "marketplace": {
+        "hi": ("बाजार", "खरीदार", "विक्रेता"),
+        "kn": ("ಮಾರುಕಟ್ಟೆ", "ಖರೀದಿದಾರ", "ಮಾರಾಟಗಾರ"),
+        "romanised": ("olx se", "buyer bola", "seller bola"),
+    },
+    "government_scheme": {
+        "hi": ("सरकारी योजना", "सब्सिडी", "राशन कार्ड", "छात्रवृत्ति"),
+        "kn": ("ಸರ್ಕಾರಿ ಯೋಜನೆ", "ಸಬ್ಸಿಡಿ", "ಪಡಿತರ ಚೀಟಿ"),
+        "romanised": ("sarkari yojana", "subsidy milegi", "ration card"),
+    },
+}
+_LANGUAGE_LABELS = {"hi": "Hindi", "kn": "Kannada", "romanised": "romanised"}
+
 _AMOUNT_RE = re.compile(r"(?:rs\.?|inr|₹)\s?\d[\d,]*", re.IGNORECASE)
 _URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_ROUTINE_ALERT_RE = re.compile(
+    r"\b(?:debited|credited|withdrawn|deposited|avl\.?\s*bal|available\s+balance|"
+    r"txn|transaction|ref(?:erence)?\s*(?:no|id))\b",
+    re.IGNORECASE,
+)
+_ALERT_PRESSURE = (
+    "urgent",
+    "immediately",
+    "blocked",
+    "suspended",
+    "frozen",
+    "click",
+    "link",
+    "verify now",
+    "update now",
+    "expire",
+    "expiring",
+)
+_ALERT_REQUESTS = (
+    "pay",
+    "transfer",
+    "send money",
+    "approve",
+    "collect request",
+    "scan",
+    "share",
+)
 
 
 def _display_host(value: str) -> str:
@@ -268,6 +525,9 @@ class Indicator:
     detail: str
     evidence: tuple[str, ...] = ()
     severity: str = "info"
+    #: ``en_reviewed`` for the tested English rules; ``multilingual_unvalidated``
+    #: for Hindi/Kannada/romanised keyword hints.
+    coverage: str = "en_reviewed"
 
     @property
     def source(self) -> str:
@@ -323,6 +583,54 @@ def _requests_sensitive(text: str) -> bool:
     return False
 
 
+def _routine_transaction_alert(text: str) -> bool:
+    """True for a passive bank/transaction alert with no request or pressure.
+
+    Ordinary "Rs 250 debited ... available balance" messages must not be
+    treated as scams. Any request to pay, a link, an urgency cue or a
+    sensitive-data request turns this off.
+    """
+    if not _ROUTINE_ALERT_RE.search(text):
+        return False
+    if _requests_sensitive(text) or _URL_RE.search(text):
+        return False
+    if find_terms(text, _ALERT_PRESSURE):
+        return False
+    if find_terms(text, _ALERT_REQUESTS):
+        return False
+    return True
+
+
+def _multilingual_hits(text: str) -> dict[str, tuple[tuple[str, ...], str]]:
+    """Return non-English keyword hints: code -> (terms, language label).
+
+    Hindi and Kannada are matched as substrings because those scripts do not
+    use Latin word boundaries; romanised terms use the same boundary-aware
+    matcher as the English rules. These are hints, never validated rules.
+    """
+    from .textmatch import matches_term
+
+    hits: dict[str, tuple[tuple[str, ...], str]] = {}
+    for code, groups in _MULTILINGUAL_PATTERNS.items():
+        terms: list[str] = []
+        languages: list[str] = []
+        for language, values in groups.items():
+            for term in values:
+                matched = (
+                    matches_term(text, term)
+                    if language == "romanised"
+                    else term in text
+                )
+                if matched:
+                    terms.append(term)
+                    label = _LANGUAGE_LABELS[language]
+                    if label not in languages:
+                        languages.append(label)
+        if terms:
+            hits[code] = (tuple(terms[:3]), ", ".join(languages))
+    return hits
+
+
 def detect_indicators(text: str) -> tuple[Indicator, ...]:
     """Return rule-based indicators for SMS, WhatsApp, email or OCR text."""
     if not isinstance(text, str) or not text.strip():
@@ -330,6 +638,7 @@ def detect_indicators(text: str) -> tuple[Indicator, ...]:
 
     found: list[Indicator] = []
     lowered = text.lower()
+    routine_alert = _routine_transaction_alert(text)
 
     if _requests_sensitive(text):
         found.append(
@@ -357,6 +666,20 @@ def detect_indicators(text: str) -> tuple[Indicator, ...]:
                 "request can take money out; check the payee in your own app.",
                 _evidence(find_terms(text, _UPI_TERMS) + (["upi://"] if "upi://" in lowered else [])),
                 _SEVERITY["upi_payment"],
+            )
+        )
+
+    if find_terms(text, _QR_TERMS) and find_terms(text, ("scan", "scanning")) and find_terms(
+        text, _QR_RECEIVE
+    ):
+        found.append(
+            Indicator(
+                "qr_request",
+                INDICATOR_LABELS["qr_request"],
+                "Asks you to scan a QR code to receive, refund or verify something. "
+                "Scanning a payment QR sends money out; it does not receive money.",
+                _evidence(find_terms(text, _QR_TERMS) + find_terms(text, _QR_RECEIVE)),
+                _SEVERITY["qr_request"],
             )
         )
 
@@ -444,15 +767,112 @@ def detect_indicators(text: str) -> tuple[Indicator, ...]:
         )
 
     kyc = find_terms(text, _KYC_TERMS)
-    if kyc and (find_terms(text, _KYC_ACTIONS) or find_terms(text, ("bank", "sbi", "hdfc", "icici", "axis"))):
+    kyc_risk = (
+        bool(_URL_RE.search(text))
+        or _requests_sensitive(text)
+        or bool(
+            find_terms(
+                text,
+                (
+                    "blocked",
+                    "suspended",
+                    "frozen",
+                    "deactivated",
+                    "expire",
+                    "expiring",
+                    "last date",
+                    "re-activate",
+                    "reactivate",
+                    "verify now",
+                    "update now",
+                    "immediately",
+                    "urgent",
+                ),
+            )
+        )
+    )
+    if kyc and kyc_risk and not routine_alert:
         found.append(
             Indicator(
                 "banking_kyc",
                 INDICATOR_LABELS["banking_kyc"],
                 "Impersonates a bank or KYC process and asks you to update, verify "
-                "or unblock something.",
+                "or unblock something. A routine branch-visit notice is not flagged.",
                 _evidence(kyc + find_terms(text, _KYC_ACTIONS)),
                 _SEVERITY["banking_kyc"],
+            )
+        )
+
+    care = find_terms(text, _CUSTOMER_CARE_TERMS)
+    if care and find_terms(text, _CUSTOMER_CARE_RISK) and not routine_alert:
+        found.append(
+            Indicator(
+                "customer_care",
+                INDICATOR_LABELS["customer_care"],
+                "Uses a customer-care or helpline pretext with a refund, remote-access "
+                "or chat-app step. Real support does not ask for screen sharing or an "
+                "OTP.",
+                _evidence(care + find_terms(text, _CUSTOMER_CARE_RISK)),
+                _SEVERITY["customer_care"],
+            )
+        )
+
+    loans = find_terms(text, _LOAN_TERMS)
+    if loans and find_terms(text, _LOAN_RISK) and not routine_alert:
+        found.append(
+            Indicator(
+                "loan",
+                INDICATOR_LABELS["loan"],
+                "Offers an instant or pre-approved loan and then asks for a fee, "
+                "deposit or chat-app step. Genuine lenders do not charge an advance "
+                "fee to release a loan.",
+                _evidence(loans + find_terms(text, _LOAN_RISK)),
+                _SEVERITY["loan"],
+            )
+        )
+
+    marketplace = find_terms(text, _MARKETPLACE_TERMS)
+    if marketplace and find_terms(text, _MARKETPLACE_RISK) and not routine_alert:
+        found.append(
+            Indicator(
+                "marketplace",
+                INDICATOR_LABELS["marketplace"],
+                "Uses a marketplace buyer/seller or courier pretext that leads to a "
+                "QR, OTP or 'advance payment'. A buyer does not need your OTP or a "
+                "QR scan.",
+                _evidence(marketplace + find_terms(text, _MARKETPLACE_RISK)),
+                _SEVERITY["marketplace"],
+            )
+        )
+
+    schemes = find_terms(text, _GOV_SCHEME_TERMS)
+    if schemes and find_terms(text, _GOV_SCHEME_RISK) and not routine_alert:
+        found.append(
+            Indicator(
+                "government_scheme",
+                INDICATOR_LABELS["government_scheme"],
+                "Uses a government scheme or subsidy pretext and asks for a fee, "
+                "documents, OTP or a link. Check schemes only on the official portal.",
+                _evidence(schemes + find_terms(text, _GOV_SCHEME_RISK)),
+                _SEVERITY["government_scheme"],
+            )
+        )
+
+    romance = find_terms(text, _ROMANCE_TERMS)
+    if (
+        romance
+        and find_terms(text, _ROMANCE_RISK)
+        and (find_terms(text, _ROMANCE_MONEY) or _AMOUNT_RE.search(text))
+        and not routine_alert
+    ):
+        found.append(
+            Indicator(
+                "romance_emergency",
+                INDICATOR_LABELS["romance_emergency"],
+                "Combines an online relationship with an emergency money request. "
+                "Verify the person through a channel you already trust before paying.",
+                _evidence(romance + find_terms(text, _ROMANCE_RISK)),
+                _SEVERITY["romance_emergency"],
             )
         )
 
@@ -495,6 +915,38 @@ def detect_indicators(text: str) -> tuple[Indicator, ...]:
                 _SEVERITY["link"],
             )
         )
+
+    # Non-English keyword hints are labelled separately from the tested English
+    # rules; they never silently merge into the English coverage claim.
+    present = {item.code for item in found}
+    for code, (terms, languages) in _multilingual_hits(text).items():
+        if code in present:
+            continue
+        found.append(
+            Indicator(
+                code,
+                INDICATOR_LABELS[code],
+                f"Matched {languages} wording for this pattern. Keyword hint only: "
+                "no model was trained or evaluated on this language.",
+                terms,
+                _SEVERITY.get(code, "warn"),
+                "multilingual_unvalidated",
+            )
+        )
+
+    if routine_alert:
+        # A passive debit/credit alert is not a scam; keep only genuine extra
+        # signals (for example an explicit OTP request) if any survived.
+        suppressed = {
+            "banking_kyc",
+            "urgent_payment",
+            "upi_payment",
+            "customer_care",
+            "loan",
+            "marketplace",
+            "government_scheme",
+        }
+        found = [item for item in found if item.code not in suppressed]
 
     # Stable order for deterministic tests and UI.
     order = list(INDICATOR_LABELS)

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AI CyberGuardian Browser Check",
-  "version": "3.0.0",
-  "description": "Rule-based, on-device checks for a message or the address of the current page. No tracking, no silent reading.",
+  "version": "3.1.0",
+  "description": "Right-click a suspicious selection for a local rule check. Optional hosted analysis only after you review and approve the exact text.",
   "action": {
     "default_title": "AI CyberGuardian Browser Check",
     "default_popup": "popup.html",
@@ -19,5 +19,9 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["activeTab"]
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["activeTab", "contextMenus"],
+  "optional_host_permissions": ["https://*/*"]
 }

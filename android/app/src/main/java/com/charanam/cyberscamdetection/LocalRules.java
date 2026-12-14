@@ -47,12 +47,56 @@ public final class LocalRules {
     private static final Pattern KYC = Pattern.compile(
             "\\b(kyc|know\\s+your\\s+customer|re[-\\s]?activate|update\\s+your\\s+(account|details)|pan\\s+card\\s+link)\\b",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern UPI = Pattern.compile(
+            "\\b(upi|gpay|google\\s+pay|phonepe|paytm|collect\\s+request|payment\\s+request|upi\\s+id|vpa)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern PAY_ACTION = Pattern.compile(
+            "\\b(pay|payment|transfer|send\\s+money|scan|approve|collect|request)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern QR = Pattern.compile("\\b(qr|qr\\s+code)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern QR_RECEIVE = Pattern.compile(
+            "\\b(receive|refund|cashback|reward|verify|verification)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SCAN = Pattern.compile("\\b(scan|scanning)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CUSTOMER_CARE = Pattern.compile(
+            "\\b(customer\\s+care|customer\\s+support|helpline|toll[-\\s]?free|support\\s+executive)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern REMOTE_ACCESS = Pattern.compile(
+            "\\b(anydesk|teamviewer|screen\\s+sharing|remote\\s+access|quick\\s+support)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern LOAN = Pattern.compile(
+            "\\b(pre[-\\s]?approved\\s+loan|instant\\s+loan|personal\\s+loan|loan\\s+approved|loan\\s+disbursal|cibil\\s+score)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern MARKETPLACE = Pattern.compile(
+            "\\b(olx|quikr|facebook\\s+marketplace|marketplace|buyer|seller|army\\s+officer|order\\s+id)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern GOV_SCHEME = Pattern.compile(
+            "\\b(pm\\s*kisan|pm-kisan|ayushman|ujjwala|ration\\s+card|government\\s+scheme|subsidy|yojana|scholarship|beneficiary)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern ROMANCE = Pattern.compile(
+            "\\b(i\\s+love\\s+you|my\\s+dear|soulmate|my\\s+love|met\\s+online)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern EMERGENCY = Pattern.compile(
+            "\\b(emergency|hospital|accident|surgery|customs|gift|stranded|visa)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern MONEY_WORDS = Pattern.compile(
+            "\\b(money|transfer|send|gift\\s+card|crypto|bitcoin|western\\s+union)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARCEL = Pattern.compile(
+            "\\b(parcel|courier|shipment|consignment|delivery\\s+failed|delivery\\s+attempt|india\\s+post|speed\\s+post)\\b",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARCEL_TRIGGER = Pattern.compile(
+            "\\b(customs|duty|fee|charge|pay|payment|address|link|held|seized|blocked|failed|reschedule)\\b",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern URL = Pattern.compile(
             "(?:https?://|www\\.)[^\\s<>\"']+", Pattern.CASE_INSENSITIVE);
     private static final Pattern AMOUNT = Pattern.compile(
             "(?:rs\\.?|inr|\\u20b9)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?", Pattern.CASE_INSENSITIVE);
     private static final Pattern CONTROL = Pattern.compile(
             "[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]");
+    private static final Pattern LONG_DIGITS = Pattern.compile(
+            "(?<!\\d)(?:\\d[ -]?){9,18}\\d(?!\\d)");
+    private static final Pattern SHORT_CODE = Pattern.compile(
+            "(?i)(\\b(?:otp|code|pin|cvv|password)\\b[^\\d]{0,24})(\\d{4,8})(?!\\d)");
 
     private static final List<String> BRANDS = Arrays.asList(
             "sbi", "statebank", "hdfc", "icici", "axis", "kotak", "paytm",
@@ -106,6 +150,49 @@ public final class LocalRules {
         }
     }
 
+    /** Redacted preview text plus how many sensitive numbers were replaced. */
+    public static final class Redaction {
+        public final String text;
+        public final int count;
+
+        Redaction(String text, int count) {
+            this.text = text;
+            this.count = count;
+        }
+    }
+
+    /**
+     * Replace likely OTPs, card numbers and long account numbers with a marker.
+     * This is deliberately conservative and runs only when the user taps the
+     * redaction button; it never inspects anything the user did not share.
+     */
+    public static Redaction redactSensitive(String raw) {
+        if (raw == null) {
+            return new Redaction("", 0);
+        }
+        String text = raw;
+        int count = 0;
+
+        java.util.regex.Matcher digits = LONG_DIGITS.matcher(text);
+        StringBuffer buffer = new StringBuffer();
+        while (digits.find()) {
+            digits.appendReplacement(buffer, "[redacted]");
+            count++;
+        }
+        digits.appendTail(buffer);
+        text = buffer.toString();
+
+        java.util.regex.Matcher code = SHORT_CODE.matcher(text);
+        buffer = new StringBuffer();
+        while (code.find()) {
+            code.appendReplacement(buffer,
+                    java.util.regex.Matcher.quoteReplacement(code.group(1) + "[redacted]"));
+            count++;
+        }
+        code.appendTail(buffer);
+        return new Redaction(buffer.toString(), count);
+    }
+
     public static Result checkText(String raw) {
         String text = clean(raw);
         List<Finding> findings = new ArrayList<>();
@@ -142,6 +229,68 @@ public final class LocalRules {
         addIf(KYC, limited, findings, "banking_kyc",
                 "Mentions KYC, reactivation or account details", "low",
                 "Use the bank's own app or the number printed on your card. Do not use a link from the message.");
+
+        if (UPI.matcher(limited).find() && PAY_ACTION.matcher(limited).find()) {
+            add(findings, "upi_payment",
+                    "Pushes a UPI payment, collect request or QR payment", "high",
+                    "A collect request takes money out when approved. Check the payee inside your own UPI app.",
+                    firstMatch(UPI, limited));
+        }
+        if (QR.matcher(limited).find() && SCAN.matcher(limited).find()
+                && QR_RECEIVE.matcher(limited).find()) {
+            add(findings, "qr_request",
+                    "Asks you to scan a QR code to receive or verify something", "high",
+                    "Scanning a payment QR sends money out; it does not receive money.",
+                    firstMatch(QR, limited));
+        }
+        if (CUSTOMER_CARE.matcher(limited).find()
+                && (REMOTE_ACCESS.matcher(limited).find()
+                        || Pattern.compile("\\b(refund|blocked|suspended|install|download)\\b",
+                                Pattern.CASE_INSENSITIVE).matcher(limited).find())) {
+            add(findings, "customer_care",
+                    "Uses a customer-care pretext with a remote-access or refund step", "high",
+                    "Real support does not ask for screen sharing, remote access or an OTP.",
+                    firstMatch(CUSTOMER_CARE, limited));
+        }
+        if (LOAN.matcher(limited).find()
+                && (FEE.matcher(limited).find()
+                        || Pattern.compile("\\b(processing|advance|deposit|whatsapp|telegram|link)\\b",
+                                Pattern.CASE_INSENSITIVE).matcher(limited).find())) {
+            add(findings, "loan",
+                    "Offers a pre-approved or instant loan and asks for a fee", "medium",
+                    "Genuine lenders do not charge an advance fee to release a loan.",
+                    firstMatch(LOAN, limited));
+        }
+        if (MARKETPLACE.matcher(limited).find()
+                && (QR.matcher(limited).find() || OTP.matcher(limited).find()
+                        || Pattern.compile("\\b(advance|token|courier|screenshot)\\b",
+                                Pattern.CASE_INSENSITIVE).matcher(limited).find())) {
+            add(findings, "marketplace",
+                    "Uses a marketplace buyer/seller pretext with a QR, OTP or advance payment", "medium",
+                    "A buyer does not need your OTP or a QR scan to pay you.",
+                    firstMatch(MARKETPLACE, limited));
+        }
+        if (GOV_SCHEME.matcher(limited).find()
+                && (FEE.matcher(limited).find() || OTP.matcher(limited).find()
+                        || URL.matcher(limited).find())) {
+            add(findings, "government_scheme",
+                    "Uses a government scheme or subsidy pretext with a fee, OTP or link", "medium",
+                    "Check schemes only on the official portal. A fee to receive a benefit is a warning sign.",
+                    firstMatch(GOV_SCHEME, limited));
+        }
+        if (ROMANCE.matcher(limited).find() && EMERGENCY.matcher(limited).find()
+                && (MONEY_WORDS.matcher(limited).find() || AMOUNT.matcher(limited).find())) {
+            add(findings, "romance_emergency",
+                    "Combines an online relationship with an emergency money request", "high",
+                    "Verify the person through a channel you already trust before paying.",
+                    firstMatch(ROMANCE, limited));
+        }
+        if (PARCEL.matcher(limited).find() && PARCEL_TRIGGER.matcher(limited).find()) {
+            add(findings, "parcel",
+                    "Uses a parcel or courier pretext with a fee or link", "medium",
+                    "Track a parcel only in the courier's official app. Do not pay a fee from a message link.",
+                    firstMatch(PARCEL, limited));
+        }
 
         java.util.regex.Matcher amounts = AMOUNT.matcher(limited);
         if (amounts.find() && (FEE.matcher(limited).find() || PRIZE.matcher(limited).find())) {
@@ -307,6 +456,11 @@ public final class LocalRules {
         if (pattern.matcher(text).find()) {
             findings.add(new Finding(code, label, detail, "", severity));
         }
+    }
+
+    private static String firstMatch(Pattern pattern, String text) {
+        java.util.regex.Matcher matcher = pattern.matcher(text);
+        return matcher.find() ? matcher.group() : "";
     }
 
     private static void add(List<Finding> findings, String code, String label,

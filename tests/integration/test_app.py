@@ -1,8 +1,9 @@
-"""Integration tests that drive the real V3 Streamlit app through AppTest.
+"""Integration tests that drive the real V3.1 Streamlit app through AppTest.
 
-The suite exercises the eight-section navigation, each scanner channel's honest
-labels, the local assistant, the academy, the incident checklist and the
-accessibility/protection surfaces.
+The suite exercises the five-section navigation, all six scanners, the local
+assistant, the Academy, the incident checklist, the protection surfaces and the
+tabbed About evidence. Tabs are all executed by Streamlit, so widgets inside a
+tab are testable even when another tab is visually active.
 """
 
 from __future__ import annotations
@@ -20,31 +21,19 @@ SPAM_TEXT = (
 )
 HAM_TEXT = "I will be home late tonight, please start dinner without me."
 
-PAGES = (
-    "Home",
-    "Scan Centre",
-    "AI Assistant",
-    "Protection",
-    "Cyber Academy",
-    "Incident Response",
-    "Analytics",
-    "About",
-)
+PAGES = ("Home", "Scan", "Protection", "Learn", "About")
 
 PAGE_MARKERS = {
-    "Home": "Check the message.",
-    "Scan Centre": "One place to check a message, link, screenshot or QR",
-    "AI Assistant": "Ask a cyber-safety question, get curated guidance",
-    "Protection": "Protection for the moment, and for the family",
-    "Cyber Academy": "Learn the pattern, then prove you can spot it",
-    "Incident Response": "I think I have been scammed",
-    "Analytics": "Performance, measured once on held-out data",
+    "Home": "Think before you click.",
+    "Scan": "Check it before you click",
+    "Protection": "Set it up once, then check in the moment",
+    "Learn": "Guidance you can use after the scan",
     "About": "AI CyberGuardian, built honestly",
 }
 
 
 def _app() -> AppTest:
-    at = AppTest.from_file(str(APP), default_timeout=240).run()
+    at = AppTest.from_file(str(APP), default_timeout=300).run()
     assert not at.exception, [e.value for e in at.exception]
     return at
 
@@ -66,7 +55,7 @@ def _button(at: AppTest, label: str):
 
 
 def _analyze_sms(at: AppTest, text: str) -> AppTest:
-    _go(at, "Scan Centre")
+    _go(at, "Scan")
     at.get_by_key("scan_text").set_value(text).run()
     at.get_by_key("v3-analyze-message").click().run()
     assert not at.exception, [e.value for e in at.exception]
@@ -74,31 +63,51 @@ def _analyze_sms(at: AppTest, text: str) -> AppTest:
     return at
 
 
-def test_navigation_reaches_all_eight_sections():
+def test_navigation_reaches_all_five_sections():
     at = _app()
+    assert tuple(at.pills[0].options) == PAGES
     for page in PAGES:
         _go(at, page)
         assert PAGE_MARKERS[page] in _rendered(at), page
 
 
-def test_homepage_has_hero_stats_and_entry_points():
-    rendered = _rendered(_app())
-    assert "AI CyberGuardian" in rendered
-    assert "Check the message." in rendered
-    assert "Keep the money." in rendered
-    assert "98.45%" in rendered
-    assert "6" in rendered
-    assert "No single probability is claimed across channels" in rendered
-    for label in ("Scan Centre", "AI Assistant", "Protection", "Cyber Academy", "Incident Response", "Analytics"):
-        assert label in rendered
-
-
-def test_hero_scan_button_opens_the_scan_centre():
+def test_homepage_is_compact_and_offers_six_quick_scans():
     at = _app()
-    at.get_by_key("hero-scan").click().run()
+    rendered = _rendered(at)
+    assert "Think before you click." in rendered
+    assert "Check a message, link, screenshot or QR code before you pay" in rendered
+    labels = [b.label for b in at.button]
+    assert "Scan a message, link or screenshot" in labels
+    for mode in ("SMS", "WhatsApp", "Email", "URL", "Screenshot", "QR"):
+        assert any(label.startswith(f"{mode} ·") for label in labels), mode
+    # The old oversized hero markup must not return (the CSS class remains for
+    # other pages that still use it).
+    assert 'class="cs-hero"' not in rendered
+    assert "Held-out SMS accuracy" not in rendered
+
+
+def test_quick_scan_buttons_open_the_matching_scanner():
+    at = _app()
+    at.get_by_key("quick-qr").click().run()
     assert not at.exception
-    assert at.pills[0].value == "Scan Centre"
-    assert PAGE_MARKERS["Scan Centre"] in _rendered(at)
+    assert at.pills[0].value == "Scan"
+    assert at.radio(key="scan_mode").value == "QR"
+    assert PAGE_MARKERS["Scan"] in _rendered(at)
+
+
+def test_hero_scan_button_opens_sms_scanner():
+    at = _app()
+    at.get_by_key("home-scan").click().run()
+    assert not at.exception
+    assert at.pills[0].value == "Scan"
+    assert at.radio(key="scan_mode").value == "SMS"
+
+
+def test_home_protection_button_opens_protection():
+    at = _app()
+    at.get_by_key("home-protection").click().run()
+    assert not at.exception
+    assert at.pills[0].value == "Protection"
 
 
 def test_spam_sms_shows_model_and_separate_rule_layers():
@@ -110,6 +119,9 @@ def test_spam_sms_shows_model_and_separate_rule_layers():
     assert "Independent rule indicators" in rendered
     assert "Requests an OTP, PIN or password" in rendered
     assert "no single fraud probability" in rendered.lower()
+    # Advanced model detail is available but lives in an expander.
+    labels = [expander.label for expander in at.expander]
+    assert any("SMS model detail" in label for label in labels)
 
 
 def test_ham_sms_is_not_flagged():
@@ -118,9 +130,9 @@ def test_ham_sms_is_not_flagged():
     assert "Model not flagged" in rendered
 
 
-def test_whatsapp_channel_shows_rules_without_a_model_score():
-    at = _go(_app(), "Scan Centre")
-    at.selectbox(key="scan_channel").set_value("WhatsApp text").run()
+def test_whatsapp_scanner_shows_rules_without_a_model_score():
+    at = _go(_app(), "Scan")
+    at.radio(key="scan_mode").set_value("WhatsApp").run()
     at.get_by_key("scan_text").set_value("Please share your OTP to verify your account.").run()
     at.get_by_key("v3-analyze-message").click().run()
     assert not at.exception
@@ -129,6 +141,25 @@ def test_whatsapp_channel_shows_rules_without_a_model_score():
     assert "Requests an OTP, PIN or password" in rendered
     assert "Likely spam" not in rendered
     assert "Model Spam Signal" not in rendered
+
+
+def test_email_scanner_is_a_first_class_channel():
+    at = _go(_app(), "Scan")
+    at.radio(key="scan_mode").set_value("Email").run()
+    assert at.text_area[0].label == "Email text"
+    assert "Only the SMS scanner receives the trained English model score" in _rendered(at)
+
+
+def test_six_scanners_are_exposed():
+    at = _go(_app(), "Scan")
+    assert tuple(at.radio(key="scan_mode").options) == (
+        "SMS",
+        "WhatsApp",
+        "Email",
+        "URL",
+        "Screenshot",
+        "QR",
+    )
 
 
 def test_editing_the_message_invalidates_the_previous_result():
@@ -151,7 +182,7 @@ def test_example_button_invalidates_an_old_result():
 
 
 def test_url_mode_reports_structure_only_and_never_claims_reputation():
-    at = _go(_app(), "Scan Centre")
+    at = _go(_app(), "Scan")
     at.radio(key="scan_mode").set_value("URL").run()
     at.get_by_key("scan_url").set_value("https://sbi-kyc-verify.example/login").run()
     at.get_by_key("v3-analyze-url").click().run()
@@ -163,14 +194,14 @@ def test_url_mode_reports_structure_only_and_never_claims_reputation():
 
 
 def test_url_mode_consent_off_by_default():
-    at = _go(_app(), "Scan Centre")
+    at = _go(_app(), "Scan")
     at.radio(key="scan_mode").set_value("URL").run()
     assert at.checkbox(key="scan_url_consent").value is False
     assert "Structural analysis only — reputation not checked" in _rendered(at)
 
 
 def test_screenshot_mode_offers_manual_fallback_copy():
-    at = _go(_app(), "Scan Centre")
+    at = _go(_app(), "Scan")
     at.radio(key="scan_mode").set_value("Screenshot").run()
     assert not at.exception
     rendered = _rendered(at)
@@ -179,7 +210,7 @@ def test_screenshot_mode_offers_manual_fallback_copy():
 
 
 def test_qr_mode_states_it_never_pays():
-    at = _go(_app(), "Scan Centre")
+    at = _go(_app(), "Scan")
     at.radio(key="scan_mode").set_value("QR").run()
     assert not at.exception
     rendered = _rendered(at)
@@ -187,8 +218,15 @@ def test_qr_mode_states_it_never_pays():
     assert "self-declared" in rendered
 
 
+def test_scan_explainer_separates_reviewed_rules_from_language_hints():
+    rendered = _rendered(_go(_app(), "Scan"))
+    assert "Reviewed English rules" in rendered
+    assert "Keyword hint · not validated" in rendered
+    assert "no multilingual model" in rendered.lower()
+
+
 def test_assistant_answers_otp_question_locally():
-    at = _go(_app(), "AI Assistant")
+    at = _go(_app(), "Learn")
     at.get_by_key("assistant_question").set_value("I shared my OTP with a caller").run()
     at.get_by_key("assistant-ask").click().run()
     assert not at.exception
@@ -199,7 +237,7 @@ def test_assistant_answers_otp_question_locally():
 
 
 def test_assistant_states_it_does_not_use_an_external_model():
-    at = _go(_app(), "AI Assistant")
+    at = _go(_app(), "Learn")
     rendered = _rendered(at)
     captions = "\n".join(c.value for c in at.caption)
     assert "does not call an external AI model" in rendered
@@ -207,7 +245,7 @@ def test_assistant_states_it_does_not_use_an_external_model():
 
 
 def test_incident_checklist_for_money_lost_is_immediate():
-    at = _go(_app(), "Incident Response")
+    at = _go(_app(), "Learn")
     at.selectbox(key="incident_type").set_value("upi_fraud").run()
     at.checkbox(key="incident_money_lost").set_value(True).run()
     at.get_by_key("incident-generate").click().run()
@@ -224,7 +262,6 @@ def test_protection_exposes_accessibility_and_review_status():
     assert at.toggle(key="access_large_type").value is False
     at.toggle(key="access_large_type").set_value(True).run()
     assert not at.exception
-    # Kannada and Hindi guidance must show review status, not hide it.
     at.radio(key="family_language").set_value("हिन्दी (Hindi)").run()
     assert not at.exception
     rendered = _rendered(at)
@@ -233,8 +270,25 @@ def test_protection_exposes_accessibility_and_review_status():
     assert "No surveillance" in rendered
 
 
-def test_protection_renders_curated_advisories_and_awareness():
-    rendered = _rendered(_go(_app(), "Protection"))
+def test_protection_has_android_extension_privacy_and_install_tabs():
+    at = _go(_app(), "Protection")
+    labels = [tab.label for tab in at.tabs]
+    assert labels == [
+        "Android app",
+        "Browser extension",
+        "Privacy",
+        "Install & usage",
+        "Family & accessibility",
+    ]
+    rendered = _rendered(at)
+    assert "Manifest V3" in rendered
+    assert "Two narrow permissions, explained" in rendered
+    assert "Load the unpacked extension" in rendered
+    assert "No accounts, no purchases" in rendered
+
+
+def test_learn_renders_curated_advisories_and_awareness():
+    rendered = _rendered(_go(_app(), "Learn"))
     assert "Curated advisories with provenance" in rendered
     assert "UPI collect requests: approving is paying" in rendered
     assert "cybercrime.gov.in" in rendered
@@ -242,7 +296,7 @@ def test_protection_renders_curated_advisories_and_awareness():
 
 
 def test_academy_quiz_passes_with_correct_answers_and_explains():
-    at = _go(_app(), "Cyber Academy")
+    at = _go(_app(), "Learn")
     lesson_id = at.selectbox(key="academy_lesson").value
     assert lesson_id
     from scamdetector import academy
@@ -259,7 +313,7 @@ def test_academy_quiz_passes_with_correct_answers_and_explains():
 
 
 def test_academy_exercise_gives_an_explanation():
-    at = _go(_app(), "Cyber Academy")
+    at = _go(_app(), "Learn")
     lesson_id = at.selectbox(key="academy_lesson").value
     from scamdetector import academy
 
@@ -273,15 +327,14 @@ def test_academy_exercise_gives_an_explanation():
     assert html.escape(lesson.exercise.takeaway) in rendered or lesson.exercise.takeaway in rendered
 
 
-def test_analytics_shows_real_metrics_and_v3_coverage():
-    at = _go(_app(), "Analytics")
+def test_about_shows_real_metrics_and_coverage():
+    at = _go(_app(), "About")
     rendered = _rendered(at)
     for value in ("0.9845", "0.8986", "0.9841", "0.9394", "0.9981", "0.9889"):
         assert value in rendered, value
-    assert "What each channel actually receives in V3" in rendered
+    assert "What each scanner actually receives in V3.1" in rendered
     assert "WhatsApp text" in rendered
     assert "No WhatsApp-validated model is claimed" in rendered
-    # The narrow-viewport card layout relies on these labels being present.
     assert 'data-label="Honest limit"' in rendered
     assert 'data-label="Status"' in rendered
     labels = [expander.label for expander in at.expander]
@@ -289,7 +342,7 @@ def test_analytics_shows_real_metrics_and_v3_coverage():
     assert "Evaluation boundaries" in labels
 
 
-def test_about_page_is_updated_and_keeps_licences():
+def test_about_keeps_attribution_and_licences():
     rendered = _rendered(_go(_app(), "About"))
     assert "Charan A M" in rendered
     assert "AI CyberGuardian, built honestly" in rendered

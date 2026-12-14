@@ -84,7 +84,7 @@ def indicator_grid(indicators: Sequence[Indicator]) -> str:
   <article class="cs-v3-indicator cs-v3-sev-{esc(item.severity)}">
     <div class="cs-v3-indicator-top">
       <span class="cs-v3-indicator-label">{esc(item.label)}</span>
-      {_badge(f"{esc(item.severity)} · rule", item.severity)}
+      {_badge("keyword hint · unvalidated" if item.coverage == "multilingual_unvalidated" else f"{esc(item.severity)} · rule", "warn" if item.coverage == "multilingual_unvalidated" else item.severity)}
     </div>
     <p>{esc(item.detail)}</p>
     {f'<div class="cs-v3-evidence">Matched: {esc(" · ".join(item.evidence[:5]))}</div>' if item.evidence else ''}
@@ -421,7 +421,7 @@ def channel_matrix() -> str:
     return f"""
 <div class="cs-v3-table-wrap">
   <table class="cs-v3-table">
-    <caption>What each channel actually receives in V3</caption>
+    <caption>What each scanner actually receives in V3.1</caption>
     <thead><tr><th>Channel</th><th>Capability</th><th>Honest limit</th><th>Status</th></tr></thead>
     <tbody>{body}</tbody>
   </table>

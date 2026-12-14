@@ -69,21 +69,24 @@ Never delete and recreate the app to change Python or environment settings: the 
 URL changes. `packages.txt` must list one apt package per line with no comment lines,
 because the Cloud builder passes the file to `apt-get`.
 
-## Post-deploy checks
+## Post-deploy checks (V3.1)
 
 | Check | Expected |
 |---|---|
-| App loads | Eight sections: Home, Scan Centre, AI Assistant, Protection, Cyber Academy, Incident Response, Analytics, About |
-| Scan Centre | SMS, WhatsApp, e-mail, URL, screenshot and QR tabs render; layers are labelled separately |
-| Example SMS | "Likely spam", model signal near the top of the 0–10 scale, threshold marker near 2.7, rule indicators |
-| WhatsApp text | Rules shown, no model score, `not_validated` note visible |
+| App loads | Five sections: Home, Scan, Protection, Learn, About |
+| Legacy links | `?page=assistant`, `?page=academy`, `?page=incident`, `?page=analytics`, `?page=mobile`, `?page=extension` all resolve to a section |
+| Scan | Six modes: SMS, WhatsApp, Email, URL, Screenshot, QR; result starts with the outcome |
+| Example SMS | "Likely spam", model detail inside an expander, rule indicators separately labelled |
+| WhatsApp / email | Rules shown, no model score, not-validated note visible |
 | URL | Host and registered domain only, findings list, "reputation not checked" note |
 | Ham message | "No spam pattern detected" plus the safety caveat |
-| Kannada message | Warning that Kannada detection is not available; no gauge, no prediction |
-| Cyber awareness | English and Kannada content; Kannada warning visible |
+| Kannada message | Keyword-hint label and a warning that no multilingual model is claimed |
+| Protection | Five tabs: Android app, Browser extension, Privacy, Install & usage, Family & accessibility |
+| Learn | Five tabs: assistant, Academy, awareness, advisories, incident response |
+| About | Five tabs: overview, attribution, performance, architecture, limitations |
 | Performance | F1 0.9394, precision 0.8986, recall 0.9841 from the committed metrics file |
-| About | Local and hosted explanations, both displayed |
-| Credit | "Developed by Charan A M" at the bottom |
+| Credit | "Developed by Charan A M" at the bottom and in the footer |
+| Mobile | 360 px has no horizontal overflow; all cards stay inside the viewport |
 
 ## Hosted privacy wording
 
@@ -218,11 +221,41 @@ app container is stateless apart from the in-process rate-limit counters.
   Android client uses the platform trust store and is not disabled.
 - The model checksum is verified before joblib deserialisation.
 
+## FastAPI HTTPS hosting options (investigated, not purchased)
+
+No account was created and no payment method was used. Pricing and free-tier
+terms change frequently, so treat the notes below as a shortlist to verify at
+signup, not as a quote.
+
+| Option | Availability / cost shape | TLS | Privacy and operational notes |
+|---|---|---|---|
+| Oracle Cloud Always Free VM | Free-tier VM/ARM capacity, subject to region capacity and idle-reclaim rules | Terminate TLS with Caddy or nginx and a Let's Encrypt certificate | You control the host and can keep access logs off, but you also own patching, firewall and uptime. Oracle's platform telemetry still applies. |
+| Google Cloud Run | Pay-per-use with a monthly free allowance; needs a billing account even when the bill is zero | Managed HTTPS on the service URL or a mapped domain | Scales to zero; Cloud Logging is on by default, so disable request logging or keep the app's no-content logging guarantee explicit. |
+| Render | Free web-service tier with cold starts; paid instance for always-on | Managed TLS | Simple Docker deploy; platform access logs are outside this repository's control. Free instances sleep. |
+| Fly.io | Usage-based small machines; no permanent free guarantee | Managed certificates | Global regions; logs are platform-managed. Requires a card and a billing relationship. |
+| Railway | Usage/trial-based; paid plan for predictable uptime | Managed TLS | Docker deploy; platform logs and metrics apply. |
+
+Common requirements for any choice: run `backend/Dockerfile`, expose `/health`
+and `/ready`, put HTTPS in front (never cleartext), keep the in-process rate
+limit plus a proxy limit, do not enable CORS, do not turn on request-body
+logging, and set the Android/extension endpoint to the final HTTPS URL. The
+extension will ask for that exact origin only when the user opts into hosted
+analysis. The Android client accepts only a configured URL and uses the platform
+trust store; TLS verification is never disabled.
+
+
+
 ### What was not done
 
 No hosting account or credential was available, so no public backend was
 deployed during this cycle. The Streamlit deployment and its URL were verified
 independently; the API deployment steps above remain a manual action.
+
+The Android app was nevertheless exercised on an API 30 emulator against the
+real FastAPI service on `http://10.0.2.2:8011`: consent-ticked text analysis
+returned `POST /v3/scan 200 OK` and an unticked consent box produced no request.
+That proves the client-server path over the emulator loopback, not a public
+HTTPS deployment.
 
 ## One-click local launcher
 

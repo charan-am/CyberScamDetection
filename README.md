@@ -1,4 +1,4 @@
-# AI CyberGuardian — Personal Cybersecurity Ecosystem (V3.0)
+# AI CyberGuardian — Personal Cybersecurity Ecosystem (V3.1)
 
 An explainable machine-learning application that classifies English SMS messages as
 ordinary (ham) or scam-like (spam), explains the model's decision, and helps Indian
@@ -9,33 +9,30 @@ respond after a fraud attempt.
 
 The project was built as a PBL (project-based learning) submission. It is a genuine
 end-to-end ML system: a real public dataset, reproducible training, a checksummed model
-artifact, a tested Streamlit interface, a native Android client, a local-only browser
+artifact, a tested Streamlit interface, a native Android client, a local-first browser
 extension, and documented performance measured on held-out data. No metric in this
 repository is invented.
 
-V3.0 is **AI CyberGuardian**, an eight-section cybersecurity ecosystem. The production
-English SMS model is unchanged: V3 adds channel-aware rule layers, a local knowledge
-assistant, an academy, incident response, and honest Android/browser companions. No
-single "fraud probability" is claimed across channels because no model was validated on
-them.
+V3.1 is **AI CyberGuardian: Smart Protection and UI Simplification**. The production
+English SMS model is unchanged. V3.1 makes the public site five sections, adds Android
+Share & Analyze and a browser selection check, broadens the reviewed rule set, and keeps
+every model, rule, URL, OCR and QR layer visibly separate. No single "fraud probability"
+is claimed across channels because no model was validated on them.
 
 ---
 
 ## What the application does
 
-Eight user-facing sections, routed with `?page=` query parameters and a responsive
-primary navigation bar in one Streamlit app:
+Five user-facing sections, routed with `?page=` query parameters and a responsive
+primary navigation bar in one Streamlit app. Every V3.0 deep link still resolves.
 
 | Section | Contents |
 |---|---|
-| **Home** | Shield hero, real held-out metrics, channel coverage, and entry points to scanning, learning and reporting |
-| **Scan Centre** | Check SMS, WhatsApp text, e-mail text, a URL, a screenshot or a QR image. Separate model, rule, structural-URL, OCR and QR layers with evidence |
-| **AI Assistant** | A local, curated knowledge base for OTP, UPI, digital-arrest, phishing and reporting questions. No paid key, no external LLM |
-| **Protection** | Family guidance, accessibility controls, curated advisories with provenance, official reporting channels and mobile/extension status |
-| **Cyber Academy** | Six lessons, MCQs, identify-the-scam exercises, explanations and beginner/senior modes |
-| **Incident Response** | "I Think I Have Been Scammed": urgency-aware steps, 1930, cybercrime.gov.in, and a locally generated sanitised checklist |
-| **Analytics** | Real test-split metrics, confusion matrix, baselines and an honest channel-by-channel applicability table |
-| **About** | Developer, architecture, dataset attribution, privacy, licences and verification status |
+| **Home** | One promise, one primary scan action, six quick scans, one Android/browser protection section and emergency reporting |
+| **Scan** | Check SMS, WhatsApp text, e-mail text, a URL, a screenshot or a QR image. Outcome first, then indicators, next action and model detail in an expander |
+| **Protection** | Android Share & Analyze, browser extension, privacy boundaries, install/usage steps, family and accessibility guidance |
+| **Learn** | Local assistant, six-lesson Academy, awareness library, curated advisories and the incident checklist |
+| **About** | Developer, dataset attribution, measured performance, architecture, privacy and known limitations |
 
 The analysis layers are deliberately kept separate and labelled in the interface:
 
@@ -92,14 +89,14 @@ python scripts\train_model.py
 python scripts\verify_artifact.py
 ```
 
-`python -m pytest` runs the full suite (384 tests). The expected result is
-`384 passed, 1 warning`; the warning is a third-party Starlette/httpx
+`python -m pytest` runs the full suite (415 tests). The expected result is
+`415 passed, 1 warning`; the warning is a third-party Starlette/httpx
 deprecation note, not project code.
 
 ### Android app, browser extension and HTTP API
 
 The same analysis service also backs a native Android **Share & Analyze** app, a
-local-only Manifest V3 browser extension, and a versioned HTTP API:
+local-first Manifest V3 browser extension, and a versioned HTTP API:
 
 ```cmd
 :: start the API used by the Android app
@@ -113,17 +110,23 @@ cd browser-extension
 node --test tests
 ```
 
-The Android app receives shared text or an image, shows it for review, and sends it
-only after an explicit tap. SMS uses `/v3/scan` and may receive the English SMS model;
-WhatsApp and e-mail are marked `not_validated` and receive rules only; links go to
-`/v3/url` and are never opened; images go to `/v3/ocr` or `/v3/qr` with a 5 MB cap.
-It requests only `INTERNET`, never reads the SMS inbox and never opens links. An
-"Offline rules only" mode runs deterministic rules on-device and states that the model
-was not run.
+The Android app receives shared text, a URL or an image from any app's share sheet,
+shows an editable preview, can redact visible long numbers and codes, and sends
+nothing until the user acts. Local rules are the default; hosted analysis needs a
+reviewed preview and a consent tick. SMS uses `/v3/scan` and may receive the English
+SMS model; WhatsApp and e-mail are marked `not_validated` and receive rules only;
+links go to `/v3/url` and are never opened; images go to `/v3/ocr` or `/v3/qr` with a
+5 MB cap. It requests only `INTERNET`, never reads the SMS inbox and never opens links.
+"Local rules only" runs deterministic rules on-device and states that the model was not
+run.
 
-The browser extension has **no network code**: it has only the `activeTab` permission,
-reads the current tab's address only after a click, and renders rule findings without a
-probability. It is an unpacked developer build, not a store release.
+The browser extension adds a user-triggered context item, **Analyze with CyberGuardian**,
+for the text you select, plus the existing popup check for pasted text and the current
+page address. It requests `activeTab` and `contextMenus`, uses no content script and
+reads no page content. Local rules are the default. Hosted analysis is optional: the
+panel shows the exact JSON body, requires a public HTTPS endpoint and a consent tick,
+and asks for that one origin at send time. It is an unpacked developer build, not a
+store release.
 
 See `docs/api.md`, `docs/security-privacy.md`, `android/README.md` and
 `browser-extension/README.md`.
@@ -176,7 +179,7 @@ CyberScamDetection/
 ├── backend/
 │   ├── Dockerfile                 # independent FastAPI HTTPS deployment
 │   └── README.md
-├── browser-extension/             # local-only Manifest V3 popup + Node tests
+├── browser-extension/             # Manifest V3 popup, context menu and Node tests
 ├── content/                       # curated awareness and reporting data
 ├── data/                          # raw UCI corpus, generated splits (git-ignored)
 ├── docs/
@@ -235,12 +238,26 @@ and mixed-script routing, whole-word rule matching, contextual topic selection, 
 result invalidation, gauge conversion and its disclaimer, explanation direction,
 presentation strings, content schema and review flags, the V3 channel engine, URL
 structural analysis, OCR/QR fallbacks, reputation consent, the local assistant, academy
-grading, incident checklists, advisories, all `/v3` endpoints, the eight-section Streamlit
-app through `streamlit.testing.v1.AppTest`, the browser-extension manifest and its Node
-rule-engine tests, and the Android manifest/offline-rule smoke test.
+grading, incident checklists, advisories, all `/v3` endpoints, the five-section Streamlit
+app through `streamlit.testing.v1.AppTest`, the browser-extension manifest, context-menu
+and hosted-consent guards plus its Node rule-engine tests, and the Android
+manifest/offline-rule smoke test.
 
 The Node test runner is used only for the extension. It is not required to run the
 Streamlit app.
+
+### V3.1 runtime evidence
+
+- Website: 20 real-Chrome layout checks across five sections at 360/768/1366/1920 px,
+  42 tab/scan screenshots, 0 horizontal overflow and 0 console errors.
+- Extension: unpacked MV3 build loaded in real Chromium; service worker and
+  `contextMenus` registered, selection handoff, local findings, HTTPS-only gate and
+  exact-request consent preview exercised.
+- Android: `3.1.0` APK installed on an API 30 emulator; shared text previewed and
+  checked with offline rules, redaction applied, Gallery image share loaded, and
+  consent-gated hosted analysis returned `POST /v3/scan 200 OK`.
+- Exact results and screenshot names: `docs/verification-v3.1.md`. APKs, keystores
+  and screenshots are local build artifacts and are gitignored.
 
 ---
 
@@ -265,10 +282,12 @@ What happens next depends on where the app runs:
 - **Reputation** — an external reputation provider is contacted only when the user
   explicitly consents **and** the deployment has configured a provider and key. Otherwise
   the UI says "Structural analysis only — reputation not checked."
-- **Android** — the app sends approved text/images to the backend URL you configure. It
-  has no SMS-inbox permission, does not save content and does not log it.
-- **Browser extension** — no network code, no content scripts, no storage. The active
-  tab address is read only after a click.
+- **Android** — the app sends approved text/images to the backend URL you configure. Local
+  rules run without a network. It has no SMS-inbox permission, does not save content and
+  does not log it.
+- **Browser extension** — local rules by default, no content scripts and no storage. The
+  selection you right-click is passed to the extension popup for that check only. Hosted
+  analysis is opt-in, shows the exact body and requests one HTTPS origin at send time.
 
 Never submit a real OTP, PIN, card number or bank account number to any online tool.
 Deployment notes are in `docs/deployment.md`; the full data-handling notes are in

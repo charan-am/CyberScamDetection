@@ -1,8 +1,9 @@
-# AI CyberGuardian — Browser Check (Manifest V3)
+# AI CyberGuardian — Browser Check (Manifest V3, V3.1)
 
-A small, **local-only** companion to the CyberScamDetection web app. It checks a
-message you paste, or the address of the page you are on, using deterministic
-rules. It has **no model, no fraud probability and no network code**.
+A small, **local-first** companion to the CyberScamDetection web app. Check the text
+you select on any page, a message you paste, or the address of the page you are on,
+using deterministic rules. It has **no model, no fraud probability and no automatic
+upload**. Hosted analysis is optional and always requires a reviewed preview.
 
 ## Install (unpacked, developer mode)
 
@@ -16,63 +17,93 @@ Web Store release.
 
 ## What it does
 
-- **Check a message** — paste SMS / WhatsApp / e-mail text and press
-  *Check message*. It looks for OTP or password requests, urgency, prizes,
-  advance fees, authority pressure, job/investment/UPI-KYC patterns and links.
-- **Check current page URL** — reads the active tab's address **only after you
-  press the button**. It parses the address on-device: credentials in the URL,
-  raw IP hosts, punycode, odd ports, stacked subdomains, brand look-alikes,
-  link shorteners and heavy encoding.
-- Shows the **host and registered domain** separately, because the words before
-  the real domain can be chosen freely.
+- **Analyze selected text** — highlight a suspicious sentence, SMS, WhatsApp or e-mail
+  text, right-click and choose **Analyze with CyberGuardian**. The extension opens its
+  own popup with only that selection, runs the local rule engine and clears the
+  selection from the window address.
+- **Check a message** — paste SMS / WhatsApp / e-mail text and press *Check message*.
+  It looks for OTP or password requests, urgency, prizes, advance fees, authority
+  pressure, fake jobs, investment promises, UPI collect requests, QR receive traps,
+  customer-care/remote-access fraud, fake loans, marketplace tricks, government-scheme
+  bait, romance/emergency requests, parcel scams and links.
+- **Check current page URL** — reads the active tab's address **only after you press
+  the button**. It parses the address on-device: credentials in the URL, raw IP hosts,
+  punycode, odd ports, stacked subdomains, brand look-alikes, link shorteners and heavy
+  encoding.
+- Shows the **host and registered domain** separately, because the words before the real
+  domain can be chosen freely.
 - Never opens, fetches or resolves a submitted link or page.
-- Never shows a probability, a model score or a "safe" verdict. HTTPS is
-  deliberately **not** treated as trust.
-- Results are rendered with `textContent`; scanned text is never injected as
-  HTML.
+- Never shows a probability, a model score or a "safe" verdict. HTTPS is deliberately
+  **not** treated as trust.
+- Results are rendered with `textContent`; scanned text is never injected as HTML.
+- Routine bank/transaction alerts, salary credits and genuine interview invitations are
+  not flagged merely for mentioning money or a bank. English patterns are reviewed;
+  other languages are not claimed.
 
-## Why there is no API call
+## Optional hosted analysis
 
-The shipped English SMS model is trained on SMS only. Scoring WhatsApp, e-mail
-or URLs with it would be an unsupported claim. The extension therefore keeps
-rule findings separate and labels them as such. Reputation is **not checked**;
-the popup says so. The full app (including the SMS model, OCR/QR manual fallback
-and incident checklist) is linked for deeper checks.
+The extension is fully local by default. Open **Optional: send for hosted analysis**
+only if you run a compatible HTTPS service:
+
+1. Enter a **public HTTPS** endpoint, for example `https://api.example.com/v3/scan`.
+   HTTP, loopback, private and `.local` hosts, and URLs with embedded credentials, are
+   refused.
+2. Review the **exact JSON body** shown in the panel. It contains only `kind`, `text`
+   (bounded to 4,000 characters) and `consent_reputation: false`.
+3. Tick the consent box and press **Send reviewed text**. The browser asks for access
+   to that one origin; if you refuse, nothing is sent.
+4. The request omits cookies and credentials, refuses redirects, uses normal TLS
+   validation (never disabled) and times out after 20 seconds. The extension keeps no
+   stored copy.
+
+The hosted response is labelled as a server result. It is still rules and, for SMS only,
+the English model configured on that server — never a universal probability. The
+extension itself does not bundle the model.
 
 ## Permissions and privacy
 
-- Permissions: **`activeTab` only**.
-- No `host_permissions`, no content scripts, no background service worker, no
-  `storage`, no cookies/history/downloads, no remote code.
-- The active tab address is read on an explicit click and is not stored,
-  transmitted, logged or synchronised.
-- Pasted text stays in the popup's memory for the current session. Closing the
-  popup discards it.
+- Permissions: **`activeTab`** and **`contextMenus`**.
+- Optional host access: **`https://*/*`**, ungranted at install. Access is requested for
+  the exact origin only when you use hosted analysis.
+- No static `host_permissions`, no `all_urls`, no content scripts, no `storage`, no
+  cookies/history/downloads, no remote code.
+- The active tab address is read on an explicit click and is not stored, transmitted,
+  logged or synchronised.
+- A right-click selection is held in the popup window for that check and is cleared
+  from the address on load. Nothing is collected in the background.
 - The extension has no analytics, tracking pixels or external assets.
 
 ## Tests
 
-The rule engine is plain ES modules and is testable with Node's built-in runner:
+The rule engine and hosted-request guards are plain ES modules and are testable with
+Node's built-in runner:
 
 ```cmd
 cd /d "%USERPROFILE%\CyberScamDetection\browser-extension"
 node --test tests
 ```
 
-The Python suite also validates the manifest and runs those Node tests when Node
-is installed:
+The Python suite also validates the manifest, context-menu and consent guards, and runs
+those Node tests when Node is installed:
 
 ```cmd
 cd /d "%USERPROFILE%\CyberScamDetection"
 .venv\Scripts\python.exe -m pytest tests\integration\test_extension.py -q
 ```
 
+## Known automation limit
+
+The popup, selection flow, local results and hosted validation were exercised in a real
+Chromium build. The native Chrome context-menu surface itself cannot be clicked by
+browser automation, so the menu item is verified from the manifest and service-worker
+registration rather than by an automated mouse click through Chrome's UI.
+
 ## Limitations
 
 - Rule-based only. It cannot prove a sender, payee or website is legitimate.
 - No live threat-intelligence feed and no Google Safe Browsing call.
-- The registered-domain helper uses a short public-suffix list (`.co.in`,
-  `.gov.in`, `.co.uk`, etc.); it is not a full Public Suffix List.
+- The registered-domain helper uses a short public-suffix list (`.co.in`, `.gov.in`,
+  `.co.uk`, etc.); it is not a full Public Suffix List.
 - Browser and extension pages do not expose an address; the popup says so.
-- This build is not published to a browser store and is not a substitute for
-  reporting fraud on **1930** or at <https://cybercrime.gov.in/>.
+- This build is not published to a browser store and is not a substitute for reporting
+  fraud on **1930** or at <https://cybercrime.gov.in/>.

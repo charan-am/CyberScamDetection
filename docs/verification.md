@@ -1,5 +1,9 @@
 # Verification record — V3.0
 
+> V3.1 supersedes this record. The current evidence for the five-section site,
+> Android Share & Analyze and the context-menu extension is in
+> `docs/verification-v3.1.md`. The V3.0 results below are kept as history.
+
 Recorded on 2026-12-12 from the `feature/v3-cyberguardian` branch on Windows 11
 with the project virtual environment (Python 3.12.16), Node 26.12.1 and JDK 26
 compiling with `--release 17`. Outputs below are copied from real runs. Where a
