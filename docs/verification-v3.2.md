@@ -96,9 +96,10 @@ can take much longer (see limitations).
 ## Deployment facts
 
 - Deployed source commit: `f911823ec8426e8513ba261969281cfb9b2ab190`.
-- Production deployment: `dpl_3XswhRQ8i2UinGKReFr7omudW2jn`, URL
-  <https://cg-shield-koe12yv4t-ekatva.vercel.app>, aliased to
-  <https://cg-shield.vercel.app>, ready on 2026-12-15.
+- Production deployment: `dpl_3XswhRQ8i2UinGKReFr7omudW2jn`, ready on 2026-12-15,
+  aliased to the public production URL <https://cg-shield.vercel.app>. The
+  deployment-specific URL is protected by Vercel Authentication and is not the
+  public link.
 - First production deployment `dpl_AUh8yFrkZTY55BXAUHdZcLG2eS95` returned 404
   because `.vercelignore`'s unanchored `app/` pattern excluded `web/app/`.
 - Fix commit `055741e` anchors the patterns and adds a regression test.

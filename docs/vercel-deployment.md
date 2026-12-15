@@ -14,10 +14,12 @@ procedure.
 | Release branch | `release/v3.2.0` |
 | Release tag | `v3.2.0` (annotated; created only after hosted verification) |
 | Deployed source commit | `f911823ec8426e8513ba261969281cfb9b2ab190` |
-| Production deployment | `dpl_3XswhRQ8i2UinGKReFr7omudW2jn` (`cg-shield-koe12yv4t-ekatva.vercel.app`) |
+| Production deployment | `dpl_3XswhRQ8i2UinGKReFr7omudW2jn` |
 
-The tag and release branch also contain later documentation-only edits; the web
-and API bundle is the one from `f911823`. See `docs/verification-v3.2.md`.
+The deployment-specific URL (`cg-shield-koe12yv4t-ekatva.vercel.app`) sits behind
+Vercel Authentication, so use the production alias above. The tag and release
+branch also contain later documentation-only edits; the web and API bundle is the
+one from `f911823`. See `docs/verification-v3.2.md`.
 
 The existing V3.0 Streamlit app stays live at
 <https://charan-cyber-scam-detection.streamlit.app/> as a fallback throughout.
