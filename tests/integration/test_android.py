@@ -25,10 +25,13 @@ RULES = JAVA / "LocalRules.java"
 
 
 @pytest.mark.integration
-def test_only_internet_permission_is_declared():
+def test_permissions_are_internet_and_optional_notification_only():
     text = MANIFEST.read_text(encoding="utf-8")
     permissions = re.findall(r'uses-permission android:name="([^"]+)"', text)
-    assert permissions == ["android.permission.INTERNET"]
+    assert permissions == [
+        "android.permission.INTERNET",
+        "android.permission.POST_NOTIFICATIONS",
+    ]
     for forbidden in (
         "READ_SMS",
         "RECEIVE_SMS",
@@ -38,9 +41,12 @@ def test_only_internet_permission_is_declared():
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
         "READ_CONTACTS",
-        "POST_NOTIFICATIONS",
+        "BIND_ACCESSIBILITY_SERVICE",
     ):
         assert forbidden not in text, forbidden
+    # Notification access is requested from Android Settings at runtime; it is
+    # never granted in the manifest.
+    assert "BIND_NOTIFICATION_LISTENER_SERVICE" in text
 
 
 @pytest.mark.integration
@@ -54,14 +60,28 @@ def test_manifest_accepts_text_and_image_shares():
 
 
 @pytest.mark.integration
-def test_version_and_label_are_v31():
+def test_version_and_label_are_v32():
     gradle = (ANDROID / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    assert 'versionName = "3.1.0"' in gradle
-    assert "versionCode = 4" in gradle
+    assert 'versionName = "3.2.0"' in gradle
+    assert "versionCode = 5" in gradle
     strings = (ANDROID / "app" / "src" / "main" / "res" / "values" / "strings.xml").read_text(
         encoding="utf-8"
     )
-    assert "AI CyberGuardian" in strings
+    assert "CG Smart Shield" in strings
+    assert "Possible scam detected!" in strings
+
+
+@pytest.mark.integration
+def test_text_selection_and_optional_notification_service_are_declared():
+    text = MANIFEST.read_text(encoding="utf-8")
+    assert "android.intent.action.PROCESS_TEXT" in text
+    assert "android.service.notification.NotificationListenerService" in text
+    assert "android:permission=\"android.permission.BIND_NOTIFICATION_LISTENER_SERVICE\"" in text
+    main = MAIN.read_text(encoding="utf-8")
+    assert "Intent.ACTION_PROCESS_TEXT" in main
+    assert "EXTRA_PROCESS_TEXT" in main
+    assert "SmartAlerts.EXTRA_ALERT_TEXT" in main
+    assert "requestNotificationsIfNeeded" in main
 
 
 @pytest.mark.integration
@@ -90,15 +110,21 @@ def test_activity_is_explicit_and_never_reads_or_opens_content():
     # Gallery and the Android share sheet may deliver the image only in ClipData.
     assert "intent.getClipData()" in text
     assert "Senior-friendly text" in text
+    assert "ACTION_PROCESS_TEXT" in text
+    assert "ACTION_PICK_IMAGES" in text
     for forbidden in (
         "Telephony.Sms",
         "ContentResolver.query",
         "Intent.ACTION_VIEW",
-        "startActivity(",
         "setAutoLinkMask(Linkify",
         "addJavascriptInterface",
     ):
         assert forbidden not in text, forbidden
+    # The only direct activity launches are the system photo picker and the
+    # notification-access settings screen. No URL or third-party app is opened.
+    assert text.count("startActivity(") == 1
+    assert "startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))" in text
+    assert "startActivityForResult(picker, REQUEST_PICK_IMAGE)" in text
     # Links are rendered as inert text.
     assert text.count("setAutoLinkMask(0)") >= 2
 

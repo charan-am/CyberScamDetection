@@ -1046,10 +1046,82 @@ a:focus-visible {
 .stApp.cs-high-contrast .cs-callout, .stApp.cs-high-contrast .cs-v3-indicator,
 .stApp.cs-high-contrast .cs-aw-card, .stApp.cs-high-contrast .cs-stat { border-color: #6b8aa8; }
 
+/* ---------- V3.2 CG Smart Shield ---------- */
+.cs-brand-logo { width: 46px; height: 46px; border-radius: 14px; }
+.cg-outcome {
+  display: flex; gap: 1rem; align-items: flex-start;
+  border: 1px solid var(--cs-border); border-radius: 20px;
+  padding: 1.15rem 1.3rem; margin: .35rem 0 1rem;
+  background: linear-gradient(135deg, rgba(15, 28, 45, .97), rgba(8, 21, 37, .94));
+  box-shadow: var(--cs-shadow);
+}
+.cg-outcome-danger { border-color: rgba(239, 68, 68, .55); }
+.cg-outcome-warn { border-color: rgba(245, 158, 11, .5); }
+.cg-outcome-good { border-color: rgba(34, 197, 94, .45); }
+.cg-outcome-icon {
+  flex: 0 0 auto; width: 52px; height: 52px; border-radius: 15px;
+  display: grid; place-items: center; color: #fde7c7;
+  background: rgba(245, 158, 11, .1); border: 1px solid rgba(245, 158, 11, .35);
+}
+.cg-outcome-danger .cg-outcome-icon { color: #fecaca; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .4); }
+.cg-outcome-good .cg-outcome-icon { color: #bbf7d0; background: rgba(34, 197, 94, .1); border-color: rgba(34, 197, 94, .38); }
+.cg-outcome-main { min-width: 0; }
+.cg-outcome-kicker {
+  font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--cs-muted);
+}
+.cg-outcome h2 { margin: .18rem 0 .3rem; font-size: clamp(1.35rem, 3vw, 1.95rem); line-height: 1.15; }
+.cg-outcome-why { margin: 0 0 .65rem; color: #dbe6f3; font-size: .95rem; line-height: 1.55; }
+.cg-outcome-action {
+  border-top: 1px dashed rgba(35, 52, 73, .9); padding-top: .55rem;
+  font-size: .9rem; color: #d6f3e4; line-height: 1.5;
+}
+.cg-outcome-action span {
+  display: block; font-size: .66rem; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--cs-success); margin-bottom: .12rem;
+}
+.cg-outcome-danger .cg-outcome-action span { color: #fca5a5; }
+.cg-outcome-warn .cg-outcome-action span { color: #f7c66b; }
+
+.cg-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45rem; padding: .9rem 0; }
+.cg-loader-svg { display: block; }
+.cg-loader-ring { transform-box: view-box; transform-origin: 40px 40px; animation: cg-spin 1.35s linear infinite; }
+@keyframes cg-spin { to { transform: rotate(360deg); } }
+.cg-loader-text { font-size: .8rem; color: var(--cs-muted); }
+
+.cg-source-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; margin: .5rem 0 1rem; }
+@media (max-width: 820px) { .cg-source-grid { grid-template-columns: 1fr; } }
+.cg-source {
+  border: 1px solid var(--cs-border); border-radius: 16px; padding: 1rem 1.1rem;
+  background: linear-gradient(160deg, rgba(15, 28, 45, .94), rgba(8, 21, 37, .9));
+}
+.cg-source-kind {
+  display: inline-block; font-size: .62rem; font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; color: #a7e8f4; background: rgba(34, 211, 238, .08);
+  border: 1px solid rgba(34, 211, 238, .28); border-radius: 999px; padding: .16rem .5rem;
+}
+.cg-source h3 { margin: .45rem 0 .3rem; font-size: .98rem; }
+.cg-source p { margin: 0 0 .55rem; font-size: .82rem; color: #c2cfdd; line-height: 1.5; }
+.cg-source a { font-size: .78rem; font-weight: 700; color: var(--cs-accent); }
+.cg-scope-note {
+  border-left: 3px solid var(--cs-warning); background: rgba(245, 158, 11, .06);
+  border-radius: 0 12px 12px 0; padding: .65rem .85rem; margin: .6rem 0 1rem;
+  font-size: .82rem; color: #fde7c7; line-height: 1.5;
+}
+.cg-scan-group-label {
+  font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--cs-muted); font-weight: 700; margin: .9rem 0 .35rem;
+}
+.cg-why-list { margin: .2rem 0 .9rem 1.05rem; padding: 0; }
+.cg-why-list li { font-size: .9rem; color: #dbe6f3; line-height: 1.55; margin-bottom: .3rem; }
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .cs-orbit, .cs-orbit-rev, .cs-pulse, .cs-gauge-fill, .cs-stat:hover,
-  [class*="st-key-feature-"]:hover, .stButton > button:hover { animation: none !important; transition: none !important; transform: none !important; }
+  .cg-loader-ring,
+  [class*="st-key-feature-"]:hover, .stButton > button:hover,
+  .cg-outcome { animation: none !important; transition: none !important; transform: none !important; }
+  .cg-loader-ring { stroke-dasharray: 220 0; opacity: .65; }
 }
 </style>
 """

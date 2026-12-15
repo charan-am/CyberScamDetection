@@ -3,35 +3,51 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AI CyberGuardian Browser Check</title>
+    <title>CG Shield - Browser Protection</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <header class="hero">
       <div class="shield" aria-hidden="true">CG</div>
       <div>
-        <p class="eyebrow">AI CyberGuardian</p>
-        <h1>Browser Check</h1>
-        <p class="tagline">Rule-based help, on your device.</p>
+        <p class="eyebrow">CG Smart Shield</p>
+        <h1>Browser protection</h1>
+        <p class="tagline">Local checks, only when you ask.</p>
       </div>
     </header>
+
+    <section class="protection-state" aria-label="Protection controls">
+      <span id="protection-state">Protection is on</span>
+      <div class="state-actions">
+        <button id="pause-protection" class="ghost small" type="button">Pause</button>
+        <button id="toggle-protection" class="ghost small" type="button">Turn off</button>
+      </div>
+    </section>
+
+    <p id="disabled-banner" class="disabled-banner" hidden>
+      Protection is off. CG Shield will not add its selection menu and will not
+      check anything until you turn it back on.
+    </p>
 
     <p class="local-badge">Local by default · no model score · links are never opened</p>
 
     <p id="selection-banner" class="selection-banner" hidden>
-      Opened from <strong>Analyze with CyberGuardian</strong>. The selected text below
-      was passed by your browser for this check only.
+      Opened from <strong>Check selection with CG Shield</strong>. The selected text
+      below was passed by your browser for this check only.
     </p>
 
     <main>
       <section class="card" aria-labelledby="message-heading">
         <h2 id="message-heading">Check a message</h2>
-        <p class="hint">Paste an SMS, WhatsApp or e-mail message. The text stays in this popup.</p>
+        <p class="hint">
+          Paste an SMS, WhatsApp, Telegram, e-mail or other chat message. The text
+          stays in this popup and is not stored.
+        </p>
         <label class="sr-only" for="message-text">Message to check</label>
         <textarea
           id="message-text"
           rows="5"
-          maxlength="2000"
+          maxlength="4000"
           placeholder="For example: Pay Rs 6,500 and share your OTP to release your prize."
         ></textarea>
         <div class="row">
@@ -41,10 +57,10 @@
       </section>
 
       <section class="card" aria-labelledby="url-heading">
-        <h2 id="url-heading">Check this page’s address</h2>
+        <h2 id="url-heading">Check this page address</h2>
         <p class="hint">
-          The address of the active tab is read only after you press the button. It is not
-          fetched, and no reputation service is called.
+          The address of the active tab is read only after you press the button. It is
+          not fetched, and no reputation service is called.
         </p>
         <div class="row">
           <button id="check-url" class="primary" type="button">Check current page URL</button>
@@ -59,13 +75,17 @@
         </div>
         <p id="result-summary" class="summary"></p>
         <p id="result-note" class="note"></p>
+        <p id="result-action" class="result-action" hidden>
+          <span class="action-label">Do this next</span>
+          <span id="result-action-text"></span>
+        </p>
         <ul id="finding-list" class="findings"></ul>
         <p id="empty-findings" class="note" hidden>
           No known rule matched. That is not proof of safety.
         </p>
         <p class="disclaimer">
-          This extension has no fraud probability and does not use the English SMS model.
-          It cannot verify a sender, a payee or a website’s legitimacy.
+          This extension has no fraud probability and does not use the English SMS
+          model. It cannot verify a sender, a payee or a website's legitimacy.
         </p>
       </section>
 
@@ -126,15 +146,21 @@
             href="https://charan-cyber-scam-detection.streamlit.app/"
             target="_blank"
             rel="noopener noreferrer"
-            >Open AI CyberGuardian</a
+            >Open CG Smart Shield</a
           >.
         </p>
       </section>
+
+      <p class="site-note">
+        Works on WhatsApp Web, Gmail, Telegram Web, Google Messages Web and ordinary
+        pages. Some browsers protect their own settings and store pages; no page is
+        read without your action.
+      </p>
     </main>
 
     <footer>
-      <span>No tracking. No content script. No page or history access.</span>
-      <span>V3.1 · Developed by Charan A M · MIT licence</span>
+      <span>No tracking. No content script. No page, form or history access.</span>
+      <span>CG Smart Shield V3.2 · Charan A M · MIT licence</span>
     </footer>
 
     <script type="module" src="popup.js"></script>

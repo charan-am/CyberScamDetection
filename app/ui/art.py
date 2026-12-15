@@ -15,22 +15,66 @@ def _svg(markup: str) -> str:
     return "\n".join(line for line in markup.splitlines() if line.strip())
 
 
-def logo(size: int = 42) -> str:
+def monogram(size: int = 42, *, uid: str = "a") -> str:
+    """Original CG monogram inside a dimensional navy/metallic-blue shield.
+
+    The mark is drawn from primitives rather than copied from any existing
+    brand. ``uid`` keeps gradient ids unique when several marks share a page.
+    """
+    grad = f"cgMonoGrad{uid}"
+    edge = f"cgMonoEdge{uid}"
+    shine = f"cgMonoShine{uid}"
     return _svg(f"""
 <svg width="{size}" height="{size}" viewBox="0 0 64 64" fill="none"
-     xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CyberScamDetection logo">
+     xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CG Smart Shield monogram">
   <defs>
-    <linearGradient id="csLogoGrad" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#22D3EE"/><stop offset="1" stop-color="#3B82F6"/>
+    <linearGradient id="{grad}" x1="9" y1="5" x2="55" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7DD3FC"/><stop offset="0.42" stop-color="#3B82F6"/>
+      <stop offset="0.78" stop-color="#1D4ED8"/><stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="{edge}" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B1B33"/><stop offset="1" stop-color="#030A14"/>
+    </linearGradient>
+    <linearGradient id="{shine}" x1="18" y1="8" x2="46" y2="34" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E0F2FE" stop-opacity=".55"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <path d="M32 4 56 14v18c0 14-10 24-24 28C18 56 8 46 8 32V14L32 4Z"
-        stroke="url(#csLogoGrad)" stroke-width="2.6"
-        fill="rgba(34,211,238,0.07)"/>
-  <circle cx="32" cy="31" r="22" stroke="rgba(59,130,246,0.35)"
-          stroke-width="1" stroke-dasharray="2 6"/>
-  <path d="m22 32 7 7 14-16" stroke="url(#csLogoGrad)" stroke-width="3.6"
-        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 3.2 58 13.6v19.9C58 49.4 47.2 61 32 64 16.8 61 6 49.4 6 33.5V13.6L32 3.2Z"
+        fill="url(#{edge})" stroke="url(#{grad})" stroke-width="2.4"/>
+  <path d="M32 8.4 52.8 16.6v16.6C52.8 44.8 44.6 54 32 56.8 19.4 54 11.2 44.8 11.2 33.2V16.6L32 8.4Z"
+        fill="rgba(30,64,175,.16)" stroke="rgba(125,211,252,.34)" stroke-width="1"/>
+  <path d="M15 15.5 32 9.2l17 6.3-5.4 2.6L32 13.6l-11.6 4.5L15 15.5Z"
+        fill="url(#{shine})"/>
+  <path d="M27 24a8.6 8.6 0 1 0 0 17.2" stroke="url(#{grad})" stroke-width="3.3"
+        stroke-linecap="round"/>
+  <path d="M48.2 24a8.6 8.6 0 1 0 0 17.2v-8.6h-7" stroke="url(#{grad})"
+        stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="32.6" r="24.5" stroke="rgba(34,211,238,.22)"
+          stroke-width=".8" stroke-dasharray="1.5 5"/>
+</svg>
+""")
+
+
+def logo(size: int = 42) -> str:
+    """Backward-compatible name used by the brand bar and pages."""
+    return monogram(size, uid=f"l{size}")
+
+
+def loader(size: int = 64) -> str:
+    """Central loading mark, used only while real analysis is running."""
+    return _svg(f"""
+<svg class="cg-loader-svg" width="{size}" height="{size}" viewBox="0 0 80 80"
+     fill="none" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="Analysing">
+  <circle cx="40" cy="40" r="35" stroke="rgba(34,211,238,.16)" stroke-width="3"/>
+  <circle class="cg-loader-ring" cx="40" cy="40" r="35" stroke="#22D3EE"
+          stroke-width="3" stroke-linecap="round" stroke-dasharray="58 162"/>
+  <path d="M40 18 56 24.4v12.2C56 46.3 49.3 54 40 56 30.7 54 24 46.3 24 36.6V24.4L40 18Z"
+        fill="rgba(15,28,45,.9)" stroke="#38BDF8" stroke-width="1.6"/>
+  <path d="M35.6 30.4a4.6 4.6 0 1 0 0 9.2" stroke="#7DD3FC" stroke-width="2.1"
+        stroke-linecap="round"/>
+  <path d="M47 30.4a4.6 4.6 0 1 0 0 9.2v-4.6h-3.8" stroke="#7DD3FC"
+        stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 """)
 

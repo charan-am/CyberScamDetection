@@ -46,7 +46,7 @@ def _clear_callback() -> None:
 def render(go) -> None:
     st.markdown(
         c.page_intro(
-            "AI CyberGuardian · Assistant",
+            "CG Smart Shield · Assistant",
             "Ask a cyber-safety question, get curated guidance",
             "A local knowledge-based assistant grounded in official Indian reporting "
             "channels and plain safety steps. It does not call an external AI model, "

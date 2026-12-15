@@ -202,7 +202,7 @@ def render(go) -> None:
     st.markdown(
         c.page_intro(
             "About · evidence and limits",
-            "AI CyberGuardian, built honestly",
+            "CG Smart Shield, built honestly",
             "CyberScamDetection is the AI-Based Cyber Scam Detection and Awareness "
             "System by Charan A M. This section holds the project story, dataset "
             "attribution, measured performance, architecture and known limitations.",

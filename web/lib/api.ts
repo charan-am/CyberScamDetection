@@ -1,0 +1,89 @@
+import type { MessageKind, ScanResult } from "./types";
+
+/**
+ * Browser requests go to the same origin under /pyapi and Next rewrites them to
+ * the Python API. NEXT_PUBLIC_API_BASE is only for unusual deployments that
+ * choose to expose the API origin directly (CORS then applies).
+ */
+const BASE = (process.env.NEXT_PUBLIC_API_BASE || "/pyapi").replace(/\/$/, "");
+const TIMEOUT_MS = 25_000;
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(`${BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+      cache: "no-store",
+      credentials: "omit",
+    });
+    if (!response.ok) {
+      let detail = "The analysis service could not complete this request.";
+      try {
+        const data = (await response.json()) as { detail?: string };
+        if (data && typeof data.detail === "string") {
+          detail = data.detail;
+        }
+      } catch {
+        // Keep the generic message.
+      }
+      throw new ApiError(detail, response.status);
+    }
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiError(
+        "The request timed out. Nothing was retried automatically.",
+        0,
+      );
+    }
+    throw new ApiError(
+      "The analysis service is unreachable. Check your connection and try again.",
+      0,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function scanMessage(
+  kind: MessageKind,
+  text: string,
+): Promise<ScanResult> {
+  return postJson<ScanResult>("/v3/scan", {
+    kind,
+    text,
+    consent_reputation: false,
+  });
+}
+
+export function scanUrl(url: string): Promise<ScanResult> {
+  return postJson<ScanResult>("/v3/scan", {
+    kind: "url",
+    text: url,
+    consent_reputation: false,
+  });
+}
+
+export function scanQrPayload(
+  payload: string,
+  consentReputation = false,
+): Promise<ScanResult> {
+  return postJson<ScanResult>("/v3/qr-text", {
+    payload,
+    consent_reputation: consentReputation,
+  });
+}

@@ -1,13 +1,22 @@
-# Deployment readiness — Streamlit and FastAPI
+# Deployment readiness — V3.2 on Vercel, Streamlit fallback
 
-Date: 2026-12-12
+Date: 2026-12-12 (V3.0 notes); updated 2026-12-15 for V3.2
 
-Targets:
+**V3.2 hosting decision: Vercel only.** The primary `CG Smart Shield` V3.2 site is
+the Next.js frontend in `web/` with the FastAPI engine in `api/`, deployed as two
+Vercel Services in one project from the root `vercel.json`. See
+`docs/vercel-deployment.md` for the architecture, environment variables, commands,
+verification checklist and current blockers (no hosted Vercel deployment exists yet).
+
+The Streamlit app documented below is **retained as the live V3.0 fallback** until a
+hosted Vercel deployment is verified and approved. The old independent Docker backend
+deployment is no longer a target; treat any references to it below as historical
+V3.0/V3.1 notes.
+
+Original V3.0 targets (fallback only):
 
 - Streamlit Community Cloud, Python 3.12 or 3.14, single entry point
-  `app/streamlit_app.py`;
-- an independent HTTPS deployment of the FastAPI backend in
-  `backend/Dockerfile`, used by the Android app.
+  `app/streamlit_app.py`.
 
 No paid APIs, no external inference service, no credentials are required by the
 code. No hosting account or credential is assumed in these instructions.

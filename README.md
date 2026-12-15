@@ -1,4 +1,4 @@
-# AI CyberGuardian — Personal Cybersecurity Ecosystem (V3.1)
+# CG Smart Shield — CyberScamDetection (V3.2)
 
 An explainable machine-learning application that classifies English SMS messages as
 ordinary (ham) or scam-like (spam), explains the model's decision, and helps Indian
@@ -9,30 +9,40 @@ respond after a fraud attempt.
 
 The project was built as a PBL (project-based learning) submission. It is a genuine
 end-to-end ML system: a real public dataset, reproducible training, a checksummed model
-artifact, a tested Streamlit interface, a native Android client, a local-first browser
+artifact, a tested browser interface, a native Android client, a local-first browser
 extension, and documented performance measured on held-out data. No metric in this
 repository is invented.
 
-V3.1 is **AI CyberGuardian: Smart Protection and UI Simplification**. The production
-English SMS model is unchanged. V3.1 makes the public site five sections, adds Android
-Share & Analyze and a browser selection check, broadens the reviewed rule set, and keeps
-every model, rule, URL, OCR and QR layer visibly separate. No single "fraud probability"
-is claimed across channels because no model was validated on them.
+V3.2 is **CG Smart Shield**. The production English SMS model and its artifact are
+unchanged. V3.2 brings CG branding, a four-section interface, a Next.js/React/TypeScript
+frontend on Vercel that talks to the existing FastAPI engine through Vercel Services,
+local-first Android notifications and browser checks, and document/QR extraction that
+runs inside the browser where server-side binaries are unavailable. Every model, rule,
+URL, OCR and QR layer stays visibly separate; no single "fraud probability" is claimed
+across channels because no model was validated on them, and no result says a message is
+"safe".
+
+Hosting target: **Vercel only** (Hobby, one project with two services). The V3.0
+Streamlit app remains live at
+<https://charan-cyber-scam-detection.streamlit.app/> as a fallback until a hosted Vercel
+deployment is verified by the owner. See `docs/vercel-deployment.md` and
+`docs/VERSION_RECOVERY.md`.
 
 ---
 
 ## What the application does
 
-Five user-facing sections, routed with `?page=` query parameters and a responsive
-primary navigation bar in one Streamlit app. Every V3.0 deep link still resolves.
+Four user-facing sections in the V3.2 web app (`web/`, Next.js App Router):
 
 | Section | Contents |
 |---|---|
-| **Home** | One promise, one primary scan action, six quick scans, one Android/browser protection section and emergency reporting |
-| **Scan** | Check SMS, WhatsApp text, e-mail text, a URL, a screenshot or a QR image. Outcome first, then indicators, next action and model detail in an expander |
-| **Protection** | Android Share & Analyze, browser extension, privacy boundaries, install/usage steps, family and accessibility guidance |
-| **Learn** | Local assistant, six-lesson Academy, awareness library, curated advisories and the incident checklist |
-| **About** | Developer, dataset attribution, measured performance, architecture, privacy and known limitations |
+| **Home** | "Stay alert. Stay protected.", three scan groups, protection cards, emergency help and expandable evidence notes |
+| **Scan** | Messages (SMS, WhatsApp, email, other text), Links, Images & QR (browser OCR and QR decode, with editable extracted text). Outcome first, then why, then the next action |
+| **Protection** | Android Share & Analyze, CG Shield browser extension, accessibility toggles, privacy table and emergency steps |
+| **Resources** | Practical guidance, verified external research and government channels, plus this project's dataset attribution, own measurements and limits |
+
+The Streamlit V3.2 interface in `app/` keeps the same four sections as a fallback and
+for local use; legacy V3.0/V3.1 page links are mapped.
 
 The analysis layers are deliberately kept separate and labelled in the interface:
 
@@ -43,10 +53,11 @@ The analysis layers are deliberately kept separate and labelled in the interface
 3. **Structural URL analysis** — host, registered domain, credentials, punycode, odd
    ports, shorteners and look-alikes. URLs are never fetched, so the app cannot be used
    for SSRF, and HTTPS is never treated as trust.
-4. **Optional local OCR/QR** — bounded image validation, local Tesseract extraction
-   (English `eng` only) and OpenCV QR decoding when the optional tools are installed,
-   with an explicit manual fallback when they are not. Images are processed locally
-   and are not retained.
+4. **Local-first OCR/QR** — bounded image validation. On Vercel the API has no
+   Tesseract binary, OpenCV or pyzbar, so screenshots are read with Tesseract.js and QR
+   codes with jsQR **inside the browser** using self-hosted assets; only the extracted
+   text or decoded payload is sent for analysis. The Streamlit fallback still uses
+   local Tesseract/OpenCV when installed. Images are never uploaded or retained.
 5. **Curated awareness and incident guidance** — from `content/*.json` and the local
    knowledge base, independent of every model.
 
@@ -89,9 +100,39 @@ python scripts\train_model.py
 python scripts\verify_artifact.py
 ```
 
-`python -m pytest` runs the full suite (415 tests). The expected result is
-`415 passed, 1 warning`; the warning is a third-party Starlette/httpx
+`python -m pytest` runs the full suite (437 tests). The expected result is
+`437 passed, 1 warning`; the warning is a third-party Starlette/httpx
 deprecation note, not project code.
+
+### Vercel web app (Next.js + FastAPI service)
+
+V3.2's primary host is Vercel. One project declares two **Vercel Services** in the
+root `vercel.json`: `frontend` (`web/`, Next.js) and `backend` (`api/`, FastAPI,
+private via the `BACKEND_URL` service binding). `/api/*` is the public API prefix for
+post-deploy Android/extension configuration; `/pyapi/*` is the Next.js server-side
+bridge used by the browser. See `docs/vercel-deployment.md`.
+
+```cmd
+:: after changing Python code, regenerate the self-contained api/ service copy
+python tools\sync_vercel_api.py
+
+:: frontend checks and production build
+cd web
+npm.cmd ci
+npm.cmd run typecheck
+npm.cmd run build
+cd ..
+
+:: local production-style run (API terminal, then web terminal)
+.venv\Scripts\python.exe -m uvicorn scamdetector.api:app --host 127.0.0.1 --port 8001
+set BACKEND_URL=http://127.0.0.1:8001
+npm.cmd --prefix web start -- -p 3005
+```
+
+Server-side Tesseract/OpenCV/pyzbar are not installed in the Vercel function, so the
+web app uses browser-side OCR (Tesseract.js) and QR decoding (jsQR) with self-hosted
+assets in `web/public/tesseract`. A hosted Vercel deployment has **not** been created
+or verified yet; `docs/vercel-deployment.md` lists the exact remaining steps.
 
 ### Android app, browser extension and HTTP API
 

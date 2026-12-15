@@ -15,11 +15,18 @@ const checkUrl = document.getElementById("check-url");
 const urlShown = document.getElementById("url-shown");
 const selectionBanner = document.getElementById("selection-banner");
 
+const protectionState = document.getElementById("protection-state");
+const pauseProtection = document.getElementById("pause-protection");
+const toggleProtection = document.getElementById("toggle-protection");
+const disabledBanner = document.getElementById("disabled-banner");
+
 const result = document.getElementById("result");
 const resultKind = document.getElementById("result-kind");
 const resultBadge = document.getElementById("result-badge");
 const resultSummary = document.getElementById("result-summary");
 const resultNote = document.getElementById("result-note");
+const resultAction = document.getElementById("result-action");
+const resultActionText = document.getElementById("result-action-text");
 const findingList = document.getElementById("finding-list");
 const emptyFindings = document.getElementById("empty-findings");
 
@@ -35,10 +42,72 @@ const hostedFindings = document.getElementById("hosted-findings");
 const hostedActions = document.getElementById("hosted-actions");
 
 const URL_NOTE =
-  "Structural analysis only — reputation not checked. HTTPS alone is not treated as trust, and the address was not opened.";
+  "Structural analysis only - reputation not checked. HTTPS alone is not treated as trust, and the address was not opened.";
 const TEXT_NOTE =
   "Rule-based findings only. The English SMS model is not used here, so no fraud probability is shown.";
 const MAX_SELECTION_CHARS = 4000;
+const STATE_DEFAULTS = { enabled: true, paused: false };
+const STATE_KEY = "cg-shield-state";
+
+let state = { ...STATE_DEFAULTS };
+
+function hasExtensionStorage() {
+  return Boolean(
+    globalThis.chrome && chrome.storage && chrome.storage.local
+  );
+}
+
+async function loadState() {
+  if (hasExtensionStorage()) {
+    try {
+      const stored = await chrome.storage.local.get(STATE_DEFAULTS);
+      return { ...STATE_DEFAULTS, ...stored };
+    } catch {
+      return { ...STATE_DEFAULTS };
+    }
+  }
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    return raw ? { ...STATE_DEFAULTS, ...JSON.parse(raw) } : { ...STATE_DEFAULTS };
+  } catch {
+    return { ...STATE_DEFAULTS };
+  }
+}
+
+async function saveState(next) {
+  state = { ...STATE_DEFAULTS, ...next };
+  if (hasExtensionStorage()) {
+    await chrome.storage.local.set(state);
+  } else {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    } catch {
+      /* The popup still works for this session. */
+    }
+  }
+  applyState();
+}
+
+function applyState() {
+  protectionState.textContent = !state.enabled
+    ? "Protection is off"
+    : state.paused
+      ? "Protection is paused"
+      : "Protection is on";
+  pauseProtection.textContent = state.paused ? "Resume" : "Pause";
+  pauseProtection.disabled = !state.enabled;
+  toggleProtection.textContent = state.enabled ? "Turn off" : "Turn on";
+  disabledBanner.hidden = state.enabled;
+  checkMessage.disabled = !state.enabled;
+  checkUrl.disabled = !state.enabled;
+  messageText.disabled = !state.enabled;
+  if (!state.enabled) {
+    result.hidden = true;
+    hostedResult.hidden = true;
+    hostedStatus.textContent = "Protection is off. Turn it on to send anything.";
+  }
+  updateHostedPreview();
+}
 
 function clearFindings() {
   while (findingList.firstChild) {
@@ -78,12 +147,35 @@ function renderFinding(finding) {
   return item;
 }
 
-function render(kindLabel, badge, analysis, note) {
+function nextStep(analysis, kind) {
+  const high = analysis.findings.some((item) => item.severity === "high");
+  const medium = analysis.findings.some((item) => item.severity === "medium");
+  if (kind === "url") {
+    if (high || medium) {
+      return "Do not sign in or pay from this link. Open the official app or type the address you already trust.";
+    }
+    return "No structural warning matched. Still open the official app or type the known address yourself before signing in.";
+  }
+  if (high) {
+    return "Do not pay, call back or share an OTP, PIN, CVV or password. Verify the sender using a contact detail you already trust.";
+  }
+  if (medium) {
+    return "Pause and verify the sender independently before replying or paying.";
+  }
+  return "No known pattern matched, but verify the sender before acting. Never share an OTP, PIN, CVV or password.";
+}
+
+function render(kindLabel, badge, analysis, note, kind) {
+  if (!state.enabled) {
+    return;
+  }
   result.hidden = false;
   resultKind.textContent = kindLabel;
   resultBadge.textContent = badge;
   resultSummary.textContent = analysis.summary;
   resultNote.textContent = note;
+  resultAction.hidden = false;
+  resultActionText.textContent = nextStep(analysis, kind);
 
   clearFindings();
   for (const finding of analysis.findings) {
@@ -120,11 +212,14 @@ function updateHostedPreview() {
   }
 
   const empty = payload.text.length === 0;
-  hostedSend.disabled = !endpointCheck.ok || !hostedConsent.checked || empty;
+  hostedSend.disabled =
+    !state.enabled || !endpointCheck.ok || !hostedConsent.checked || empty;
   if (truncated) {
     hostedStatus.textContent = `Only the first ${MAX_SELECTION_CHARS} characters would be sent.`;
-  } else if (!empty) {
+  } else if (!empty && state.enabled) {
     hostedStatus.textContent = `Review the ${payload.characters}-character body before sending.`;
+  } else if (!state.enabled) {
+    hostedStatus.textContent = "Protection is off. Turn it on to send anything.";
   } else {
     hostedStatus.textContent = "Paste or select some text first.";
   }
@@ -172,11 +267,14 @@ function applySelectionHash() {
   messageText.value = selected.slice(0, MAX_SELECTION_CHARS);
   selectionBanner.hidden = false;
   const analysis = analyseText(messageText.value);
-  render("Selected text check", "Local rules only", analysis, TEXT_NOTE);
+  render("Selected text check", "Local rules only", analysis, TEXT_NOTE, "text");
   updateHostedPreview();
 }
 
 checkMessage.addEventListener("click", () => {
+  if (!state.enabled) {
+    return;
+  }
   const analysis = analyseText(messageText.value);
   if (!analysis.valid) {
     result.hidden = false;
@@ -184,20 +282,25 @@ checkMessage.addEventListener("click", () => {
     resultBadge.textContent = "Nothing scanned";
     resultSummary.textContent = "Paste a message first.";
     resultNote.textContent = "Nothing was sent anywhere.";
+    resultAction.hidden = true;
     clearFindings();
     emptyFindings.hidden = true;
     return;
   }
-  render("Message check", "Rule-based only", analysis, TEXT_NOTE);
+  render("Message check", "Rule-based only", analysis, TEXT_NOTE, "text");
 });
 
 checkUrl.addEventListener("click", () => {
+  if (!state.enabled) {
+    return;
+  }
   if (!globalThis.chrome || !chrome.tabs || typeof chrome.tabs.query !== "function") {
     result.hidden = false;
     resultKind.textContent = "URL structure check";
     resultBadge.textContent = "Unavailable";
     resultSummary.textContent = "This browser context cannot read the active tab address.";
     resultNote.textContent = "Open the extension from the toolbar and try again.";
+    resultAction.hidden = true;
     clearFindings();
     emptyFindings.hidden = true;
     return;
@@ -213,6 +316,7 @@ checkUrl.addEventListener("click", () => {
       resultSummary.textContent =
         "This page does not expose an address (browser and settings pages are protected).";
       resultNote.textContent = "Paste a web address into a message above to check it instead.";
+      resultAction.hidden = true;
       clearFindings();
       emptyFindings.hidden = true;
       urlShown.hidden = true;
@@ -221,7 +325,13 @@ checkUrl.addEventListener("click", () => {
 
     urlShown.hidden = false;
     urlShown.textContent = address;
-    render("URL structure check", "Structure only", analyseUrl(address), URL_NOTE);
+    render(
+      "URL structure check",
+      "Structure only",
+      analyseUrl(address),
+      URL_NOTE,
+      "url"
+    );
   });
 });
 
@@ -229,6 +339,10 @@ hostedEndpoint.addEventListener("input", updateHostedPreview);
 hostedConsent.addEventListener("change", updateHostedPreview);
 
 hostedSend.addEventListener("click", async () => {
+  if (!state.enabled) {
+    hostedStatus.textContent = "Protection is off. Turn it on first.";
+    return;
+  }
   const endpointCheck = validateHostedEndpoint(hostedEndpoint.value);
   if (!endpointCheck.ok) {
     hostedStatus.textContent = endpointCheck.reason;
@@ -245,7 +359,7 @@ hostedSend.addEventListener("click", async () => {
   }
 
   hostedSend.disabled = true;
-  hostedStatus.textContent = "Requesting permission for this endpoint…";
+  hostedStatus.textContent = "Requesting permission for this endpoint...";
   const permission = await requestHostPermission(endpointCheck.endpoint);
   if (!permission.ok) {
     hostedStatus.textContent =
@@ -254,7 +368,7 @@ hostedSend.addEventListener("click", async () => {
     return;
   }
 
-  hostedStatus.textContent = "Sending the reviewed text…";
+  hostedStatus.textContent = "Sending the reviewed text...";
   try {
     const response = await sendHosted(endpointCheck.endpoint, payload);
     showHostedResult(response);
@@ -267,6 +381,17 @@ hostedSend.addEventListener("click", async () => {
         : `Hosted check failed: ${error && error.message ? error.message : "unknown error"}`;
     hostedSend.disabled = false;
   }
+});
+
+pauseProtection.addEventListener("click", () => {
+  if (!state.enabled) {
+    return;
+  }
+  saveState({ ...state, paused: !state.paused });
+});
+
+toggleProtection.addEventListener("click", () => {
+  saveState({ ...state, enabled: !state.enabled, paused: false });
 });
 
 clearAll.addEventListener("click", () => {
@@ -292,5 +417,11 @@ messageText.addEventListener("keydown", (event) => {
 
 messageText.addEventListener("input", updateHostedPreview);
 
-applySelectionHash();
-updateHostedPreview();
+async function start() {
+  state = await loadState();
+  applyState();
+  applySelectionHash();
+  updateHostedPreview();
+}
+
+start();

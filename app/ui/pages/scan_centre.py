@@ -11,19 +11,78 @@ from scamdetector.engine import InputValidationError, UniversalAnalysis, analyze
 from scamdetector.indicators import LANGUAGE_COVERAGE
 from scamdetector.predict import ArtifactError
 
-from .. import components as c, content, v3components as v3
+from .. import art, components as c, content, v3components as v3
 
 _MODE_KEY = "scan_mode"
-#: The six public scanners. SMS, WhatsApp and email share one text box and one
-#: result renderer, but the channel label is kept explicit so the UI never
-#: implies that the SMS model was applied to WhatsApp or email.
-_MODES = ("SMS", "WhatsApp", "Email", "URL", "Screenshot", "QR")
-_KIND_BY_MODE = {"SMS": "sms", "WhatsApp": "whatsapp", "Email": "email"}
+_GROUP_KEY = "scan_group"
+#: Three public groups, six scanners. SMS, WhatsApp, other chat text and email
+#: share one text box and one result renderer, but the channel label is kept
+#: explicit so the UI never implies the SMS model was applied to the others.
+_GROUPS = {
+    "Messages": ("SMS", "WhatsApp", "Email", "Other text"),
+    "Links": ("URL",),
+    "Images & QR": ("Screenshot", "QR"),
+}
+_MODES = tuple(mode for modes in _GROUPS.values() for mode in modes)
+_KIND_BY_MODE = {
+    "SMS": "sms",
+    "WhatsApp": "whatsapp",
+    "Email": "email",
+    "Other text": "whatsapp",
+}
 _PLACEHOLDER_BY_MODE = {
     "SMS": "Paste the SMS here…",
     "WhatsApp": "Paste the WhatsApp message here…",
     "Email": "Paste the email text here…",
+    "Other text": "Paste the chat message here…",
 }
+
+
+def _outcome(result: UniversalAnalysis) -> tuple[str, str, str, str]:
+    """Return (headline, why, next action, tone) in plain language.
+
+    The wording never asserts that an input is safe. ``tone`` only changes the
+    accent colour; text and icons carry the meaning.
+    """
+    high = sum(1 for item in result.indicators if item.severity == "high")
+    medium = sum(1 for item in result.indicators if item.severity == "medium")
+    flagged = bool(result.model is not None and result.model.flagged)
+    action = (
+        result.safety_actions[0]
+        if result.safety_actions
+        else "Do not pay or share a code until you verify the sender independently."
+    )
+
+    if flagged or high:
+        headline = "Possible scam — please be careful."
+        if flagged:
+            why = (
+                "The English SMS model flagged this text"
+                + (f" and {high} strong rule warning sign(s) also matched." if high else ".")
+                + " This is a warning, not a final verdict."
+            )
+        else:
+            why = (
+                f"{high} strong warning sign(s) matched fixed rules"
+                + (f", plus {medium} weaker sign(s)." if medium else ".")
+                + " A rule match is not proof of fraud, but it deserves a pause."
+            )
+        tone = "danger"
+    elif medium:
+        headline = "Some warning signs — check before you act."
+        why = (
+            f"{medium} warning sign(s) matched fixed rules. None of them proves fraud, "
+            "and this project cannot confirm who sent the message."
+        )
+        tone = "warn"
+    else:
+        headline = "No obvious scam pattern found — still verify."
+        why = (
+            "Fixed rules found no OTP, payment, prize, job, investment, impersonation "
+            "or link pattern. Absence of a pattern is not proof that a message is safe."
+        )
+        tone = "warn"
+    return headline, why, action, tone
 
 
 def _set_example(text: str) -> None:
@@ -49,6 +108,11 @@ def _invalidate() -> None:
 def _run(kind: str, text: str = "", image: bytes | None = None, *, consent: bool = False, assume_sms: bool = False) -> UniversalAnalysis | None:
     try:
         with st.spinner("Analysing in memory…"):
+            st.markdown(
+                f'<div class="cg-loader">{art.loader(58)}'
+                '<div class="cg-loader-text">Running local checks…</div></div>',
+                unsafe_allow_html=True,
+            )
             result = analyze_input(
                 kind,
                 text=text,
@@ -71,7 +135,12 @@ def _run(kind: str, text: str = "", image: bytes | None = None, *, consent: bool
 
 
 def _render_result(result: UniversalAnalysis) -> None:
-    # 1. Outcome first: what kind of answer this is, then the clearest signal.
+    # 1. Outcome first: plain-language result, then why, then the next action.
+    headline, why, action, tone = _outcome(result)
+    st.markdown(
+        c.outcome_card(headline, why, action, tone),
+        unsafe_allow_html=True,
+    )
     st.markdown(v3.analysis_overview(result), unsafe_allow_html=True)
 
     if result.model is not None:
@@ -234,13 +303,14 @@ def _message_mode(mode: str) -> None:
         unsafe_allow_html=True,
     )
     st.caption(
-        "Only the SMS scanner receives the trained English model score. WhatsApp "
-        "and email use the independent rules and URL structure only."
+        "Only the SMS scanner receives the trained English model score. WhatsApp, "
+        "other chat text and email use the independent rules and URL structure only."
     )
     if "scan_text" not in st.session_state:
         st.session_state.scan_text = ""
+    field_label = "Chat text" if mode == "Other text" else f"{mode} text"
     text = st.text_area(
-        f"{mode} text",
+        field_label,
         key="scan_text",
         height=190,
         max_chars=config.MAX_MESSAGE_CHARS,
@@ -509,11 +579,11 @@ def _qr_mode() -> None:
 def render(go) -> None:
     st.markdown(
         c.page_intro(
-            "Scan · six inputs, separate evidence",
+            "Scan · three groups, separate evidence",
             "Check it before you click",
-            "SMS, WhatsApp, email, a link, a screenshot or a QR code. Each scanner "
-            "labels what it can and cannot tell you, and only SMS receives the "
-            "trained English model score.",
+            "Messages (SMS, WhatsApp, email or other text), a link, or an image/QR "
+            "code. Each scanner labels what it can and cannot tell you, and only "
+            "SMS receives the trained English model score.",
         ),
         unsafe_allow_html=True,
     )
@@ -539,17 +609,41 @@ def render(go) -> None:
             "was trained or evaluated."
         )
 
-    # A V3.0 browser tab may still hold the old "Message" value.
-    if st.session_state.get(_MODE_KEY) not in _MODES:
-        st.session_state[_MODE_KEY] = "SMS"
+    # An earlier tab may still hold a mode but no group. Infer the group so a
+    # deep link such as ?page=scan opens the scanner the visitor last used.
+    if st.session_state.get(_GROUP_KEY) not in _GROUPS:
+        previous = st.session_state.get(_MODE_KEY)
+        inferred = next(
+            (name for name, modes in _GROUPS.items() if previous in modes),
+            "Messages",
+        )
+        st.session_state[_GROUP_KEY] = inferred
 
-    mode = st.radio(
-        "Scanner",
-        _MODES,
-        key=_MODE_KEY,
+    group = st.radio(
+        "What do you have?",
+        list(_GROUPS),
+        key=_GROUP_KEY,
         horizontal=True,
         label_visibility="collapsed",
     )
+    options = _GROUPS[group]
+    if len(options) > 1:
+        if st.session_state.get(_MODE_KEY) not in options:
+            st.session_state[_MODE_KEY] = options[0]
+        mode = st.radio(
+            "Input type",
+            list(options),
+            key=_MODE_KEY,
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+    else:
+        mode = options[0]
+    if group == "Messages":
+        st.caption(
+            "Other text uses the same fixed rules as WhatsApp. No model score is "
+            "produced for WhatsApp, other chat text or email."
+        )
     st.markdown("<div class='cs-mt'></div>", unsafe_allow_html=True)
     if mode in _KIND_BY_MODE:
         _message_mode(mode)

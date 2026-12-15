@@ -12,7 +12,7 @@ from .. import components as c, v3components as v3
 def render(go) -> None:
     st.markdown(
         c.page_intro(
-            "AI CyberGuardian · Incident Response",
+            "CG Smart Shield · Incident Response",
             "I think I have been scammed",
             "Get a calm, locally generated checklist. Only structured choices are "
             "collected: no account number, OTP, image or free-text statement is "

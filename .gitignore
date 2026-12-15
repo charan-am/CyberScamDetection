@@ -38,3 +38,15 @@ Thumbs.db
 # Internal browser-verification scripts and local QA screenshots.
 # They are development evidence, not part of the public website release.
 verification/
+
+# Node / Next.js frontend and Vercel local state
+node_modules/
+web/.next/
+web/out/
+*.tsbuildinfo
+.vercel/
+
+# Local environment files (never commit secrets)
+.env
+.env.*
+!.env.example

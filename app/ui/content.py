@@ -1,10 +1,10 @@
-"""Static presentation copy shared by the eight sections."""
+"""Static presentation copy shared by the four sections."""
 
 from __future__ import annotations
 
 #: Size of the automated Python suite at this release. Updated only after the
 #: full suite has actually been run.
-TEST_COUNT = 415
+TEST_COUNT = 419
 
 EXAMPLES = (
     {

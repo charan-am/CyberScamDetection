@@ -1,4 +1,4 @@
-"""Protection · browser extension: install, use and data boundaries."""
+"""Protection · CG Shield browser extension: install, use and data boundaries."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from .. import components as c
 def render(go) -> None:
     st.markdown(
         c.section_header(
-            "Browser extension · Manifest V3",
-            "Analyze the text you select, nothing else",
-            "A user-triggered context-menu check for a suspicious sentence, SMS or "
-            "web address. There is no page reading, no background monitoring and no "
-            "automatic blocking.",
+            "CG Shield · Manifest V3",
+            "Check the text you select, nothing else",
+            "A user-triggered context-menu check for a message, a sentence or the "
+            "current page address. There is no page reading, no background "
+            "monitoring, no automatic blocking and no automatic link opening.",
         ),
         unsafe_allow_html=True,
     )
@@ -24,9 +24,10 @@ def render(go) -> None:
         st.markdown(
             c.callout(
                 "What it does",
-                "Right-click selected text and choose “Analyze with CyberGuardian”. "
-                "The popup also accepts pasted text or the current page address. "
-                "Checks run locally with the bundled rule engine.",
+                "Select text on WhatsApp Web, Gmail, Telegram Web, Google Messages "
+                "Web or an ordinary page, then choose Check selection with CG Shield. "
+                "The popup also accepts pasted text and can inspect the current page "
+                "address after you press its button.",
                 "good",
             ),
             unsafe_allow_html=True,
@@ -36,8 +37,9 @@ def render(go) -> None:
             c.callout(
                 "What it cannot see",
                 "It cannot read your inbox, chat history, form fields, cookies, "
-                "passwords or other tabs. A selection is used only for the one "
-                "analysis you trigger.",
+                "passwords or other tabs. It does not bypass WhatsApp or any site's "
+                "protections, and a selection is used only for the one check you "
+                "trigger.",
                 "warn",
             ),
             unsafe_allow_html=True,
@@ -45,8 +47,26 @@ def render(go) -> None:
 
     st.markdown(
         c.section_header(
+            "Controls",
+            "Turn it on, pause it or switch it off",
+            "The popup shows the current state. Pause removes the selection menu; "
+            "turn off stops all checks until you switch it back on.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        """
+- **On:** the selection menu is available and manual checks work.
+- **Paused:** no selection menu is added and automatic entry points stay quiet.
+  You can still open the popup yourself and resume.
+- **Off:** the popup explains that protection is off and refuses to check anything.
+"""
+    )
+
+    st.markdown(
+        c.section_header(
             "Permissions",
-            "Two narrow permissions, explained",
+            "Three narrow permissions, explained",
             "",
         ),
         unsafe_allow_html=True,
@@ -54,10 +74,10 @@ def render(go) -> None:
     st.markdown(
         c.defs(
             [
-                ("activeTab", "Lets the popup read the current page address after you click the toolbar icon."),
+                ("activeTab", "Lets the popup read the current page address only after you click the toolbar icon."),
                 ("contextMenus", "Adds the right-click item that passes the selected text."),
-                ("Optional host access", "Granted per HTTPS endpoint only when you use hosted analysis; refused by default and never all_urls."),
-                ("Storage", "None. No history, no settings sync and no analytics."),
+                ("storage", "Remembers only the on/paused/off state. No message text, history or settings sync."),
+                ("Optional host access", "Granted per HTTPS endpoint only when you use hosted analysis; never all_urls."),
                 ("Network", "Local by default. A hosted endpoint is optional, must be explicit HTTPS and is shown before sending."),
             ]
         ),
@@ -75,7 +95,7 @@ def render(go) -> None:
     st.code(
         "1. Open chrome://extensions (or edge://extensions)\n"
         "2. Turn on Developer mode\n"
-        "3. Choose “Load unpacked”\n"
+        "3. Choose Load unpacked\n"
         "4. Select the browser-extension folder in this repository",
         language=None,
     )
@@ -91,7 +111,7 @@ def render(go) -> None:
     st.markdown(
         """
 - **Selected text:** highlight a message or sentence, right-click, and choose
-  *Analyze with CyberGuardian*.
+  *Check selection with CG Shield*.
 - **Popup text:** click the toolbar icon and paste a message into the box.
 - **Current address:** click the toolbar icon and check the page address that is
   shown. The address is never fetched.
@@ -101,11 +121,12 @@ def render(go) -> None:
     st.markdown(
         c.callout(
             "Hosted analysis is opt-in",
-            "The extension is fully local by default. If you open the hosted panel, "
-            "you must enter a public HTTPS endpoint, review the exact JSON body, and "
-            "tick a consent box. The browser then asks for access to that one origin. "
-            "HTTP, loopback, private hosts and addresses with embedded credentials are "
-            "refused. No selection is transmitted silently.",
+            "The extension is fully local by default and works without a paid API. "
+            "If you open the hosted panel, you must enter a public HTTPS endpoint, "
+            "review the exact JSON body, and tick a consent box. The browser then "
+            "asks for access to that one origin. HTTP, loopback, private hosts and "
+            "addresses with embedded credentials are refused. No selection is "
+            "transmitted silently.",
             "warn",
         ),
         unsafe_allow_html=True,

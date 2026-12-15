@@ -1,12 +1,17 @@
 package com.charanam.cyberscamdetection;
 
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -33,7 +38,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Single-screen Android client for the AI CyberGuardian backend.
+ * Single-screen Android client for the CG Smart Shield backend.
  *
  * <p>Text shared from another app is shown for review and sent only after the
  * user taps a button. Images shared with the app are held in memory and uploaded
@@ -55,6 +60,8 @@ public final class MainActivity extends Activity {
     private static final String PREFS = "cyberguardian_settings";
     private static final String PREF_SENIOR = "senior_mode";
     private static final int MAX_IMAGE_BYTES = BackendClient.MAX_IMAGE_BYTES;
+    private static final int REQUEST_PICK_IMAGE = 7; 
+    private static final int REQUEST_NOTIFICATIONS = 8;
 
     private static final String[] CHANNELS = {"SMS", "WhatsApp", "E-mail", "URL"};
     private static final String[] CHANNEL_KINDS = {"sms", "whatsapp", "email", "url"};
@@ -77,6 +84,9 @@ public final class MainActivity extends Activity {
     private TextView imageSummary;
     private Button ocrButton;
     private Button qrButton;
+    private CheckBox smartConsent;
+    private TextView smartStatus;
+    private Button smartPauseButton;
 
     private byte[] sharedImage;
     private String sharedImageMime = "image/png";
@@ -99,6 +109,35 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        refreshSmartStatus();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_PICK_IMAGE && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+            if (uri == null) {
+                showStatus("No image was returned by the picker.", WARNING, true);
+                return;
+            }
+            String type = getContentResolver().getType(uri);
+            acceptImageUri(uri, type == null ? "image/*" : type, false);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_NOTIFICATIONS) {
+            refreshSmartStatus();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         generation++;
         executor.shutdownNow();
@@ -116,7 +155,7 @@ public final class MainActivity extends Activity {
         scroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        root.addView(text("AI CyberGuardian", 26, TEXT_PRIMARY, true));
+        root.addView(text("CG Smart Shield", 26, TEXT_PRIMARY, true));
 
         TextView subtitle = text(
                 "Review a message, link or image before you act. The app never opens a link "
@@ -271,6 +310,11 @@ public final class MainActivity extends Activity {
         redactHelp.setPadding(0, dp(2), 0, dp(4));
         root.addView(redactHelp, matchWrap());
 
+        Button pickButton = new Button(this);
+        pickButton.setText("Choose a screenshot");
+        pickButton.setOnClickListener(v -> pickScreenshot());
+        root.addView(pickButton, matchWrap());
+
         TextView privacy = text(
                 "Privacy: the app does not read your SMS inbox, does not save the message or image, "
                         + "and does not open links. Local rules run without a network. It sends only "
@@ -302,6 +346,8 @@ public final class MainActivity extends Activity {
         resultContainer.setOrientation(LinearLayout.VERTICAL);
         root.addView(resultContainer, matchWrap());
 
+        addSmartAlertsPanel(root);
+
         TextWatcher invalidator = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -321,6 +367,159 @@ public final class MainActivity extends Activity {
         backendInput.addTextChangedListener(invalidator);
 
         return scroll;
+    }
+
+    private void addSmartAlertsPanel(LinearLayout root) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(14), dp(14), dp(14), dp(14));
+        panel.setBackgroundColor(SURFACE);
+        LinearLayout.LayoutParams panelParams = matchWrap();
+        panelParams.setMargins(0, dp(22), 0, 0);
+        panel.setLayoutParams(panelParams);
+
+        panel.addView(text("CG Smart Alerts (experimental)", 17, ACCENT, true));
+
+        TextView explain = text(
+                "Optional automatic warning when a message arrives in an app you choose. "
+                        + "Only fixed local rules run on this phone. Message text is never saved, "
+                        + "logged or sent anywhere, and the original notification is never changed, "
+                        + "dismissed or blocked. Off by default. You can pause or revoke access at any time.",
+                12, TEXT_MUTED, false);
+        explain.setPadding(0, dp(6), 0, dp(8));
+        panel.addView(explain);
+
+        smartConsent = new CheckBox(this);
+        smartConsent.setText("I understand and want to enable this experimental check");
+        smartConsent.setTextColor(TEXT_PRIMARY);
+        smartConsent.setTextSize(scaled(12));
+        smartConsent.setChecked(SmartAlerts.enabled(this));
+        smartConsent.setOnCheckedChangeListener((button, checked) -> {
+            SmartAlerts.setEnabled(this, checked);
+            if (checked) {
+                requestNotificationsIfNeeded();
+                refreshSmartStatus();
+                if (!notificationAccessEnabled()) {
+                    openNotificationSettings();
+                }
+            } else {
+                SmartAlerts.setPaused(this, false);
+                refreshSmartStatus();
+            }
+        });
+        panel.addView(smartConsent, matchWrap());
+
+        smartStatus = text("", 12, TEXT_MUTED, false);
+        smartStatus.setPadding(0, dp(4), 0, dp(6));
+        panel.addView(smartStatus, matchWrap());
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        Button accessButton = new Button(this);
+        accessButton.setText("Notification access settings");
+        accessButton.setOnClickListener(v -> openNotificationSettings());
+        buttons.addView(accessButton, weighted());
+
+        smartPauseButton = new Button(this);
+        smartPauseButton.setText("Pause protection");
+        smartPauseButton.setOnClickListener(v -> {
+            if (!SmartAlerts.enabled(this)) {
+                showStatus("Turn on the experimental check first.", WARNING, true);
+                return;
+            }
+            SmartAlerts.setPaused(this, !SmartAlerts.paused(this));
+            if (SmartAlerts.paused(this)) {
+                NotificationManager manager =
+                        (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (manager != null) {
+                    manager.cancelAll();
+                }
+            }
+            refreshSmartStatus();
+        });
+        buttons.addView(smartPauseButton, weighted());
+        panel.addView(buttons, matchWrap());
+
+        panel.addView(label("Apps you allow"));
+        for (String[] candidate : SmartAlerts.CANDIDATES) {
+            CheckBox appBox = new CheckBox(this);
+            appBox.setText(candidate[0]);
+            appBox.setTextColor(TEXT_PRIMARY);
+            appBox.setTextSize(scaled(12));
+            appBox.setChecked(SmartAlerts.selectedApps(this).contains(candidate[1]));
+            appBox.setOnCheckedChangeListener((button, checked) -> {
+                SmartAlerts.setAppSelected(this, candidate[1], checked);
+                refreshSmartStatus();
+            });
+            panel.addView(appBox, matchWrap());
+        }
+
+        TextView note = text(
+                "Not included: chat history, hidden or secret notifications, OTPs, passwords, "
+                        + "other apps, or any attempt to read the screen. If a message has too little "
+                        + "text to check, use Share & Analyze instead. Alert rate is limited and "
+                        + "duplicate alerts are suppressed.",
+                11, TEXT_MUTED, false);
+        note.setPadding(0, dp(6), 0, 0);
+        panel.addView(note, matchWrap());
+
+        root.addView(panel, panelParams);
+        refreshSmartStatus();
+    }
+
+    private void refreshSmartStatus() {
+        if (smartStatus == null || smartPauseButton == null) {
+            return;
+        }
+        boolean enabled = SmartAlerts.enabled(this);
+        boolean paused = SmartAlerts.paused(this);
+        boolean access = notificationAccessEnabled();
+        int count = SmartAlerts.selectedApps(this).size();
+        String value;
+        if (!enabled) {
+            value = "Off. No notification is read.";
+        } else if (paused) {
+            value = "Paused. No notification is read until you tap Resume protection.";
+        } else if (!access) {
+            value = "Waiting for notification access. Open Android Settings and allow CG Smart Shield.";
+        } else if (count == 0) {
+            value = "On, but no app is selected yet.";
+        } else {
+            value = "On for " + count + " selected app"
+                    + (count == 1 ? "" : "s") + ". Local rules only; text is not stored.";
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED) {
+            value += " Android notifications are blocked, so no alert can appear.";
+        }
+        smartStatus.setText(value);
+        smartPauseButton.setText(paused ? "Resume protection" : "Pause protection");
+        smartPauseButton.setEnabled(enabled);
+    }
+
+    private boolean notificationAccessEnabled() {
+        String flat = Settings.Secure.getString(
+                getContentResolver(), "enabled_notification_listeners");
+        return flat != null && flat.contains(getPackageName() + "/");
+    }
+
+    private void openNotificationSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        } catch (RuntimeException exc) {
+            showStatus("This device has no notification-access settings screen. "
+                    + "Share & Analyze still works without it.", WARNING, true);
+        }
+    }
+
+    private void requestNotificationsIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                    new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_NOTIFICATIONS);
+        }
     }
 
     private void updateChannelHint(int position) {
@@ -381,6 +580,19 @@ public final class MainActivity extends Activity {
         if (intent == null) {
             return;
         }
+
+        // A CG Smart Alert opens the app with the message it already checked.
+        String alertText = intent.getStringExtra(SmartAlerts.EXTRA_ALERT_TEXT);
+        if (alertText != null && !alertText.trim().isEmpty()) {
+            String kind = intent.getStringExtra(SmartAlerts.EXTRA_ALERT_CHANNEL);
+            populateIncomingText(
+                    alertText,
+                    channelIndex(kind),
+                    "Opened from a CG Smart Alert. The text was checked locally on this "
+                            + "device and was not stored. Review it before acting.");
+            return;
+        }
+
         String action = intent.getAction();
         if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
             String multipleType = intent.getType();
@@ -389,6 +601,21 @@ public final class MainActivity extends Activity {
             }
             return;
         }
+
+        // Text selection (PROCESS_TEXT) passes only the selected text.
+        if (Intent.ACTION_PROCESS_TEXT.equals(action)) {
+            CharSequence selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+            if (selected == null || selected.toString().trim().isEmpty()) {
+                return;
+            }
+            populateIncomingText(
+                    selected.toString(),
+                    -1,
+                    "Selected text received. Review it, then run a local check. "
+                            + "Nothing is sent unless you choose hosted analysis.");
+            return;
+        }
+
         if (!Intent.ACTION_SEND.equals(action)) {
             return;
         }
@@ -410,7 +637,18 @@ public final class MainActivity extends Activity {
                     + "and paste it into the box below.", WARNING, true);
             return;
         }
-        String value = shared.toString().trim();
+        int guessed = guessChannel(shared.toString(), intent);
+        populateIncomingText(
+                shared.toString(),
+                guessed,
+                "Text received and previewed. Choose the channel if needed, then tap "
+                        + (offlineToggle.isChecked()
+                                ? "\"Run local check\" — no network request."
+                                : "\"Check with backend\" after ticking consent."));
+    }
+
+    private void populateIncomingText(String raw, int channelIndex, String status) {
+        String value = raw == null ? "" : raw.trim();
         if (value.length() > LocalRules.MAX_TEXT_CHARS) {
             value = value.substring(0, LocalRules.MAX_TEXT_CHARS);
         }
@@ -418,15 +656,22 @@ public final class MainActivity extends Activity {
         resultContainer.removeAllViews();
         messageInput.setText(value);
         messageInput.setSelection(messageInput.getText().length());
-        channelSpinner.setSelection(guessChannel(value, intent));
+        channelSpinner.setSelection(channelIndex >= 0 ? channelIndex : guessChannel(value, null));
         updateReviewSummary();
-        showStatus(
-                "Text received and previewed. Choose the channel if needed, then tap "
-                        + (offlineToggle.isChecked()
-                                ? "\"Run local check\" — no network request."
-                                : "\"Check with backend\" after ticking consent."),
-                TEXT_MUTED, true);
+        showStatus(status, TEXT_MUTED, true);
         messageInput.requestFocus();
+    }
+
+    private int channelIndex(String kind) {
+        if (kind == null) {
+            return -1;
+        }
+        for (int i = 0; i < CHANNEL_KINDS.length; i++) {
+            if (CHANNEL_KINDS[i].equals(kind)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private int guessChannel(String value, Intent intent) {
@@ -464,10 +709,14 @@ public final class MainActivity extends Activity {
                     + "or copy the visible text into the box.", ERROR, true);
             return;
         }
+        acceptImageUri(uri, type, multiple);
+    }
+
+    private void acceptImageUri(Uri uri, String type, boolean multiple) {
         byte[] data = null;
         try (InputStream input = getContentResolver().openInputStream(uri)) {
             if (input == null) {
-                showStatus("The shared image could not be opened.", ERROR, true);
+                showStatus("The image could not be opened.", ERROR, true);
                 return;
             }
             ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -484,11 +733,11 @@ public final class MainActivity extends Activity {
             }
             data = output.toByteArray();
         } catch (IOException | SecurityException exc) {
-            showStatus("The shared image could not be read.", ERROR, true);
+            showStatus("The image could not be read.", ERROR, true);
             return;
         }
         if (data == null || data.length == 0) {
-            showStatus("The shared image was empty.", ERROR, true);
+            showStatus("The image was empty.", ERROR, true);
             return;
         }
         String resolved = getContentResolver().getType(uri);
@@ -503,6 +752,24 @@ public final class MainActivity extends Activity {
                 multiple ? " (first image only)" : ""));
         showStatus("Image received. Nothing has been uploaded; choose OCR or QR, "
                 + "and the backend is contacted only for that action.", TEXT_MUTED, true);
+    }
+
+    private void pickScreenshot() {
+        Intent picker;
+        if (Build.VERSION.SDK_INT >= 33) {
+            picker = new Intent(MediaStore.ACTION_PICK_IMAGES);
+            picker.setType("image/*");
+        } else {
+            picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            picker.addCategory(Intent.CATEGORY_OPENABLE);
+            picker.setType("image/*");
+        }
+        try {
+            startActivityForResult(picker, REQUEST_PICK_IMAGE);
+        } catch (RuntimeException exc) {
+            showStatus("No system photo picker is available on this device. Share a "
+                    + "screenshot from the gallery instead.", WARNING, true);
+        }
     }
 
     private void runImage(String endpoint) {

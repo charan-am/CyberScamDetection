@@ -1,4 +1,4 @@
-"""Guards on the MV3 browser extension and its local-first V3.1 design.
+"""Guards on the MV3 browser extension and its local-first V3.2 design.
 
 Also runs the JavaScript rule-engine tests with Node when Node is available, so
 the extension is exercised at runtime rather than only inspected as text.
@@ -25,8 +25,8 @@ def manifest() -> dict:
 @pytest.mark.integration
 def test_manifest_is_mv3_and_minimal(manifest):
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "3.1.0"
-    assert manifest["permissions"] == ["activeTab", "contextMenus"]
+    assert manifest["version"] == "3.2.0"
+    assert manifest["permissions"] == ["activeTab", "contextMenus", "storage"]
     assert "host_permissions" not in manifest
     # Optional, ungranted by default: requested per endpoint only after a click.
     assert manifest["optional_host_permissions"] == ["https://*/*"]
@@ -51,7 +51,7 @@ def test_popup_and_icons_exist(manifest):
 @pytest.mark.integration
 def test_context_menu_is_selection_only_and_never_reads_pages():
     background = (EXT / "background.js").read_text(encoding="utf-8")
-    assert "Analyze with CyberGuardian" in background
+    assert "Check selection with CG Shield" in background
     assert 'contexts: ["selection"]' in background
     assert "selectionText" in background
     assert "chrome.contextMenus.create" in background
@@ -61,13 +61,15 @@ def test_context_menu_is_selection_only_and_never_reads_pages():
         "chrome.scripting",
         "chrome.cookies",
         "chrome.history",
-        "chrome.storage",
         "executeScript",
         "insertCSS",
         "fetch(",
         "XMLHttpRequest",
     ):
         assert forbidden not in background, forbidden
+    # Storage is used only for the on/paused/off state, never for message text.
+    assert "STATE_DEFAULTS" in background
+    assert "selectedText" not in background
 
 
 @pytest.mark.integration
@@ -81,7 +83,6 @@ def test_local_rule_surface_has_no_network_or_injection():
         "insertCSS",
         "chrome.cookies",
         "chrome.history",
-        "chrome.storage",
         "http://",
         "eval(",
         "new Function",
@@ -90,6 +91,15 @@ def test_local_rule_surface_has_no_network_or_injection():
         text = path.read_text(encoding="utf-8")
         for token in forbidden:
             assert token not in text, f"{token!r} found in {path.name}"
+    # Storage keeps only the on/paused/off state, never message text. The popup
+    # state write is always ``set(state)`` and the worker only reads it.
+    import re as _re
+
+    popup_text = (EXT / "popup.js").read_text(encoding="utf-8")
+    writes = _re.findall(r"chrome\.storage\.local\.set\(([^)]*)\)", popup_text)
+    assert writes == ["state"], writes
+    background_text = (EXT / "background.js").read_text(encoding="utf-8")
+    assert "chrome.storage.local.set(" not in background_text
     # Only the explicit hosted helper may contain fetch, and only over HTTPS.
     assert "fetch(" not in (EXT / "popup.js").read_text(encoding="utf-8")
     hosted = (EXT / "hosted.mjs").read_text(encoding="utf-8")
@@ -102,7 +112,10 @@ def test_local_rule_surface_has_no_network_or_injection():
 def test_hosted_mode_requires_review_and_consent():
     html = (EXT / "popup.html").read_text(encoding="utf-8")
     js = (EXT / "popup.js").read_text(encoding="utf-8")
-    assert "Analyze with CyberGuardian" in html
+    assert "CG Shield" in html
+    assert "Check selection with CG Shield" in (
+        (EXT / "background.js").read_text(encoding="utf-8")
+    )
     assert "Trusted HTTPS endpoint" in html
     assert "I have reviewed the text above and agree to send it" in html
     assert "Exact request body" in html
