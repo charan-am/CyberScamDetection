@@ -87,3 +87,19 @@ export function scanQrPayload(
     consent_reputation: consentReputation,
   });
 }
+
+export interface AssistantReply {
+  answer: string;
+  steps: string[];
+  sources: { name: string; url: string; note: string }[];
+  matched_topic: string;
+  match_quality: string;
+  note: string;
+  injection_detected: boolean;
+  external_ai_used: boolean;
+  knowledge_version: string;
+}
+
+export function askAssistant(question: string): Promise<AssistantReply> {
+  return postJson<AssistantReply>("/v3/assistant", { question });
+}

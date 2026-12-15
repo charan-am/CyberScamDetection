@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AssistantPanel } from "@/components/AssistantPanel";
 import { EmergencyCard } from "@/components/EmergencyCard";
 import { Tabs } from "@/components/Tabs";
 import { formatMetric, SMS_METRICS } from "@/lib/metrics";
@@ -128,6 +129,7 @@ const practical = (
       with a person or an official channel you already trust. Being slow is free;
       a fraudulent transfer usually is not.
     </p>
+    <AssistantPanel />
     <EmergencyCard />
   </div>
 );
