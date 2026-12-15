@@ -2,9 +2,7 @@ import type { ScanResult, Severity } from "@/lib/types";
 
 function toneFor(result: ScanResult): "danger" | "warn" | "good" {
   const high = result.indicators.some((item) => item.severity === "high");
-  const medium = result.indicators.some((item) => item.severity === "medium");
   if (result.model?.flagged || high) return "danger";
-  if (medium) return "warn";
   return "warn";
 }
 
@@ -14,7 +12,7 @@ function outcome(result: ScanResult): {
   action: string;
 } {
   const high = result.indicators.filter((item) => item.severity === "high").length;
-  const medium = result.indicators.filter((item) => item.severity === "medium").length;
+  const warn = result.indicators.filter((item) => item.severity === "warn").length;
   const flagged = Boolean(result.model?.flagged);
   const action =
     result.safety_actions[0] ||
@@ -26,14 +24,14 @@ function outcome(result: ScanResult): {
         (high ? ` and ${high} strong rule warning sign(s) also matched.` : ".") +
         " This is a warning, not a final verdict."
       : `${high} strong warning sign(s) matched fixed rules` +
-        (medium ? `, plus ${medium} weaker sign(s).` : ".") +
+        (warn ? `, plus ${warn} weaker sign(s).` : ".") +
         " A rule match is not proof of fraud, but it deserves a pause.";
     return { headline: "Possible scam — please be careful.", why, action };
   }
-  if (medium) {
+  if (warn > 0) {
     return {
       headline: "Some warning signs — check before you act.",
-      why: `${medium} warning sign(s) matched fixed rules. None of them proves fraud, and this project cannot confirm who sent the message.`,
+      why: `${warn} warning sign(s) matched fixed rules. None of them proves fraud, and this project cannot confirm who sent the message.`,
       action,
     };
   }

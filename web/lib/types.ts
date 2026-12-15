@@ -1,4 +1,4 @@
-export type Severity = "high" | "medium" | "low" | "info";
+export type Severity = "high" | "warn" | "info";
 
 export interface Indicator {
   code: string;

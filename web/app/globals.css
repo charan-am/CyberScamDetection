@@ -665,6 +665,7 @@ a:hover {
   border-left-color: var(--cg-danger);
 }
 
+.finding.warn,
 .finding.medium {
   border-left-color: var(--cg-warn);
 }
