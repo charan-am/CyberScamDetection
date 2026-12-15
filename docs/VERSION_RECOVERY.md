@@ -14,6 +14,7 @@ history or losing newer work.
 | V3.2 work branch | `feature/v3.2-smart-shield` | branched from `420c4e8` (V3.1 tip) |
 | V3.2 release branch | `release/v3.2.0` | final hosted-verified V3.2 commit |
 | V3.2 release tag | `v3.2.0` (annotated) | same commit as `release/v3.2.0`; created after hosted verification |
+| V3.2 deployed source | `f911823ec8426e8513ba261969281cfb9b2ab190` | production deployment `dpl_3XswhRQ8i2UinGKReFr7omudW2jn` |
 | Public V3.2 website | <https://cg-shield.vercel.app> | Vercel project `ekatva/cg-shield`, Hobby plan |
 | Public V3.2 API | <https://cg-shield.vercel.app/api> | same project, `/api/*` rewrite to the Python service |
 | Public V3.0 app | <https://charan-cyber-scam-detection.streamlit.app/> | still deployed from `master` at `b43d42a` as fallback |

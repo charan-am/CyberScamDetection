@@ -11,9 +11,13 @@ procedure.
 | Public API base | <https://cg-shield.vercel.app/api> |
 | Vercel project | `ekatva/cg-shield` (account `charan-am`, team `ekatva`) |
 | Plan | Hobby (free). No paid add-ons or external data stores |
-| Release branch | `release/v3.2.0` (same commit as the verified V3.2 tip) |
+| Release branch | `release/v3.2.0` |
 | Release tag | `v3.2.0` (annotated; created only after hosted verification) |
-| Deployment | Vercel CLI production deployment; see `docs/verification-v3.2.md` |
+| Deployed source commit | `f911823ec8426e8513ba261969281cfb9b2ab190` |
+| Production deployment | `dpl_3XswhRQ8i2UinGKReFr7omudW2jn` (`cg-shield-koe12yv4t-ekatva.vercel.app`) |
+
+The tag and release branch also contain later documentation-only edits; the web
+and API bundle is the one from `f911823`. See `docs/verification-v3.2.md`.
 
 The existing V3.0 Streamlit app stays live at
 <https://charan-cyber-scam-detection.streamlit.app/> as a fallback throughout.

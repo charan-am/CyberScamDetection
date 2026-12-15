@@ -95,12 +95,15 @@ can take much longer (see limitations).
 
 ## Deployment facts
 
+- Deployed source commit: `f911823ec8426e8513ba261969281cfb9b2ab190`.
+- Production deployment: `dpl_3XswhRQ8i2UinGKReFr7omudW2jn`, URL
+  <https://cg-shield-koe12yv4t-ekatva.vercel.app>, aliased to
+  <https://cg-shield.vercel.app>, ready on 2026-12-15.
 - First production deployment `dpl_AUh8yFrkZTY55BXAUHdZcLG2eS95` returned 404
   because `.vercelignore`'s unanchored `app/` pattern excluded `web/app/`.
 - Fix commit `055741e` anchors the patterns and adds a regression test.
-- Current production URL `https://cg-shield.vercel.app`; latest deployment
-  `https://cg-shield-mwi05hmv4-ekatva.vercel.app` during the verification run,
-  later replaced by the final release deployment recorded in the release report.
+- The release tag `v3.2.0` includes documentation-only commits after `f911823`;
+  the deployed web/API bundle is unchanged.
 - Python function bundle observed at **48.27 MB**; install log showed a 238.29 MB
   dependency tree before Vercel optimization.
 - No Vercel environment variables, add-ons, Upstash store or paid resources.
