@@ -42,10 +42,17 @@ until you tap a button.
 
 ## Permissions
 
-Only `android.permission.INTERNET`. There is no `READ_SMS`, `RECEIVE_SMS`,
-camera, location, contacts, storage or notification permission. Sharing an image
-uses the temporary URI grant from the sending app; the app does not request
-broad storage access.
+Only `android.permission.INTERNET` and `android.permission.POST_NOTIFICATIONS`.
+There is no `READ_SMS`, `RECEIVE_SMS`, camera, location, contacts or storage
+permission. Sharing an image uses the temporary URI grant from the sending app;
+the app does not request broad storage access.
+
+The default backend URL is the verified public V3.2 service,
+`https://cg-shield.vercel.app/api`. Local rules still run without a network and
+hosted analysis still requires the explicit consent tick. For the emulator,
+replace the URL with `http://10.0.2.2:8000` (or use `adb reverse` with
+`http://127.0.0.1:8000`). Server OCR/QR are not available on the public Vercel
+service; the website performs those in the browser.
 
 ## Build
 

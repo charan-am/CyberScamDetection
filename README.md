@@ -22,11 +22,12 @@ URL, OCR and QR layer stays visibly separate; no single "fraud probability" is c
 across channels because no model was validated on them, and no result says a message is
 "safe".
 
-Hosting target: **Vercel only** (Hobby, one project with two services). The V3.0
-Streamlit app remains live at
-<https://charan-cyber-scam-detection.streamlit.app/> as a fallback until a hosted Vercel
-deployment is verified by the owner. See `docs/vercel-deployment.md` and
-`docs/VERSION_RECOVERY.md`.
+Hosting: **V3.2 is live on Vercel** (Hobby, one project with two services) at
+<https://cg-shield.vercel.app>, with the public API at
+<https://cg-shield.vercel.app/api>. The V3.0 Streamlit app remains live at
+<https://charan-cyber-scam-detection.streamlit.app/> as a fallback; `master` was not
+merged or rewritten. See `docs/vercel-deployment.md`, `docs/verification-v3.2.md`
+and `docs/VERSION_RECOVERY.md`.
 
 ---
 
@@ -131,8 +132,9 @@ npm.cmd --prefix web start -- -p 3005
 
 Server-side Tesseract/OpenCV/pyzbar are not installed in the Vercel function, so the
 web app uses browser-side OCR (Tesseract.js) and QR decoding (jsQR) with self-hosted
-assets in `web/public/tesseract`. A hosted Vercel deployment has **not** been created
-or verified yet; `docs/vercel-deployment.md` lists the exact remaining steps.
+assets in `web/public/tesseract`. The hosted deployment is live at
+<https://cg-shield.vercel.app>; `docs/verification-v3.2.md` records the API, browser,
+OCR/QR and mobile checks, and `docs/vercel-deployment.md` lists the known limits.
 
 ### Android app, browser extension and HTTP API
 

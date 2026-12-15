@@ -59,9 +59,9 @@ without your action.
 The extension is fully local by default. Open **Optional: send for hosted analysis** only
 if you run a compatible HTTPS service:
 
-1. Enter a **public HTTPS** endpoint, for example `https://api.example.com/v3/scan`.
-   HTTP, loopback, private and `.local` hosts, and URLs with embedded credentials, are
-   refused.
+1. Enter a **public HTTPS** endpoint. For this project's verified V3.2 service use
+   `https://cg-shield.vercel.app/api/v3/scan`. HTTP, loopback, private and `.local`
+   hosts, and URLs with embedded credentials, are refused.
 2. Review the **exact JSON body** shown in the panel. It contains only `kind`, `text`
    (bounded to 4,000 characters) and `consent_reputation: false`.
 3. Tick the consent box and press **Send reviewed text**. The browser asks for access to

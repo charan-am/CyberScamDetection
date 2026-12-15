@@ -12,7 +12,11 @@ history or losing newer work.
 | Pre-V3.2 backup branch | `backup/v3.0-stable` | commit `b43d42a4046502890d5fc120f5f7faa0e48f1f09` |
 | Pre-V3.2 backup tag | `v3.0-stable-before-v3.2` (annotated tag object `e7ab5619…`) | commit `b43d42a4046502890d5fc120f5f7faa0e48f1f09` |
 | V3.2 work branch | `feature/v3.2-smart-shield` | branched from `420c4e8` (V3.1 tip) |
-| Public V3.0 app | <https://charan-cyber-scam-detection.streamlit.app/> | deployed from `master` at `b43d42a` until V3.2 is approved |
+| V3.2 release branch | `release/v3.2.0` | final hosted-verified V3.2 commit |
+| V3.2 release tag | `v3.2.0` (annotated) | same commit as `release/v3.2.0`; created after hosted verification |
+| Public V3.2 website | <https://cg-shield.vercel.app> | Vercel project `ekatva/cg-shield`, Hobby plan |
+| Public V3.2 API | <https://cg-shield.vercel.app/api> | same project, `/api/*` rewrite to the Python service |
+| Public V3.0 app | <https://charan-cyber-scam-detection.streamlit.app/> | still deployed from `master` at `b43d42a` as fallback |
 
 **Exact stable commit (public V3.0):**
 
@@ -31,6 +35,9 @@ Quick links:
 - Backup tag: <https://github.com/charan-am/CyberScamDetection/tree/v3.0-stable-before-v3.2>
 - V3.0 release: <https://github.com/charan-am/CyberScamDetection/tree/v3.0.0>
 - V3.2 branch: <https://github.com/charan-am/CyberScamDetection/tree/feature/v3.2-smart-shield>
+- V3.2 release branch: <https://github.com/charan-am/CyberScamDetection/tree/release/v3.2.0>
+- V3.2 release tag: <https://github.com/charan-am/CyberScamDetection/tree/v3.2.0>
+- Public V3.2 site: <https://cg-shield.vercel.app>
 
 ## Download and run the stable V3.0 version
 
@@ -68,10 +75,30 @@ The local API can be started the same way as V3.2:
 ### Option C — the public deployment
 
 The public Streamlit app at <https://charan-cyber-scam-detection.streamlit.app/> is
-still V3.0 while V3.2 is unmerged. To redeploy an earlier commit in Streamlit Cloud,
-open the app's **Settings → General → Deploy from a specific commit** (or the
-**Reboot** menu) and choose the commit. Do **not** delete and recreate the app: the
-public URL would change.
+still V3.0 and remains the fallback; V3.2 was deployed separately to Vercel and was
+not merged into `master`. To redeploy an earlier commit in Streamlit Cloud, open the
+app's **Settings → General → Deploy from a specific commit** (or the **Reboot** menu)
+and choose the commit. Do **not** delete and recreate the app: the public URL would
+change.
+
+### Option D — the public V3.2 Vercel site
+
+The primary V3.2 site is <https://cg-shield.vercel.app>, deployed from
+`release/v3.2.0` / tag `v3.2.0`. It does not affect the Streamlit app, `master`,
+`backup/v3.0-stable` or any existing tag.
+
+To roll Vercel back:
+
+1. Vercel dashboard → project `cg-shield` → **Deployments** → choose the last
+   known-good production deployment → **Promote to Production**. The
+   `cg-shield.vercel.app` alias moves immediately.
+2. Or deploy an older commit from a temporary worktree:
+   `git worktree add ..\cg-rollback <commit-or-tag>` then
+   `vercel.cmd deploy --prod --project cg-shield --yes` from that folder.
+3. To take the V3.2 site offline without touching Git or Streamlit, delete the
+   `cg-shield` project in the Vercel dashboard.
+
+No rollback step requires force-pushing, deleting a branch or moving a tag.
 
 ## Safely restore V3.0 (history-preserving)
 
@@ -144,6 +171,7 @@ git worktree add ..\CyberScamDetection-restore v3.0.0
 
 - Tags and backup branches are append-only. Never force-push or delete them.
 - No secrets, keystores, APKs, screenshots or `.env` files belong in any backup.
-- A new release tag is created only after separate approval.
+- A new release tag is created only after separate approval. `v3.2.0` was created
+  only after the hosted API and browser verification passed.
 - The V3.2 branch is pushed only after the security checks in
   `docs/security-privacy.md` pass.

@@ -94,7 +94,9 @@
         <p class="hint">
           Off by default. Nothing is uploaded until you enter a trusted HTTPS endpoint,
           review the exact JSON below and tick the consent box. The extension does not
-          send cookies, follow redirects or open returned links.
+          send cookies, follow redirects or open returned links. For this project's
+          verified public service, use
+          <code>https://cg-shield.vercel.app/api/v3/scan</code>.
         </p>
         <label class="field-label" for="hosted-endpoint">Trusted HTTPS endpoint</label>
         <input
@@ -102,7 +104,7 @@
           type="url"
           inputmode="url"
           spellcheck="false"
-          placeholder="https://api.example.com/v3/scan"
+          placeholder="https://cg-shield.vercel.app/api/v3/scan"
         />
         <p id="hosted-validation" class="note" aria-live="polite"></p>
         <p class="field-label">Exact request body</p>

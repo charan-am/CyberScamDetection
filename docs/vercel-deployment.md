@@ -1,9 +1,19 @@
 # Vercel deployment — CG Smart Shield V3.2
 
-Status of this document: **prepared and locally verified, not deployed.**
-No Vercel account, token or team was available during development, and no public
-deployment was authorised. Nothing here claims a hosted Vercel URL works until the
-owner completes the verification checklist below.
+Status of this document: **deployed to production and verified on 2026-12-15.**
+The owner approved a public Vercel deployment of the V3.2 branch. This document
+records the actual project, URLs, configuration, verification results and rollback
+procedure.
+
+| Item | Value |
+|---|---|
+| Website | <https://cg-shield.vercel.app> |
+| Public API base | <https://cg-shield.vercel.app/api> |
+| Vercel project | `ekatva/cg-shield` (account `charan-am`, team `ekatva`) |
+| Plan | Hobby (free). No paid add-ons or external data stores |
+| Release branch | `release/v3.2.0` (same commit as the verified V3.2 tip) |
+| Release tag | `v3.2.0` (annotated; created only after hosted verification) |
+| Deployment | Vercel CLI production deployment; see `docs/verification-v3.2.md` |
 
 The existing V3.0 Streamlit app stays live at
 <https://charan-cyber-scam-detection.streamlit.app/> as a fallback throughout.
@@ -26,8 +36,8 @@ backend service   (root: api/, FastAPI + unchanged sklearn model)   ← private
    ▲
    │  optional public path: /api/*  (rewrite in vercel.json, no CORS by default)
    │
-Android app (backend URL https://<project>.vercel.app/api)
-CG Shield extension (endpoint https://<project>.vercel.app/api/v3/scan)
+Android app (backend URL https://cg-shield.vercel.app/api)
+CG Shield extension (endpoint https://cg-shield.vercel.app/api/v3/scan)
 ```
 
 - `/pyapi/*` is served by a Next.js Route Handler, so the browser never sees the
@@ -50,9 +60,11 @@ dependencies declared in that root's `requirements.txt`.
   standard 500 MB function bundle limit.
 - `api/` therefore carries a slim `requirements.txt` (FastAPI, Pydantic,
   Starlette, python-multipart, scikit-learn 1.9.1, SciPy, NumPy, joblib, Pillow,
-  requests; estimated ~220 MB installed, not measured on Vercel) and a byte-for-byte
-  copy of `src/scamdetector`, `models/scam_clf.joblib(.sha256)`,
-  `reports/metrics.json` and `content/*.json`.
+  requests) and a byte-for-byte copy of `src/scamdetector`,
+  `models/scam_clf.joblib(.sha256)`, `reports/metrics.json` and `content/*.json`.
+- On the actual Vercel build the Python function was **48.27 MB**, well below the
+  standard limit. The install log reported a 238.29 MB dependency tree before
+  optimization; Vercel optimized it automatically.
 
 **After changing anything under `src/scamdetector`, `models/`, `reports/metrics.json`
 or `content/`, run:**
@@ -77,7 +89,7 @@ canonical source, so a forgotten sync is caught before a push.
 | `web/next.config.ts` | Security headers and CSP (no rewrites; the proxy is a route handler) |
 | `web/app/pyapi/[...path]/route.ts` | Allowlisted, timeout-bounded, non-cached bridge to `BACKEND_URL` |
 | `web/public/tesseract/` | Self-hosted Tesseract.js worker, three LSTM core builds and `eng` language data (~34 MB) |
-| `.vercelignore` | Keeps tests, data, docs, Android, extension, verification, `.venv`, `web/node_modules` and `web/.next` out of the upload |
+| `.vercelignore` | Keeps tests, data, docs, Android, extension, verification, `.venv`, `web/node_modules` and `web/.next` out of the upload. Patterns are anchored (`/app/`, `/tests/`, …) so they cannot exclude `web/app/` |
 | `.env.example` | Optional environment variables; no secrets committed |
 
 `web/public/tesseract` is required at runtime and is served from the frontend's
@@ -187,59 +199,96 @@ the QR payload is shown before it is sent for UPI/rules analysis.
 - **Excluded from the upload**: tests, fixtures, datasets, docs, notebooks, the
   Android project and APK artifacts, the extension, `verification/`, `.venv`.
 
-## Deployment steps (owner approval required)
+## Deployment performed
 
-The first deployment is a Production deployment by default on Vercel, so do not
-run it until release is approved.
+The owner approved the public deployment on 2026-12-15. Commands used from the
+repository root (Vercel CLI 69.1.0, already signed in as `charan-am`):
 
-1. Confirm Vercel plan choices (Hobby, no paid resources) and that the account
-   has access to the repository.
-2. From the repository root, with the Vercel CLI signed in:
-   `vercel link` (new project; keep **Root Directory** at the repository root;
-   framework preset **Services** — do not point Root Directory at `web/`).
-3. If preview testing is approved without production: deploy and inspect the
-   Preview URL. Preview deployments on Hobby are protected by Vercel
-   authentication unless changed in project settings.
-4. After deployment, verify with the exact URLs Vercel prints:
-   - `GET https://<project>.vercel.app/` renders all four sections.
-   - `GET https://<project>.vercel.app/api/health` returns
-     `"version": "3.2.0"` and the actual `rate_limit` mode.
-   - `GET https://<project>.vercel.app/api/ready` reports `model_loaded: true`.
-   - A scan in the browser returns a result through `/pyapi`, and the network tab
-     shows no request to the backend host.
-   - Browser OCR and QR extraction still work from the deployed static assets.
-   - `GET https://<project>.vercel.app/api/v3/metrics` matches `reports/metrics.json`.
-   - Open the site in a private window and confirm no cookies or storage beyond
-     the two accessibility flags.
-5. Only then update the hosted endpoint references:
-   - Android: users enter `https://<project>.vercel.app/api` as the backend URL
-     (HTTPS is enforced for non-loopback hosts; `/v3/scan`, `/v3/qr-text` and
-     `/v3/url` are appended). Image endpoints `/v3/ocr` and `/v3/qr` are not
-     available on Vercel; use the website for screenshots/QR until a phone-side
-     decoder exists.
-   - CG Shield extension: enter `https://<project>.vercel.app/api/v3/scan` in the
-     hosted panel and grant that origin when prompted.
-6. Record the verified URLs, date, deployment ID and `rate_limit` mode in
-   `docs/verification-v3.2.md`, then and only then treat Vercel as the primary
-   host. Keep the Streamlit fallback until that record exists.
+```cmd
+vercel.cmd deploy --prod --project cg-shield --create-if-missing --yes --logs
+```
 
-## Current blockers and unverified items
+The project uses the root `vercel.json` Services configuration. No environment
+variables were added in the dashboard and no Vercel add-on was purchased.
 
-- **No hosted Vercel deployment exists yet.** The configuration was validated
-  locally (JSON structure, local build, local production server, local browser
-  test with a local FastAPI service, simulated `/api` prefix handling). Vercel
-  build/runtime behaviour — Python package install inside the service root,
-  function bundle size, service binding, CDN headers, Fluid compute cold start —
-  is **not yet observed**.
-- **Estimated, not measured, bundle sizes**: slim Python install ~220 MB against
-  the 500 MB standard limit. If Vercel reports a larger bundle or install problem,
-  the fix is a slimmer dependency set, not dropping the model.
-- **Rate limiting is per instance by default.** Across scaled instances this is
-  weaker than a global limit; configure Upstash only with owner approval.
-- **Android and the extension are not yet pointed at a real URL**, because no URL
-  exists. Both already accept an HTTPS endpoint without code changes.
-- **Server image endpoints are unavailable on Vercel by design**; the browser
-  handles OCR/QR instead. Android image sharing with hosted analysis would need
-  a device-side decoder or a compatible runtime, which is not implemented.
-- Android notification-listener behaviour still needs a physical-device check;
-  the emulator verified share/PROCESS_TEXT reception only.
+### First attempt and the fix
+
+The first production deployment (`dpl_AUh8yFrkZTY55BXAUHdZcLG2eS95`) served a
+404 from `/` even though the build succeeded. Cause: the unanchored
+`.vercelignore` pattern `app/` also excluded `web/app/`, so the Next.js App Router
+directory was missing from the upload. The fix anchors every directory pattern
+(`/app/`, `/tests/`, …) and adds a regression test in
+`tests/integration/test_vercel_bundle.py`. A dry-run now uploads
+`web/app/page.tsx`, `web/app/pyapi/...`, the Tesseract assets and `api/index.py`.
+
+### Post-deployment checks (all performed against the real URLs)
+
+- `GET /` returns 200 with the expected "Stay alert" hero, all four navigation
+  sections, CSP/HSTS/frame/content-type headers, and the CG loading animation.
+- `GET /api/health` reports `version: 3.2.0`, `rate_limit: "per_instance"`,
+  `server_ocr: false`, `server_qr: false`, `browser_ocr: true`, `browser_qr: true`.
+- `GET /api/ready` reports `model_loaded: true`; `/api/v3/metrics` matches
+  `reports/metrics.json` (515 rows, accuracy 0.984466…, F1 0.939393…).
+- SMS/WhatsApp/email/URL scans, `/api/v3/qr-text` and `/api/v3/assistant` return
+  the documented shapes; WhatsApp, email, URL and QR never receive a model score.
+- Validation, 32 KB JSON limit, CORS refusal, unknown routes and method errors
+  behave as documented. Rate limiting returned 429 with `Retry-After` after the
+  per-instance window filled (30 requests / 60 s).
+- Browser OCR downloaded the self-hosted `eng.traineddata.gz` (10,923,060 bytes,
+  matching SHA-256), extracted the synthetic OTP `482913`, and analysed it.
+  jsQR decoded the UPI payload without opening it.
+- Desktop and 390 px mobile layouts render all four sections without horizontal
+  overflow; accessibility toggles persist across reload.
+- No console errors, page errors, third-party requests or bad responses in the
+  hosted browser run.
+
+The exact evidence, timings and limitations are in `docs/verification-v3.2.md`.
+
+## Rollback
+
+The V3.0 Streamlit app remains available and is unaffected by Vercel. To roll
+back the Vercel site without rewriting history:
+
+1. **Instant rollback (recommended):** open the `cg-shield` project in Vercel →
+   **Deployments** → select the last known-good production deployment →
+   **Promote to Production**. The alias `https://cg-shield.vercel.app` moves to
+   that build. Alternatively `vercel.cmd rollback <deployment-url-or-id>` from
+   the CLI, or `vercel.cmd rollback status cg-shield` to inspect a pending rollback.
+2. **Redeploy an older commit:** create a temporary worktree at the desired
+   commit/tag and run `vercel.cmd deploy --prod --project cg-shield --yes`.
+   Do not force-push or delete tags/branches.
+3. **Remove the public site entirely (if requested):** delete the `cg-shield`
+   project in the Vercel dashboard or run `vercel.cmd project remove cg-shield`.
+   This does not touch GitHub or the Streamlit fallback.
+4. **Restore the V3.0 public app:** use Streamlit Cloud's commit selector as
+   described in `docs/VERSION_RECOVERY.md`.
+
+## Known limitations of this deployment
+
+- **Rate limiting is per instance, not global.** `/api/health` reports
+  `per_instance`. Across scaled function instances the effective limit is higher
+  than 30 requests / 60 s. A true global limit needs an external store (Upstash
+  or similar), which was **not** provisioned because it requires separate owner
+  approval and an account.
+- **Server-side OCR and QR image upload are unavailable on Vercel.** `/api/v3/ocr`
+  and `/api/v3/qr` answer honestly (`manual_required`) instead of pretending to
+  decode. The website performs OCR/QR in the browser; Android image analysis
+  therefore needs the website or a future device-side decoder.
+- **Uploads above Vercel's edge body limit** (about 4.5 MB) are refused by the
+  platform before the Python function runs; the app's own 8 MB multipart limit is
+  not reachable through the public URL. A 9 MB test upload ended with a connection
+  reset from the edge, not a JSON error. Nothing was processed in that case.
+- **Cold starts:** the first request after idle can take several seconds. The
+  first Tesseract language download timed out at 60 s after 3.5 MB in one cold
+  run and completed in 4.3 s on retry; the file is then cached by the browser/CDN.
+- **Interactive API docs are public** at `/api/docs` and `/api/openapi.json`.
+  They expose only the documented schema, not data or secrets. Disable them with
+  a code change if the owner prefers a smaller public surface.
+- **No custom domain** and no Vercel Git integration were configured. Deployment
+  is CLI-driven from an approved commit.
+- **Android notification-listener behaviour** on a physical device remains
+  unverified. The APK was rebuilt with the hosted URL but was not installed on a
+  device or emulator in this cycle.
+- **Extension hosted-analysis consent/network flow** was not re-clicked in a real
+  browser in this cycle; the popup's local flow and the hosted guards are covered
+  by Chromium and Node tests.

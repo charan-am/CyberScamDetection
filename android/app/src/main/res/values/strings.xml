@@ -1,7 +1,8 @@
 <resources>
     <string name="app_name">CG Smart Shield</string>
-    <!-- Emulator default. For a physical device use adb reverse and 127.0.0.1. -->
-    <string name="backend_url">http://10.0.2.2:8000</string>
+    <!-- Verified public V3.2 service. For the emulator, replace with
+         http://10.0.2.2:8000 (or use adb reverse with http://127.0.0.1:8000). -->
+    <string name="backend_url">https://cg-shield.vercel.app/api</string>
 
     <string name="alert_channel_name">CG Smart Alerts</string>
     <string name="alert_channel_description">Experimental warning when a selected app receives a message that matches fixed scam rules.</string>

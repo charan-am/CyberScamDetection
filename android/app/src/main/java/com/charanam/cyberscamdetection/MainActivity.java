@@ -171,11 +171,12 @@ public final class MainActivity extends Activity {
         backendInput.setText(getString(R.string.backend_url));
         backendInput.setTextColor(TEXT_PRIMARY);
         backendInput.setHintTextColor(TEXT_MUTED);
-        backendInput.setHint("https://your-backend.example.com");
+        backendInput.setHint("https://cg-shield.vercel.app/api");
         root.addView(backendInput, matchWrap());
 
         TextView backendHelp = text(
-                "HTTPS is required for a deployed backend. Plain HTTP is accepted only for "
+                "The public CG Smart Shield service is https://cg-shield.vercel.app/api. "
+                        + "HTTPS is required for a deployed backend. Plain HTTP is accepted only for "
                         + "10.0.2.2 (emulator) or 127.0.0.1 with adb reverse.",
                 12, TEXT_MUTED, false);
         backendHelp.setPadding(0, dp(2), 0, dp(10));
@@ -274,8 +275,9 @@ public final class MainActivity extends Activity {
         imagePanel.addView(imageButtons, matchWrap());
         TextView imageNote = text(
                 "The image stays in memory. No camera or storage permission is used. "
-                        + "OCR and QR require the backend; the service reports honestly when a "
-                        + "local decoder is unavailable.",
+                        + "Server OCR/QR need native decoders that the public Vercel service does "
+                        + "not include, so it will ask you to paste the text instead. The website "
+                        + "reads screenshots and QR codes in your browser.",
                 11, TEXT_MUTED, false);
         imageNote.setPadding(0, dp(4), 0, 0);
         imagePanel.addView(imageNote);
