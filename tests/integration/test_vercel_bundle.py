@@ -116,7 +116,12 @@ def test_vercel_configuration_uses_services_with_private_binding() -> None:
 
 def test_excluded_material_is_not_in_vercel_upload() -> None:
     ignored = (ROOT / ".vercelignore").read_text(encoding="utf-8").splitlines()
-    entries = {line.strip().rstrip("/") for line in ignored if line.strip() and not line.startswith("#")}
+    raw = [line.strip() for line in ignored if line.strip() and not line.startswith("#")]
+    # Unanchored `app/` would also exclude the Next.js App Router directory
+    # `web/app/`, which shipped a 404-only frontend on the first deployment.
+    assert "/app/" in raw
+    assert "app/" not in raw
+    entries = {line.lstrip("/").rstrip("/") for line in raw}
     for required in ("tests", "data", "android", "verification", "notebooks", "docs", "app"):
         assert required in entries
     for forbidden in ("src", "models", "content", "reports", "api", "web"):
