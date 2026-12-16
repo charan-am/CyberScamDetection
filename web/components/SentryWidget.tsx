@@ -86,17 +86,25 @@ export function SentryWidget() {
       setVoiceNote("This browser does not provide a speech engine.");
       return;
     }
-    const code = LANGUAGE_CODES[language];
+    // The local knowledge base is written in English. Reading English text with
+    // a Kannada or Hindi voice would be unintelligible, so read-aloud always
+    // uses an English voice and says so when another language is selected.
+    const code = LANGUAGE_CODES.English;
     const voices = window.speechSynthesis.getVoices();
-    const prefix = code.slice(0, 2).toLowerCase();
-    const voice = voices.find((item) => item.lang.toLowerCase().startsWith(prefix));
+    const voice =
+      voices.find((item) => item.lang.toLowerCase() === "en-in") ??
+      voices.find((item) => item.lang.toLowerCase().startsWith("en"));
     if (!voice) {
       setVoiceNote(
-        `No ${language} voice is installed in this browser. Read aloud is not available for this language here.`,
+        "No English voice is installed in this browser. Read aloud is not available here.",
       );
       return;
     }
-    setVoiceNote("");
+    setVoiceNote(
+      language === "English"
+        ? ""
+        : `Sentry's answers are written in English, so read aloud uses an English voice. ${language} is available for the awareness videos.`,
+    );
     stopSpeaking();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = code;
@@ -219,6 +227,10 @@ export function SentryWidget() {
               </p>
               <p className="sentry-warning">
                 Never paste an OTP, PIN, CVV, card number or password.
+              </p>
+              <p className="sentry-lang-note">
+                Answers are written in English. The language menu is for the
+                awareness videos, including Kannada and Hindi.
               </p>
             </div>
 

@@ -36,7 +36,7 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
 
   return (
     <label className={compact ? "language-select compact" : "language-select"}>
-      <span className="sr-only">Language for awareness videos and assistant voice</span>
+      <span className="sr-only">Language for awareness videos</span>
       <select
         value={language}
         onChange={(event) => {

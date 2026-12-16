@@ -2286,6 +2286,12 @@ hr {
   font-weight: 650;
 }
 
+.sentry-lang-note {
+  margin-top: 8px !important;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
 .sentry-suggestions {
   display: flex;
   flex-direction: column;

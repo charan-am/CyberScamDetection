@@ -100,7 +100,7 @@ export default function HomePage() {
           <ul className="hero-points">
             <li>Local-first checks</li>
             <li>No result claims “safe”</li>
-            <li>English · ಕನ್ನಡ · हिन्दी</li>
+            <li>Videos in 3 languages</li>
           </ul>
         </div>
 
