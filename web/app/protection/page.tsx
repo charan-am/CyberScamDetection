@@ -22,7 +22,7 @@ const PRIVACY_ROWS = [
   ["Screenshots / QR", "Read in the browser; the image is not uploaded or retained"],
   ["External reputation", "Off by default; explicit consent and server configuration required"],
   ["Android", "No inbox access, no message persistence, no analytics"],
-  ["Browser extension", "Only the selection you trigger; no page or history access"],
+  ["Browser extension", "Manual by default. Optional page access for approved sites or tabs. No history permission."],
   ["Transport", "HTTPS for the hosted API; cleartext only for loopback development"],
   ["Sensitive codes", "Never enter a real OTP, PIN, CVV or account number"],
 ];
@@ -36,14 +36,14 @@ export default function ProtectionPage() {
           Help where you already read messages
         </h1>
         <p>
-          The Android app and the browser extension are user-triggered. Neither
-          reads your inbox, browsing history or another person's messages.
+          Start with a manual check. Optional warnings use local English rules,
+          not the SMS model. They can miss scams or flag genuine messages.
         </p>
       </div>
 
       <div className="grid-2">
         <div className="card" id="android">
-          <h2>Android: Share &amp; Analyze</h2>
+          <h2>Android Protection</h2>
           <p>
             Share a message or screenshot from WhatsApp, Gmail or another app into
             CG Smart Shield. Share &amp; Analyze shows a preview so you can redact
@@ -56,19 +56,31 @@ export default function ProtectionPage() {
               confirm the preview.
             </li>
             <li>
-              Optional alerts are limited to notifications you explicitly enable
-              in Android settings.
+              <strong>CG Notification Shield (experimental)</strong> is off by default.
+              Allow notification access in Android settings, enable the shield, allow
+              warning notifications and choose WhatsApp, Google Messages, system
+              SMS, Gmail or Telegram individually.
             </li>
             <li>No inbox permission, no contact access, no background uploads.</li>
           </ul>
           <p className="small muted">
-            The Android APK is a development build. Install it only from a source
-            you trust, and verify the version shown in the app.
+            Only new, available previews are checked. Hidden content, device settings
+            and battery restrictions can prevent alerts. Pause in the app or revoke
+            notification access in Settings. Device behavior is not fully verified.
+            The debug APK is a developer preview, not in Google Play.
           </p>
+          <div className="btn-row">
+            <a className="btn btn-primary" href="/downloads/cyberguardian-android.apk" download>
+              Download Android APK (debug)
+            </a>
+            <a className="btn" href="/download#download-android">
+              Android setup and checksums
+            </a>
+          </div>
         </div>
 
         <div className="card" id="extension">
-          <h2>CG Shield browser check</h2>
+          <h2>Chrome Protection</h2>
           <p>
             CG Shield is a Manifest V3 extension. Select text on a page, right-click
             and choose the CG Shield check, or inspect the current page address from
@@ -77,16 +89,26 @@ export default function ProtectionPage() {
           <ul>
             <li>Local heuristics run first and need no network.</li>
             <li>
-              Hosted analysis is opt-in, asks for consent once, and sends only the
-              text you selected or the current address.
+              Right-click a link to inspect its address without opening it.
+              For optional warnings, protect one tab or approve a site. Pause,
+              turn off or remove site access from the popup.
             </li>
-            <li>No broad host permissions, no history access, no automatic link opening.</li>
-            <li>The popup has an on / pause / off switch so the menu can be hidden.</li>
+            <li>Experimental: check selected text on approved WhatsApp Web and Google Messages pages. Live chats are unverified.</li>
+            <li>Ask CG provides curated guidance offline. Optional hosted checks send only the reviewed text or question to your chosen service, including Vercel if selected.</li>
           </ul>
           <p className="small muted">
-            A browser check cannot see the page's content unless you select it. A
-            result is a warning sign, never a guarantee.
+            Desktop Chrome 116+. Extract the ZIP, open <code>chrome://extensions</code>,
+            enable Developer mode, choose Load unpacked, select the extracted folder
+            with manifest.json, then pin CG Shield. Enable optional features only where needed.
           </p>
+          <div className="btn-row">
+            <a className="btn btn-primary" href="/downloads/cyberguardian-chrome.zip" download>
+              Download Chrome extension (ZIP)
+            </a>
+            <a className="btn" href="/download">
+              Open Download Centre
+            </a>
+          </div>
         </div>
       </div>
 
@@ -103,8 +125,8 @@ export default function ProtectionPage() {
         <div className="callout good mt">
           <strong>No surveillance</strong>
           <p>
-            This project does not read SMS, track location, forward messages, monitor
-            another person or notify anyone automatically. Family safety here means
+            This project does not access your SMS inbox, track location, forward messages, monitor
+            another person or send alerts to family members. Family safety here means
             shared knowledge, not watching someone.
           </p>
         </div>

@@ -163,6 +163,30 @@ public final class MainActivity extends Activity {
                 14, TEXT_MUTED, false);
         subtitle.setPadding(0, dp(6), 0, dp(16));
         root.addView(subtitle);
+        Button ask = new Button(this);
+        ask.setText("Ask CG · offline safety guidance");
+        ask.setOnClickListener(v -> {
+            EditText question = new EditText(this);
+            question.setHint("Describe a message or paste a web address");
+            question.setSaveEnabled(false);
+            question.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+            new android.app.AlertDialog.Builder(this).setTitle("Ask CG · local rules")
+                    .setMessage("Leave out names and codes. Nothing is sent.")
+                    .setView(question).setNegativeButton("Cancel", null)
+                    .setPositiveButton("Check", (dialog, which) -> {
+                        String input = question.getText().toString().trim();
+                        LocalRules.Result check = input.matches("(?i)https?://\\S+")
+                                ? LocalRules.checkUrl(input) : LocalRules.checkText(input);
+                        StringBuilder advice = new StringBuilder(check.summary);
+                        for (LocalRules.Finding item : check.findings) {
+                            if (!item.advice.isEmpty()) advice.append("\n\n").append(item.advice);
+                        }
+                        advice.append("\n\nVerify independently. Never share a PIN or OTP. For financial fraud in India call 1930.");
+                        new android.app.AlertDialog.Builder(this).setTitle("Ask CG · next steps")
+                                .setMessage(advice).setPositiveButton("Close", null).show();
+                    }).show();
+        });
+        root.addView(ask);
 
         root.addView(label("Backend service URL"));
         backendInput = new EditText(this);
@@ -348,7 +372,7 @@ public final class MainActivity extends Activity {
         resultContainer.setOrientation(LinearLayout.VERTICAL);
         root.addView(resultContainer, matchWrap());
 
-        addSmartAlertsPanel(root);
+        addNotificationShieldPanel(root);
 
         TextWatcher invalidator = new TextWatcher() {
             @Override
@@ -371,7 +395,7 @@ public final class MainActivity extends Activity {
         return scroll;
     }
 
-    private void addSmartAlertsPanel(LinearLayout root) {
+    private void addNotificationShieldPanel(LinearLayout root) {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -380,24 +404,27 @@ public final class MainActivity extends Activity {
         panelParams.setMargins(0, dp(22), 0, 0);
         panel.setLayoutParams(panelParams);
 
-        panel.addView(text("CG Smart Alerts (experimental)", 17, ACCENT, true));
+        panel.addView(text("CG Notification Shield (experimental)", 17, ACCENT, true));
 
         TextView explain = text(
-                "Optional automatic warning when a message arrives in an app you choose. "
-                        + "Only fixed local rules run on this phone. Message text is never saved, "
-                        + "logged or sent anywhere, and the original notification is never changed, "
-                        + "dismissed or blocked. Off by default. You can pause or revoke access at any time.",
+                "Optional extra warning when a new message notification arrives in an app you approve. "
+                        + "Off by default. Setup has three steps: 1) allow notification access for "
+                        + "CG Smart Shield in Android Settings, 2) tick the consent box here to turn the "
+                        + "shield on, 3) tick only the apps you want checked. Only fixed local rules run "
+                        + "on this phone. Message text is never saved, logged or sent anywhere, and the "
+                        + "original notification is never changed, dismissed or blocked. You can pause, "
+                        + "turn it off or revoke access at any time.",
                 12, TEXT_MUTED, false);
         explain.setPadding(0, dp(6), 0, dp(8));
         panel.addView(explain);
 
         smartConsent = new CheckBox(this);
-        smartConsent.setText("I understand and want to enable this experimental check");
+        smartConsent.setText("I understand and want to turn on CG Notification Shield");
         smartConsent.setTextColor(TEXT_PRIMARY);
         smartConsent.setTextSize(scaled(12));
-        smartConsent.setChecked(SmartAlerts.enabled(this));
+        smartConsent.setChecked(NotificationShield.enabled(this));
         smartConsent.setOnCheckedChangeListener((button, checked) -> {
-            SmartAlerts.setEnabled(this, checked);
+            NotificationShield.setEnabled(this, checked);
             if (checked) {
                 requestNotificationsIfNeeded();
                 refreshSmartStatus();
@@ -405,7 +432,7 @@ public final class MainActivity extends Activity {
                     openNotificationSettings();
                 }
             } else {
-                SmartAlerts.setPaused(this, false);
+                NotificationShield.setPaused(this, false);
                 refreshSmartStatus();
             }
         });
@@ -425,12 +452,12 @@ public final class MainActivity extends Activity {
         smartPauseButton = new Button(this);
         smartPauseButton.setText("Pause protection");
         smartPauseButton.setOnClickListener(v -> {
-            if (!SmartAlerts.enabled(this)) {
-                showStatus("Turn on the experimental check first.", WARNING, true);
+            if (!NotificationShield.enabled(this)) {
+                showStatus("Turn on CG Notification Shield first.", WARNING, true);
                 return;
             }
-            SmartAlerts.setPaused(this, !SmartAlerts.paused(this));
-            if (SmartAlerts.paused(this)) {
+            NotificationShield.setPaused(this, !NotificationShield.paused(this));
+            if (NotificationShield.paused(this)) {
                 NotificationManager manager =
                         (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                 if (manager != null) {
@@ -442,25 +469,26 @@ public final class MainActivity extends Activity {
         buttons.addView(smartPauseButton, weighted());
         panel.addView(buttons, matchWrap());
 
-        panel.addView(label("Apps you allow"));
-        for (String[] candidate : SmartAlerts.CANDIDATES) {
+        panel.addView(label("Apps you approve (nothing is read from other apps)"));
+        for (String[] candidate : NotificationShield.CANDIDATES) {
             CheckBox appBox = new CheckBox(this);
             appBox.setText(candidate[0]);
             appBox.setTextColor(TEXT_PRIMARY);
             appBox.setTextSize(scaled(12));
-            appBox.setChecked(SmartAlerts.selectedApps(this).contains(candidate[1]));
+            appBox.setChecked(NotificationShield.selectedApps(this).contains(candidate[1]));
             appBox.setOnCheckedChangeListener((button, checked) -> {
-                SmartAlerts.setAppSelected(this, candidate[1], checked);
+                NotificationShield.setAppSelected(this, candidate[1], checked);
                 refreshSmartStatus();
             });
             panel.addView(appBox, matchWrap());
         }
 
         TextView note = text(
-                "Not included: chat history, hidden or secret notifications, OTPs, passwords, "
-                        + "other apps, or any attempt to read the screen. If a message has too little "
-                        + "text to check, use Share & Analyze instead. Alert rate is limited and "
-                        + "duplicate alerts are suppressed.",
+                "Not included: chat history, hidden or secret notifications, group summaries, "
+                        + "other apps, screen reading, overlays or accessibility scraping. The warning "
+                        + "shows a simple reason and a private lock-screen version with no message, OTP, "
+                        + "account or sender preview. Use Share & Analyze for anything else. Alerts are "
+                        + "rate limited and duplicates are suppressed.",
                 11, TEXT_MUTED, false);
         note.setPadding(0, dp(6), 0, 0);
         panel.addView(note, matchWrap());
@@ -473,21 +501,21 @@ public final class MainActivity extends Activity {
         if (smartStatus == null || smartPauseButton == null) {
             return;
         }
-        boolean enabled = SmartAlerts.enabled(this);
-        boolean paused = SmartAlerts.paused(this);
+        boolean enabled = NotificationShield.enabled(this);
+        boolean paused = NotificationShield.paused(this);
         boolean access = notificationAccessEnabled();
-        int count = SmartAlerts.selectedApps(this).size();
+        int count = NotificationShield.selectedApps(this).size();
         String value;
         if (!enabled) {
             value = "Off. No notification is read.";
         } else if (paused) {
             value = "Paused. No notification is read until you tap Resume protection.";
         } else if (!access) {
-            value = "Waiting for notification access. Open Android Settings and allow CG Smart Shield.";
+            value = "Step 1 needed: open notification access settings and allow CG Smart Shield.";
         } else if (count == 0) {
-            value = "On, but no app is selected yet.";
+            value = "Step 3 needed: on, but no app is approved yet, so nothing is read.";
         } else {
-            value = "On for " + count + " selected app"
+            value = "On for " + count + " approved app"
                     + (count == 1 ? "" : "s") + ". Local rules only; text is not stored.";
         }
         if (Build.VERSION.SDK_INT >= 33
@@ -583,15 +611,15 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        // A CG Smart Alert opens the app with the message it already checked.
-        String alertText = intent.getStringExtra(SmartAlerts.EXTRA_ALERT_TEXT);
-        if (alertText != null && !alertText.trim().isEmpty()) {
-            String kind = intent.getStringExtra(SmartAlerts.EXTRA_ALERT_CHANNEL);
-            populateIncomingText(
-                    alertText,
-                    channelIndex(kind),
-                    "Opened from a CG Smart Alert. The text was checked locally on this "
-                            + "device and was not stored. Review it before acting.");
+        // Pending intents carry only a rule ID. Never prefill a hosted scan.
+        String rule = intent.getStringExtra(NotificationShield.EXTRA_ALERT_RULE);
+        if (rule != null && rule.length() < 40) {
+            boolean showWhy = intent.getBooleanExtra(NotificationShield.EXTRA_ALERT_WHY, false);
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(showWhy ? "Why this was flagged" : "CG Notification Shield")
+                    .setMessage((showWhy ? "Local warning indicators matched. This is not proof of fraud.\n\n" : "")
+                            + LocalRules.ruleAdvice(rule))
+                    .setPositiveButton("Close", null).show();
             return;
         }
 
@@ -1185,14 +1213,21 @@ public final class MainActivity extends Activity {
             addBody("Registered domain: " + result.registeredDomain);
         }
         addBody(result.summary);
+        if (result.statusLabel != null && !result.statusLabel.isEmpty()
+                && !result.statusLabel.equals(result.summary)) {
+            addBody(result.statusLabel);
+        }
         if (result.findings.isEmpty()) {
             addBody("No known rule matched. This is not proof that the message or site is safe.");
         } else {
-            addSection("Findings");
+            addSection("Why this was flagged");
             for (LocalRules.Finding finding : result.findings) {
                 StringBuilder text = new StringBuilder(finding.label);
                 if (!finding.detail.isEmpty()) {
                     text.append("\n  ").append(finding.detail);
+                }
+                if (!finding.advice.isEmpty()) {
+                    text.append("\n  Do this next: ").append(finding.advice);
                 }
                 if (!finding.evidence.isEmpty()) {
                     text.append("\n  Evidence: ").append(finding.evidence);

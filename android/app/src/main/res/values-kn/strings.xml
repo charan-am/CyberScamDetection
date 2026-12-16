@@ -6,13 +6,13 @@
       this file only applies when the device locale is Kannada.
     -->
     <string name="app_name">CG ಸ್ಮಾರ್ಟ್ ಶೀಲ್ಡ್</string>
-    <string name="alert_channel_name">CG ಸ್ಮಾರ್ಟ್ ಎಚ್ಚರಿಕೆಗಳು</string>
-    <string name="alert_channel_description">ಆಯ್ಕೆ ಮಾಡಿದ ಆ್ಯಪ್‌ನ ಸಂದೇಶವು ನಿಗದಿತ ಹಗರಣ ನಿಯಮಗಳಿಗೆ ಹೊಂದಿದಾಗ ಪ್ರಾಯೋಗಿಕ ಎಚ್ಚರಿಕೆ.</string>
-    <string name="alert_title">ಸಂಭಾವ್ಯ ಹಗರಣ ಪತ್ತೆಯಾಗಿದೆ!</string>
-    <string name="alert_reason_generic">ಸಂದೇಶದಲ್ಲಿ ಅನುಮಾನಾಸ್ಪದ ಚಿಹ್ನೆಗಳು ಕಂಡುಬಂದಿವೆ</string>
-    <string name="alert_action_advice">ಸುರಕ್ಷತಾ ಸಲಹೆ ನೋಡಿ</string>
-    <string name="alert_action_dismiss">ಎಚ್ಚರಿಕೆ ತಳ್ಳಿಹಾಕಿ</string>
-    <string name="alert_action_pause">ಸಂರಕ್ಷಣೆ ತಾತ್ಕಾಲಿಕ ನಿಲ್ಲಿಸಿ</string>
+    <string name="alert_channel_name">CG ನೋಟಿಫಿಕೇಶನ್ ಶೀಲ್ಡ್</string>
+    <string name="alert_channel_description">ನೀವು ಅನುಮೋದಿಸಿದ ಆ್ಯಪ್‌ನಿಂದ ಹೊಸ ಸಂದೇಶ ಬಂದು ನಿಗದಿತ ಸ್ಥಳೀಯ ಹಗರಣ ನಿಯಮಗಳಿಗೆ ಹೊಂದಿದಾಗ ಐಚ್ಛಿಕ ಎಚ್ಚರಿಕೆ.</string>
+    <string name="alert_title">ಸಂಭಾವ್ಯ ಹಗರಣ ಸಂದೇಶ</string>
+    <string name="alert_reason_generic">ಅನುಮಾನಾಸ್ಪದ ಚಿಹ್ನೆಗಳು ಕಂಡುಬಂದಿವೆ. ಎಚ್ಚರಿಕೆ ವಹಿಸಿ.</string>
+    <string name="alert_action_view">ಎಚ್ಚರಿಕೆ ನೋಡಿ</string>
+    <string name="alert_action_why">ಏಕೆ ಎಚ್ಚರಿಕೆ?</string>
+    <string name="alert_action_dismiss">ತಳ್ಳಿಹಾಕಿ</string>
     <string name="alert_public_title">CG ಸ್ಮಾರ್ಟ್ ಶೀಲ್ಡ್</string>
     <string name="alert_public_text">ಒಂದು ಸಂದೇಶ ಹಗರಣವಾಗಿರಬಹುದು. ಸಲಹೆಗಾಗಿ ಆ್ಯಪ್ ತೆರೆಯಿರಿ.</string>
 </resources>

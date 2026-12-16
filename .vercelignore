@@ -26,3 +26,7 @@
 /.env
 /.env.*
 !/.env.example
+!/web/public/downloads/cyberguardian-android.apk
+/CLASSIFIED_REPORT_V3.4.md
+/git-backup-*.txt
+/tmp.txt

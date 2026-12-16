@@ -54,7 +54,7 @@ foreach ($command in @("javac", "jar", "keytool")) {
     }
 }
 
-Remove-Item -Recurse -Force $BuildRoot -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force $ClassesDir, $GenDir, $DexDir, $ResZip, $UnsignedApk, $WithDexApk, $AlignedApk, $OutputApk -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $ClassesDir, $GenDir, $DexDir, $OutputDir | Out-Null
 
 Write-Host "1/7 Compiling Android resources"
@@ -70,8 +70,8 @@ Write-Host "2/7 Linking resources and generating R.java"
     --java $GenDir `
     --min-sdk-version 24 `
     --target-sdk-version 35 `
-    --version-code 5 `
-    --version-name "3.2.0" `
+    --version-code 7 `
+    --version-name "3.4.0" `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 

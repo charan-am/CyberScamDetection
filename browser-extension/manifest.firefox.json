@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "CG Shield - Smart Protection",
+  "version": "3.4.0",
+  "description": "Local rule-based protection for messages and links. Manual checks by default; optional link warnings and site adapters run only on pages you approve. Ask CG is curated guidance, not a generative AI model.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "cg-shield@charanam.dev",
+      "strict_min_version": "128.0"
+    }
+  },
+  "action": {
+    "default_title": "CG Shield - Smart Protection",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "permissions": ["activeTab", "contextMenus", "storage", "scripting"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}

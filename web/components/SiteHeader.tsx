@@ -8,6 +8,7 @@ import { LanguageSelect } from "./LanguageSelect";
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/scan", label: "Scan" },
+  { href: "/download", label: "Get Protected", cta: true },
   { href: "/protection", label: "Protection" },
   { href: "/resources", label: "Resources" },
 ];
@@ -33,6 +34,7 @@ export function SiteHeader() {
               <Link
                 key={link.href}
                 href={link.href}
+                className={link.cta ? "nav-cta" : undefined}
                 aria-current={active ? "page" : undefined}
               >
                 {link.label}

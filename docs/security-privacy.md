@@ -99,8 +99,12 @@ so the Android client needs its own backend deployment.
 
 ## Android
 
-- Only `INTERNET` permission. No SMS inbox, contacts, camera, storage, notification or
-  accessibility permissions.
+- `INTERNET` and `POST_NOTIFICATIONS` only. System notification access is a
+  separate, broad Android grant. The experimental listener checks consent,
+  pause and approved packages before extras. It skips secret, marked sensitive
+  or redacted notifications and summaries. Unmarked previews may contain codes.
+  Only settings persist; dedupe hashes are in RAM. Warning actions contain no
+  original text. Turn off in CG and revoke notification access in Settings.
 - Shared text, URLs and the first image of a multi-image share are shown for review and
   sent only after a button press. Hosted analysis additionally needs a consent tick.
 - Optional redaction replaces long account/card numbers and codes near words such as
@@ -114,12 +118,16 @@ so the Android client needs its own backend deployment.
 
 ## Browser extension
 
-- Manifest V3, permissions: `activeTab` and `contextMenus`. No static host permissions,
-  no content scripts, no storage, cookies or history.
-- `optional_host_permissions` is `https://*/*`, ungranted at install. Access is requested
-  for the exact origin only when the user chooses hosted analysis.
-- The right-click item receives only `selectionText`; the popup reads the active tab
-  address only after an explicit click. Neither is collected in the background.
+- MV3: `activeTab`, `contextMenus`, `scripting`, `storage`, `sidePanel`. Optional
+  HTTP(S) host access is requested per site, tab origin or HTTPS service. Chrome
+  grants host access more broadly than a single tab. Review it in extension settings.
+- Approved origins and switches persist. Session tab IDs/origins expire with
+  the session. A one-use random token passes right-click inputs to the popup
+  via worker memory for up to 15 seconds. The popup reads the active address.
+- Only approved pages get the guard. A separate page-only WhatsApp switch
+  observes newly added visible links. No history, clipboard polling, training
+  collection or automatic uploads. Optional hosted requests reach the chosen
+  operator (Vercel for the project endpoints).
 - Local rules are the default. The extension has no bundled model and no probability.
 - Hosted mode shows the exact JSON body, needs a public HTTPS endpoint and consent,
   omits cookies/credentials, refuses redirects, keeps normal TLS validation and times

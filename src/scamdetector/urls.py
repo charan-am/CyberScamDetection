@@ -632,6 +632,17 @@ def analyze_url(value: object) -> UrlReport:
             )
         )
 
+    if len(re.findall(r"%[0-9a-fA-F]{2}", raw)) >= 3:
+        findings.append(
+            UrlFinding(
+                "encoded",
+                "Heavy percent-encoding",
+                "The address contains a lot of percent-encoding. Encoding can "
+                "disguise the destination and the page path.",
+                "warn",
+            )
+        )
+
     if not findings:
         findings.append(
             UrlFinding(

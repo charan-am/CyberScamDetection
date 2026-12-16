@@ -1,4 +1,14 @@
-# CG Smart Shield — CyberScamDetection (V3.3)
+# CG Smart Shield — CyberScamDetection (V3.4)
+
+**Smart Protection 3.4.0** adds local link warnings, selected-message checks,
+Ask CG and the experimental Android CG Notification Shield. Start with
+[Download Centre](https://cg-shield.vercel.app/download), the [browser guide](browser-extension/README.md)
+or [Android setup](android/README.md). See [verification and limitations](docs/verification-v3.4.md).
+
+Before building the website from source, build Android as described below, then
+run `python tools/package_extension.py` at the repository root. The Download
+Centre imports metadata from those generated files. Deploy via Vercel CLI
+from the prepared workspace; a Git-only checkout excludes binaries.
 
 An explainable machine-learning application that classifies English SMS messages as
 ordinary (ham) or scam-like (spam), explains the model's decision, and helps Indian
@@ -49,9 +59,9 @@ Every model, rule, URL, OCR and QR layer stays visibly separate; no single "frau
 probability" is claimed across channels because no model was validated on them, and no
 result says a message is "safe".
 
-Hosting: **V3.3.0 is live on Vercel** (Hobby, one project with two services) at
+Hosting: **Vercel** (Hobby, one project with two services) at
 <https://cg-shield.vercel.app>, with the public API at
-<https://cg-shield.vercel.app/api>. Production deployment
+<https://cg-shield.vercel.app/api>. The V3.3 rollback deployment
 `dpl_B79CrPS32kcgvdj6suerGv1dpvXi` is promoted from the verified preview build of
 commit `83384fd09b1ff58a078ceae3d1b983f7aa9a617e`. The V3.0 Streamlit app remains live
 at <https://charan-cyber-scam-detection.streamlit.app/> as a fallback; `master` was not
@@ -188,14 +198,16 @@ nothing until the user acts. Local rules are the default; hosted analysis needs 
 reviewed preview and a consent tick. SMS uses `/v3/scan` and may receive the English
 SMS model; WhatsApp and e-mail are marked `not_validated` and receive rules only;
 links go to `/v3/url` and are never opened; images go to `/v3/ocr` or `/v3/qr` with a
-5 MB cap. It requests only `INTERNET`, never reads the SMS inbox and never opens links.
+5 MB cap. It requests `INTERNET` and `POST_NOTIFICATIONS`, never reads the SMS inbox and never opens links.
 "Local rules only" runs deterministic rules on-device and states that the model was not
 run.
 
-The browser extension adds a user-triggered context item, **Analyze with CyberGuardian**,
-for the text you select, plus the existing popup check for pasted text and the current
-page address. It requests `activeTab` and `contextMenus`, uses no content script and
-reads no page content. Local rules are the default. Hosted analysis is optional: the
+Android notification access is separate from sharing. Enable it in Settings, opt in
+and select source apps to check new previews locally. Disable or pause in the app.
+
+The browser extension adds right-click text and link checks, manual scans, and
+optional page scripts for explicitly approved tabs or sites. Local rules are the
+default. Hosted analysis is optional: the
 panel shows the exact JSON body, requires a public HTTPS endpoint and a consent tick,
 and asks for that one origin at send time. It is an unpacked developer build, not a
 store release.
@@ -375,7 +387,7 @@ What happens next depends on where the app runs:
 - **Android** — the app sends approved text/images to the backend URL you configure. Local
   rules run without a network. It has no SMS-inbox permission, does not save content and
   does not log it.
-- **Browser extension** — local rules by default, no content scripts and no storage. The
+- **Browser extension** — local by default; stores settings and session tab grants. The
   selection you right-click is passed to the extension popup for that check only. Hosted
   analysis is opt-in, shows the exact body and requests one HTTPS origin at send time.
 

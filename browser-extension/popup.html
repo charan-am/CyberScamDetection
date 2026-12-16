@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CG Shield - Browser Protection</title>
+    <title>CG Shield - Smart Protection</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <header class="hero">
-      <div class="shield" aria-hidden="true">CG</div>
+      <img src="icons/icon48.png" width="48" height="48" alt="" />
       <div>
-        <p class="eyebrow">CG Smart Shield</p>
-        <h1>Browser protection</h1>
+        <p class="eyebrow">CG Smart Shield V3.4</p>
+        <h1>Smart Protection</h1>
         <p class="tagline">Local checks, only when you ask.</p>
       </div>
     </header>
@@ -25,24 +25,37 @@
     </section>
 
     <p id="disabled-banner" class="disabled-banner" hidden>
-      Protection is off. CG Shield will not add its selection menu and will not
-      check anything until you turn it back on.
+      Protection is off. CG Shield will not run page checks or context menus and
+      will not check anything until you turn it back on.
     </p>
 
-    <p class="local-badge">Local by default · no model score · links are never opened</p>
+    <p class="local-badge">Local rules by default &middot; no model score &middot; links are never opened</p>
 
     <p id="selection-banner" class="selection-banner" hidden>
       Opened from <strong>Check selection with CG Shield</strong>. The selected text
-      below was passed by your browser for this check only.
+      below was passed by your browser for this check only and is not stored.
+    </p>
+
+    <p id="link-banner" class="selection-banner" hidden>
+      Opened from <strong>Check link address with CG Shield</strong>. The link address
+      below was passed by your browser for this check only. It was not opened.
     </p>
 
     <main>
       <section class="card" aria-labelledby="message-heading">
         <h2 id="message-heading">Check a message</h2>
         <p class="hint">
-          Paste an SMS, WhatsApp, Telegram, e-mail or other chat message. The text
-          stays in this popup and is not stored.
+          Paste an SMS, WhatsApp, e-mail or other chat message. The text stays in
+          this popup, is not stored, and goes nowhere unless you later choose the
+          optional hosted section.
         </p>
+        <label class="field-label" for="channel-select">Where did this message come from?</label>
+        <select id="channel-select">
+          <option value="sms">SMS</option>
+          <option value="whatsapp" selected>WhatsApp</option>
+          <option value="email">E-mail</option>
+          <option value="other">Other text</option>
+        </select>
         <label class="sr-only" for="message-text">Message to check</label>
         <textarea
           id="message-text"
@@ -57,10 +70,10 @@
       </section>
 
       <section class="card" aria-labelledby="url-heading">
-        <h2 id="url-heading">Check this page address</h2>
+        <h2 id="url-heading">Check the current page address</h2>
         <p class="hint">
-          The address of the active tab is read only after you press the button. It is
-          not fetched, and no reputation service is called.
+          The popup reads the active tab address to show available controls. It
+          is not fetched, and no reputation service is called.
         </p>
         <div class="row">
           <button id="check-url" class="primary" type="button">Check current page URL</button>
@@ -83,19 +96,116 @@
         <p id="empty-findings" class="note" hidden>
           No known rule matched. That is not proof of safety.
         </p>
+        <p id="result-limitations" class="note"></p>
         <p class="disclaimer">
-          This extension has no fraud probability and does not use the English SMS
-          model. It cannot verify a sender, a payee or a website's legitimacy.
+          Rule-based indicators only. This extension has no fraud probability and
+          does not use the English SMS model. It cannot verify a sender, a payee or
+          a website's legitimacy.
         </p>
+      </section>
+
+      <section class="card" aria-labelledby="protection-heading">
+        <h2 id="protection-heading">Optional link protection</h2>
+        <p class="hint">
+          Off by default. Nothing runs on a page unless you enable it here for this
+          tab or approve a site. Link warnings are local structural checks and are
+          never a Chrome warning.
+        </p>
+        <p id="tab-site" class="url-shown">Reading the current tab address...</p>
+        <p id="adapter-note" class="note" hidden></p>
+        <div class="row wrap">
+          <button id="enable-tab-protection" class="primary" type="button">
+            Protect links in this tab (this session)
+          </button>
+          <button id="disable-tab-protection" class="ghost" type="button" hidden>
+            Stop protecting this tab
+          </button>
+        </div>
+        <div class="row wrap">
+          <button id="enable-site-protection" class="ghost" type="button">
+            Always protect links on this site
+          </button>
+          <button id="disable-site-protection" class="ghost" type="button" hidden>
+            Stop protecting this site
+          </button>
+        </div>
+        <p id="protection-status" class="note" role="status"></p>
+        <p class="field-label">Approved sites</p>
+        <ul id="site-list" class="site-list"></ul>
+        <p id="site-empty" class="note">No sites approved yet.</p>
+        <p class="note">
+          WhatsApp Web and Google Messages Web also get a
+          <strong>Check with CG Shield</strong> button after you select text in a
+          message. Gmail is not supported yet. On WhatsApp Web you can turn on an
+          optional session-only check for new links; it reads only link addresses in
+          newly visible content, never chat history or message text.
+        </p>
+        <div class="row">
+          <button id="open-settings" class="ghost small" type="button">
+            Review site access in browser settings
+          </button>
+        </div>
+      </section>
+
+      <section class="card compact" aria-labelledby="dashboard-heading">
+        <h2 id="dashboard-heading">Protection dashboard</h2>
+        <p class="hint">
+          Counted locally in this browser only. No message text, link address, page
+          title or history is stored, and nothing is uploaded.
+        </p>
+        <div class="stat-grid">
+          <div class="stat">
+            <span id="stat-scans" class="stat-value">0</span>
+            <span class="stat-label">Checks run</span>
+          </div>
+          <div class="stat">
+            <span id="stat-links" class="stat-value">0</span>
+            <span class="stat-label">Links checked</span>
+          </div>
+          <div class="stat">
+            <span id="stat-messages" class="stat-value">0</span>
+            <span class="stat-label">Messages checked</span>
+          </div>
+          <div class="stat">
+            <span id="stat-suspicious" class="stat-value">0</span>
+            <span class="stat-label">Suspicious results</span>
+          </div>
+          <div class="stat">
+            <span id="stat-warnings" class="stat-value">0</span>
+            <span class="stat-label">Link dialogs shown</span>
+          </div>
+        </div>
+        <p id="breakdown" class="note"></p>
+        <p id="last-result" class="note" role="status">No checks yet.</p>
+        <div class="row">
+          <button id="clear-activity" class="ghost small" type="button">
+            Clear local activity
+          </button>
+        </div>
+      </section>
+
+      <section class="card compact" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask CG</h2>
+        <p class="hint">
+          Curated guidance on OTPs, UPI payments, fake jobs, links and reporting.
+          This is a fixed knowledge base, not a generative AI model, and it does not
+          read this page or your messages.
+        </p>
+        <div class="row">
+          <button id="open-assistant" class="primary" type="button">Open Ask CG</button>
+        </div>
+        <p id="assistant-status" class="note" role="status"></p>
       </section>
 
       <details id="hosted-panel" class="card hosted">
         <summary>Optional: send for hosted analysis</summary>
         <p class="hint">
-          Off by default. Nothing is uploaded until you enter a trusted HTTPS endpoint,
-          review the exact JSON below and tick the consent box. The extension does not
-          send cookies, follow redirects or open returned links. For this project's
-          verified public service, use
+          Off by default. Nothing is uploaded until you enter a trusted HTTPS
+          endpoint, review the exact JSON below and tick the consent box. Only the
+          text in the box above is sent. The extension does not send cookies, follow
+          redirects or open returned links. Only English SMS is scored by the
+          project's SMS model; WhatsApp and e-mail get rule indicators only. For this
+          project's service, processed on Vercel, use
           <code>https://cg-shield.vercel.app/api/v3/scan</code>.
         </p>
         <label class="field-label" for="hosted-endpoint">Trusted HTTPS endpoint</label>
@@ -116,6 +226,9 @@
         <div class="row">
           <button id="hosted-send" class="primary" type="button" disabled>
             Send reviewed text
+          </button>
+          <button id="hosted-cancel" class="ghost" type="button" disabled>
+            Cancel request
           </button>
         </div>
         <p id="hosted-status" class="note" aria-live="polite"></p>
@@ -145,24 +258,18 @@
         <p class="hint">
           Need the full scanner, academy and incident checklist?
           <a
-            href="https://charan-cyber-scam-detection.streamlit.app/"
+            href="https://cg-shield.vercel.app/"
             target="_blank"
             rel="noopener noreferrer"
             >Open CG Smart Shield</a
           >.
         </p>
       </section>
-
-      <p class="site-note">
-        Works on WhatsApp Web, Gmail, Telegram Web, Google Messages Web and ordinary
-        pages. Some browsers protect their own settings and store pages; no page is
-        read without your action.
-      </p>
     </main>
 
     <footer>
-      <span>No tracking. No content script. No page, form or history access.</span>
-      <span>CG Smart Shield V3.2 · Charan A M · MIT licence</span>
+      <span>No tracking. No stored messages. Page checks run only where you allow them.</span>
+      <span>CG Smart Shield V3.4 &middot; Charan A M &middot; MIT licence</span>
     </footer>
 
     <script type="module" src="popup.js"></script>

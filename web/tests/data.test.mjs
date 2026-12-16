@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
@@ -83,10 +84,10 @@ test("version metadata is consistent across web, extension and Android", () => {
   const web = readJson(resolve(root, "package.json"));
   const extension = readJson(resolve(repo, "browser-extension/manifest.json"));
   const gradle = readFileSync(resolve(repo, "android/app/build.gradle.kts"), "utf8");
-  assert.equal(web.version, "3.3.0");
-  assert.equal(extension.version, "3.3.0");
-  assert.match(gradle, /versionName = "3\.3\.0"/);
-  assert.match(gradle, /versionCode = 6/);
+  assert.equal(web.version, "3.4.0");
+  assert.equal(extension.version, web.version);
+  assert.match(gradle, /versionName = "3\.4\.0"/);
+  assert.match(gradle, /versionCode = 7/);
 });
 
 test("the four primary routes and their deep links still exist", () => {
@@ -97,4 +98,39 @@ test("the four primary routes and their deep links still exist", () => {
   for (const label of ['"/"', '"/scan"', '"/protection"', '"/resources"']) {
     assert.ok(header.includes(label), label);
   }
+});
+
+test("the Download Centre route and navigation entry exist", () => {
+  const page = readFileSync(resolve(root, "app/download/page.tsx"), "utf8");
+  assert.ok(page.includes("DownloadCentre"));
+  const header = readFileSync(resolve(root, "components/SiteHeader.tsx"), "utf8");
+  assert.ok(header.includes('"/download"'));
+  const home = readFileSync(resolve(root, "app/page.tsx"), "utf8");
+  assert.ok(home.includes('href="/download"'));
+  assert.ok(home.includes("Download Extension"));
+});
+
+test("every release artifact exists and matches release.json size and SHA-256", () => {
+  const release = readJson(resolve(root, "public/downloads/release.json"));
+  assert.equal(release.version, "3.4.0");
+  assert.ok(release.releaseLabel.toLowerCase().includes("developer preview"));
+  const expected = ["chrome", "edge", "firefox", "brave", "android"];
+  for (const key of expected) {
+    const entry = release.artifacts[key];
+    assert.ok(entry, key);
+    const file = resolve(root, "public/downloads", entry.file);
+    assert.ok(existsSync(file), entry.file);
+    const bytes = readFileSync(file);
+    assert.equal(statSync(file).size, entry.bytes, entry.file);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), entry.sha256, entry.file);
+    assert.ok(entry.bytes > 1000, entry.file);
+  }
+  const sums = readFileSync(resolve(root, "public/downloads/SHA256SUMS.txt"), "utf8");
+  for (const key of expected) {
+    const entry = release.artifacts[key];
+    assert.ok(sums.includes(`${entry.sha256}  ${entry.file}`), entry.file);
+  }
+  assert.equal(release.artifacts.chrome.sha256, release.artifacts.edge.sha256);
+  assert.equal(release.artifacts.chrome.sha256, release.artifacts.brave.sha256);
+  assert.notEqual(release.artifacts.chrome.sha256, release.artifacts.firefox.sha256);
 });

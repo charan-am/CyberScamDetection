@@ -1,0 +1,278 @@
+{
+  "spec_version": "1.0.0",
+  "engine_version": "cg-local-rules-1.1.0",
+  "description": "Synthetic, non-personal fixtures checked against the Python, browser-extension and Android local rule engines.",
+  "text": [
+    {
+      "id": "ordinary_otp_delivery",
+      "channel": "sms",
+      "text": "Your OTP is 123456. Never share it with anyone.",
+      "expectCanonical": []
+    },
+    {
+      "id": "fake_bank_otp",
+      "channel": "sms",
+      "text": "Please share your OTP now to verify the account",
+      "expectCanonical": [
+        "otp_request"
+      ]
+    },
+    {
+      "id": "fake_bank_kyc",
+      "channel": "sms",
+      "text": "Your SBI account will be blocked. Complete KYC verification now.",
+      "expectCanonical": [
+        "banking_kyc",
+        "urgent_payment"
+      ]
+    },
+    {
+      "id": "fake_bank_alert_link",
+      "channel": "whatsapp",
+      "text": "Dear customer, your account will be blocked. Complete KYC update now at https://sbi-kyc-verify.example/login",
+      "expectCanonical": [
+        "banking_kyc",
+        "link",
+        "urgent_payment"
+      ]
+    },
+    {
+      "id": "upi_collect_trap",
+      "channel": "whatsapp",
+      "text": "You have a pending collect request on GPay. Approve the UPI request.",
+      "expectCanonical": [
+        "upi_payment"
+      ]
+    },
+    {
+      "id": "qr_refund_trap",
+      "channel": "whatsapp",
+      "text": "Scan this QR code to receive your refund of Rs 500.",
+      "expectCanonical": [
+        "qr_request"
+      ]
+    },
+    {
+      "id": "prize_fee_otp",
+      "channel": "sms",
+      "text": "URGENT: You won Rs 25,00,000. Pay a processing fee of Rs 6,500 and share your OTP within 24 hours.",
+      "expectCanonical": [
+        "prize",
+        "advance_fee",
+        "money_amount",
+        "otp_request",
+        "urgent_payment"
+      ]
+    },
+    {
+      "id": "digital_arrest",
+      "channel": "sms",
+      "text": "This is a CBI officer. A narcotics parcel is in your name. Stay on the video call and do not tell anyone.",
+      "expectCanonical": [
+        "digital_arrest"
+      ]
+    },
+    {
+      "id": "fake_job_fee",
+      "channel": "whatsapp",
+      "text": "Work from home and earn Rs 5,000 daily, no experience. Pay registration fee to start immediately.",
+      "expectCanonical": [
+        "job",
+        "advance_fee",
+        "money_amount",
+        "urgent_payment"
+      ]
+    },
+    {
+      "id": "investment_guarantee",
+      "channel": "whatsapp",
+      "text": "Guaranteed return on this forex trading tip. Double your money with zero risk.",
+      "expectCanonical": [
+        "investment"
+      ]
+    },
+    {
+      "id": "parcel_fee",
+      "channel": "sms",
+      "text": "Your courier parcel is held at customs. Pay the duty charge to release it.",
+      "expectCanonical": [
+        "parcel"
+      ]
+    },
+    {
+      "id": "customer_care_refund",
+      "channel": "email",
+      "text": "Amazon customer care helpline: install AnyDesk for support and get your refund.",
+      "expectCanonical": [
+        "customer_care"
+      ]
+    },
+    {
+      "id": "loan_fee",
+      "channel": "sms",
+      "text": "Pre-approved personal loan approved. Pay the processing fee for disbursal.",
+      "expectCanonical": [
+        "loan",
+        "advance_fee"
+      ]
+    },
+    {
+      "id": "marketplace_qr",
+      "channel": "whatsapp",
+      "text": "OLX buyer here. Scan this QR for the courier charge and send a screenshot.",
+      "expectCanonical": [
+        "marketplace"
+      ]
+    },
+    {
+      "id": "gov_scheme_fee",
+      "channel": "sms",
+      "text": "PM Kisan government scheme: pay the registration fee and share OTP to apply.",
+      "expectCanonical": [
+        "government_scheme",
+        "otp_request",
+        "advance_fee"
+      ]
+    },
+    {
+      "id": "romance_emergency",
+      "channel": "whatsapp",
+      "text": "My dear, I love you. I am stranded and need money for a hospital emergency.",
+      "expectCanonical": [
+        "romance_emergency"
+      ]
+    },
+    {
+      "id": "credential_login",
+      "channel": "email",
+      "text": "Enter your login username and user id to continue.",
+      "expectCanonical": [
+        "credential_request"
+      ]
+    },
+    {
+      "id": "text_with_link",
+      "channel": "whatsapp",
+      "text": "Track it at https://example.com/track and www.example.org",
+      "expectCanonical": [
+        "link"
+      ]
+    },
+    {
+      "id": "routine_debit_alert",
+      "channel": "sms",
+      "text": "Rs 2,500 debited from A/c XX1234 on 01-01. Available balance Rs 10,000.",
+      "expectCanonical": []
+    },
+    {
+      "id": "salary_credit",
+      "channel": "sms",
+      "text": "Your salary of Rs 50,000 was credited to your account. Thank you.",
+      "expectCanonical": []
+    },
+    {
+      "id": "interview_invite",
+      "channel": "email",
+      "text": "Interview scheduled tomorrow at 10 AM for the software engineer role. Please carry your resume.",
+      "expectCanonical": []
+    },
+    {
+      "id": "ordinary_chat",
+      "channel": "whatsapp",
+      "text": "I will be home late tonight, please start dinner.",
+      "expectCanonical": []
+    },
+    {
+      "id": "legitimate_payment",
+      "channel": "sms",
+      "text": "Payment of Rs 500 to your electricity board was successful. Reference 123456.",
+      "expectCanonical": []
+    },
+    {
+      "id": "benign_shipment_update",
+      "channel": "sms",
+      "text": "The shipment will arrive on Friday.",
+      "expectCanonical": []
+    },
+    {
+      "id": "otp_advice_negated",
+      "channel": "sms",
+      "text": "Never share your OTP or PIN with anyone, not even bank staff.",
+      "expectCanonical": []
+    },
+    {
+      "id": "prize_ceremony_benign",
+      "channel": "email",
+      "text": "The prize distribution ceremony is tomorrow at the school auditorium.",
+      "expectCanonical": []
+    },
+    {
+      "id": "work_from_home_benign",
+      "channel": "whatsapp",
+      "text": "Our company offers work from home for the design team on Fridays.",
+      "expectCanonical": []
+    }
+  ],
+  "url": [
+    {
+      "id": "brand_lookalike",
+      "url": "https://sbi-kyc-verify.example/login",
+      "expectCanonical": [
+        "brand_lookalike"
+      ],
+      "warning": true
+    },
+    {
+      "id": "official_bank",
+      "url": "https://www.sbi.co.in/personal-banking",
+      "expectCanonical": [],
+      "warning": false
+    },
+    {
+      "id": "punycode_credentials",
+      "url": "https://user:pass@xn--pple-43d.com/%252e%252e%252faccount",
+      "expectCanonical": [
+        "credentials_in_url",
+        "punycode",
+        "encoded"
+      ],
+      "warning": true
+    },
+    {
+      "id": "ip_port",
+      "url": "http://203.0.113.9:8080/login",
+      "expectCanonical": [
+        "ip_literal",
+        "unusual_port"
+      ],
+      "warning": true
+    },
+    {
+      "id": "shortener_subdomains",
+      "url": "https://a.b.c.d.bit.ly/xyz",
+      "expectCanonical": [
+        "shortened",
+        "many_subdomains"
+      ],
+      "warning": true
+    },
+    {
+      "id": "plain_example",
+      "url": "https://example.com/",
+      "expectCanonical": [],
+      "warning": false
+    },
+    {
+      "id": "benign_misleading_substring",
+      "url": "https://notsbi.example/",
+      "expectCanonical": [],
+      "warning": false
+    },
+    {
+      "id": "brand_in_path_only",
+      "url": "https://example.com/sbi/login",
+      "expectCanonical": [],
+      "warning": false
+    }
+  ]
+}

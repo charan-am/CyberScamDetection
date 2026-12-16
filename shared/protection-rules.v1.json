@@ -1,0 +1,681 @@
+{
+  "spec_version": "1.0.0",
+  "engine_version": "cg-local-rules-1.1.0",
+  "updated": "2026-12-16",
+  "description": "Versioned cross-platform deterministic rule specification for CG Smart Protection (browser extension, Android and Python API). Rules are indicators, not proof of fraud.",
+  "channels": [
+    "sms",
+    "whatsapp",
+    "email",
+    "other",
+    "url"
+  ],
+  "max_text_chars": 4000,
+  "channels_guidance": {
+    "sms": "English SMS model (ham/spam) plus independent rules. Only the SMS model has held-out metrics.",
+    "whatsapp": "Rule-based suspicious-message indicators only. The SMS model is not validated on WhatsApp.",
+    "email": "Phishing and link indicators; visible sender text is analysed only if you include it.",
+    "url": "Structural URL indicators only; links are never opened or fetched."
+  },
+  "status_labels": {
+    "high": "Suspicious indicators detected. Exercise caution.",
+    "medium": "Some suspicious indicators detected. Verify before acting.",
+    "clean": "No suspicious indicators detected by this check. This is not proof of safety."
+  },
+  "limitations": [
+    "Rule-based indicators are not proof that a message is fraudulent and do not prove a message is safe.",
+    "The trained English SMS model is not used by this local rule engine and is not validated on WhatsApp, email or URL.",
+    "Links are parsed as text only; reputation is not checked and HTTPS does not prove trust.",
+    "English patterns only in the local engine; other languages are not validated."
+  ],
+  "text_rules": [
+    {
+      "code": "otp_request",
+      "label": "Requests an OTP, PIN, password or verification code",
+      "severity": "high",
+      "advice": "Do not share the OTP, PIN, password or any account access code with anyone. Genuine organisations do not ask for these.",
+      "limitation": "Matching checks for a request verb near a sensitive code word; it cannot prove who sent the message.",
+      "type": "near",
+      "terms": [
+        "otp",
+        "one time password",
+        "one-time password",
+        "verification code",
+        "authentication code",
+        "pin",
+        "cvv",
+        "password"
+      ],
+      "verbs": [
+        "share",
+        "send",
+        "give",
+        "tell",
+        "provide",
+        "enter",
+        "submit",
+        "forward",
+        "reply with",
+        "confirm",
+        "verify",
+        "type",
+        "read out"
+      ],
+      "window": 50,
+      "negation_window": 24,
+      "negations": [
+        "do not",
+        "don't",
+        "never",
+        "without",
+        "no need to",
+        "not required to"
+      ],
+      "aliases": []
+    },
+    {
+      "code": "upi_payment",
+      "label": "Pushes a UPI payment, collect request or QR payment",
+      "severity": "high",
+      "advice": "A collect request can take money out when approved. Check the payee inside your own UPI app; receiving money never needs a PIN or QR scan.",
+      "limitation": "Rule-based only; beeps and payment notifications may be routine. Payee identity is not verified.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "upi://"
+          ]
+        },
+        {
+          "all": [
+            "\\b(?:upi|gpay|google\\s+pay|phonepe|paytm|collect\\s+request|payment\\s+request|scan\\s+(?:this|the)\\s+qr|vpa|upi\\s+id)\\b"
+          ],
+          "any": [
+            "\\b(?:pay|payment|transfer|send\\s+money|scan|approve|collect|request)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "qr_request",
+      "label": "Asks you to scan a QR code to receive, refund or verify something",
+      "severity": "high",
+      "advice": "Scanning a payment QR sends money out; it does not receive money. Refunds never need a QR scan.",
+      "limitation": "A merchant payment QR is normal; this rule only matches the 'scan to receive/refund/verify' pretext.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:qr|qr\\s+code)\\b"
+          ],
+          "any": [
+            "\\b(?:scan|scanning)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "prize",
+      "label": "Claims a prize, lottery or windfall and asks you to act",
+      "severity": "medium",
+      "advice": "A genuine prize does not need a processing fee, tax, OTP or bank details first. Do not pay to receive a prize.",
+      "limitation": "Only a prize mention combined with an amount, fee, link or claim action is flagged.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:winner|won|prize|lottery|lucky\\s+draw|jackpot|reward|cash\\s+prize|gift\\s+card|cashback|congratulations)\\b"
+          ],
+          "any": [
+            "(?:rs\\.?|inr|\\u20b9)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?",
+            "\\b(?:claim|fee|processing\\s+fee|link|whatsapp|courier)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "investment",
+      "label": "Promises investment, trading or crypto returns",
+      "severity": "medium",
+      "advice": "Guaranteed high returns do not exist. Check whether the entity is registered with SEBI or the relevant regulator.",
+      "limitation": "Investment discussions are not always fraud; this rule only flags common return-promise wording.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:guaranteed\\s+returns?|guaranteed\\s+profit|double\\s+your\\s+money|investment\\s+plan|trading\\s+tips?|sure\\s+shot|risk[-\\s]?free|portfolio\\s+manager|crypto\\s+(?:trading|profit)|forex\\s+(?:trading|signal)|signal\\s+group)\\b"
+          ],
+          "any": []
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "job",
+      "label": "Offers a job, task or daily earning scheme with a fee or chat-app step",
+      "severity": "medium",
+      "advice": "Genuine employers do not ask candidates to pay a registration, training or deposit fee. Do not pay to get a job.",
+      "limitation": "Genuine interview and salary messages are not flagged; the rule needs a job lure plus a fee, amount or chat-app step.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:work\\s+from\\s+home|part[-\\s]?time\\s+job|earn\\s+(?:daily|per\\s+day|rs\\.?|inr|\\u20b9)|daily\\s+(?:income|payout)|registration\\s+fee|joining\\s+fee|no\\s+experience|data\\s+entry|like\\s+and\\s+earn|task[-\\s]?based|review\\s+products|(?:telegram|whatsapp)\\s+job)\\b"
+          ],
+          "any": [
+            "\\b(?:fee|registration|deposit|pay|telegram|whatsapp|earn)\\b",
+            "(?:rs\\.?|inr|\\u20b9)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?"
+          ]
+        }
+      ],
+      "aliases": [
+        "job_offer"
+      ]
+    },
+    {
+      "code": "digital_arrest",
+      "label": "Impersonates police, customs or a 'digital arrest'",
+      "severity": "high",
+      "advice": "Disconnect any police or customs video call. Real agencies do not arrest or demand money over a call or video call. Tell a family member.",
+      "limitation": "A news report or awareness message mentioning these words could match; verify the context.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:digital\\s+arrest|arrest\\s+warrant|money\\s+laundering|narcotics|cbi\\s+officer|customs\\s+officer|cyber\\s+police\\s+officer|stay\\s+on\\s+the\\s+video\\s+call|do\\s+not\\s+tell\\s+anyone|do\\s+not\\s+tell\\s+your\\s+family|supreme\\s+court\\s+notice)\\b"
+          ]
+        },
+        {
+          "all": [
+            "\\b(?:police|cbi|customs)\\b"
+          ],
+          "any": [
+            "\\b(?:arrest|warrant|case|notice|verification)\\b",
+            "\\b(?:pay|transfer|fine|settle|video\\s+call)\\b"
+          ]
+        }
+      ],
+      "aliases": [
+        "authority_pressure"
+      ]
+    },
+    {
+      "code": "parcel",
+      "label": "Uses a parcel, courier or delivery pretext with a fee or link",
+      "severity": "medium",
+      "advice": "Track a parcel only in the courier's official app. Do not pay a fee from a message link.",
+      "limitation": "A routine delivery update without a fee, link or payment step is not flagged.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:parcel|courier|shipment|consignment|delivery\\s+failed|delivery\\s+attempt|reschedule\\s+delivery|india\\s+post|speed\\s+post)\\b"
+          ],
+          "any": [
+            "\\b(?:customs|duty|fee|charge|pay|payment|address|link|held|seized|blocked|failed|reschedule)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "banking_kyc",
+      "label": "Impersonates a bank or KYC process and asks you to act",
+      "severity": "low",
+      "advice": "Open your bank's official app or call the number printed on your card. Do not use a link in the message.",
+      "limitation": "Routine debit/credit alerts and branch notices are not flagged. Rule-based only.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:kyc|know\\s+your\\s+customer|account\\s+(?:blocked|suspended|frozen|deactivated)|net\\s*banking|debit\\s+card|credit\\s+card|ifsc|aadhaar\\s+linked|re[-\\s]?activate|update\\s+your\\s+(?:account|details)|pan\\s+card\\s+link)\\b"
+          ],
+          "any": [
+            "\\b(?:blocked|suspended|frozen|deactivated|expire|expiring|last\\s+date|re[-\\s]?activate|reactivate|verify\\s+now|update\\s+now|immediately|urgent|update|verify|complete|renew|submit|link|click|otp|pin|cvv|password)\\b",
+            "(?:https?://|www\\.)[^\\s<>\\\"']+"
+          ]
+        }
+      ],
+      "suppress_if": [],
+      "aliases": []
+    },
+    {
+      "code": "customer_care",
+      "label": "Uses a customer-care pretext with a refund, remote-access or chat-app step",
+      "severity": "medium",
+      "advice": "Real support does not ask for screen sharing, remote access or an OTP. Use the number printed in your own app.",
+      "limitation": "A genuine customer-care hours notice is not flagged; a refund or remote-access step is required.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:customer\\s+care|customer\\s+support|helpline(?:\\s+number)?|toll[-\\s]?free|support\\s+executive|technical\\s+support|bank\\s+helpline)\\b"
+          ],
+          "any": [
+            "\\b(?:anydesk|teamviewer|screen\\s+sharing|remote\\s+access|quick\\s+support|install\\s+this\\s+app|download\\s+this\\s+app|google\\s+play|whatsapp|telegram|refund|blocked|suspended)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "loan",
+      "label": "Offers a pre-approved, instant or fee-based loan",
+      "severity": "medium",
+      "advice": "Genuine lenders do not charge an advance fee to release a loan. Check the lender on the RBI register.",
+      "limitation": "A genuine loan status update from your bank is not flagged; a fee, deposit or chat-app step is required.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:pre[-\\s]?approved\\s+loan|instant\\s+loan|personal\\s+loan|loan\\s+approved|loan\\s+disbursal|cibil\\s+score|no\\s+documents|zero\\s+interest|low\\s+interest)\\b"
+          ],
+          "any": [
+            "\\b(?:processing\\s+fee|processing\\s+charge|advance|deposit|gst|insurance|pay|whatsapp|telegram|link|fee)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "marketplace",
+      "label": "Uses a marketplace sale, buyer or courier pretext with a QR, OTP or advance payment",
+      "severity": "medium",
+      "advice": "A buyer does not need your OTP or a QR scan to pay you. Keep the sale inside the marketplace app.",
+      "limitation": "A genuine marketplace listing notice is not flagged; a QR, OTP, courier or advance-payment step is required.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:olx|quikr|facebook\\s+marketplace|marketplace|buyer|seller|army\\s+officer|crpf|canteen|order\\s+id)\\b"
+          ],
+          "any": [
+            "\\b(?:scan|qr|otp|advance\\s+payment|advance|token(?:\\s+(?:amount|money))?|courier|pickup|screenshot|courier\\s+charge)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "government_scheme",
+      "label": "Impersonates a government scheme or subsidy with a fee, OTP or link",
+      "severity": "medium",
+      "advice": "Check schemes only on the official portal. A fee to receive a benefit is a warning sign.",
+      "limitation": "A general scheme announcement without a request is not flagged.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:pm\\s*kisan|pm-kisan|ayushman|ujjwala|ration\\s+card|government\\s+scheme|subsidy|yojana|scholarship|free\\s+laptop|free\\s+cycle|beneficiary|registration\\s+fee)\\b"
+          ],
+          "any": [
+            "\\b(?:registration\\s+fee|fee|link|otp|aadhaar|bank\\s+details|apply\\s+now|whatsapp|telegram|pay)\\b",
+            "(?:https?://|www\\.)[^\\s<>\\\"']+"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "romance_emergency",
+      "label": "Uses an online relationship with an emergency money request",
+      "severity": "medium",
+      "advice": "Verify the person through a channel you already trust before paying. A photo or video call can be reused.",
+      "limitation": "Affection without a money request is not flagged.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:i\\s+love\\s+you|my\\s+dear|soulmate|my\\s+love|relationship|met\\s+online)\\b"
+          ],
+          "any": [
+            "\\b(?:emergency|hospital|accident|surgery|customs|gift|stranded|visa|parcel)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "urgent_payment",
+      "label": "Combines time pressure with a payment, transfer or click request",
+      "severity": "medium",
+      "advice": "Urgency is used to stop you checking. Pause and verify the sender through an official channel you already trust.",
+      "limitation": "Urgent ordinary messages without a payment, click or amount request are not flagged.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:urgent(?:ly)?|immediately|last\\s+chance|expires?|expiring|final\\s+notice|act\\s+now|limited\\s+time|verify\\s+now|suspend(?:ed)?|blocked|deactivated|today|tonight|within\\s+\\d+\\s*(?:hours?|hrs?|minutes?))\\b"
+          ],
+          "any": [
+            "\\b(?:pay|payment|transfer|send\\s+money|pay\\s+now|click|verify|update)\\b",
+            "(?:rs\\.?|inr|\\u20b9)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?"
+          ]
+        }
+      ],
+      "aliases": [
+        "urgency"
+      ]
+    },
+    {
+      "code": "credential_request",
+      "label": "Asks for credentials or account access",
+      "severity": "high",
+      "advice": "Never enter or share your password, PIN, CVV, card number or account credentials after following a link or message.",
+      "limitation": "Credential words in a security warning may match; the rule needs an action verb near them.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:password|login|log\\s+in|username|user\\s+id|cvv|card\\s+number|pin|aadhaar\\s+number|pan\\s+number)\\b"
+          ],
+          "any": [
+            "\\b(?:enter|submit|share|send|provide|confirm|update|verify)\\b"
+          ]
+        }
+      ],
+      "suppress_if": [
+        "otp_request"
+      ],
+      "aliases": []
+    },
+    {
+      "code": "advance_fee",
+      "label": "Asks for an advance, processing or registration fee",
+      "severity": "high",
+      "advice": "Paying a fee to release money, a prize, a loan or a parcel is a classic advance-fee fraud.",
+      "limitation": "A fee mentioned without a payment or claim action is not flagged.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "\\b(?:processing\\s+fee|registration\\s+fee|delivery\\s+fee|customs\\s+(?:duty|fee)|security\\s+deposit|advance\\s+payment|joining\\s+fee|processing\\s+charge|release\\s+charge)\\b"
+          ],
+          "any": [
+            "\\b(?:pay|paying|paid|send|transfer|deposit|claim|release|clear|urgent|urgently|immediately|link|otp|whatsapp|telegram)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "money_amount",
+      "label": "A specific amount is attached to a fee or prize request",
+      "severity": "medium",
+      "advice": "A precise figure adds false credibility. Treat any payment request as unverified.",
+      "limitation": "Amounts appear in ordinary bills and alerts; only amounts tied to a fee or prize pattern are flagged.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "(?:rs\\.?|inr|\\u20b9)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?"
+          ],
+          "any": [
+            "\\b(?:processing\\s+fee|registration\\s+fee|delivery\\s+fee|customs\\s+(?:duty|fee)|security\\s+deposit|advance\\s+payment|joining\\s+fee|prize|won|winner|lottery|lucky\\s+draw|prize|reward|gift\\s+card|cashback)\\b"
+          ]
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "code": "link",
+      "label": "Contains a web link that needs independent checking",
+      "severity": "info",
+      "advice": "Do not open an unexpected link. Open the official app or type the organisation's known address yourself.",
+      "limitation": "The link is not opened or fetched. Its host is shown separately; HTTPS does not prove trust.",
+      "type": "any_of",
+      "any_of": [
+        {
+          "all": [
+            "(?:https?://|www\\.)[^\\s<>\\\"']+"
+          ],
+          "any": []
+        }
+      ],
+      "evidence": "url_host",
+      "aliases": []
+    }
+  ],
+  "routine_alert": {
+    "activity": "\\b(?:debited|credited|withdrawn|deposited|spent|avl\\.?\\s*bal|available\\s+balance|txn|transaction|ref(?:erence)?\\s*(?:no|id))\\b",
+    "anchor": "\\b(?:a/c|account|card|bank|balance)\\b",
+    "disqualify": [
+      "(?:https?://|www\\.)[^\\s<>\\\"']+",
+      "\\b(?:urgent|urgently|immediately|blocked|suspended|frozen|deactivated|click|link|verify\\s+now|update\\s+now|expire|expiring|otp|pin|cvv|password|pay|payment|transfer|send\\s+money|approve|collect\\s+request|scan|share|fee|prize|won|winner|lottery|reward|cashback|gift\\s+card|congratulations)\\b"
+    ],
+    "note": "A passive debit, credit or salary alert with no request, link or pressure is treated as routine and returns no indicators."
+  },
+  "url_rules": {
+    "brands": [
+      "sbi",
+      "statebank",
+      "hdfc",
+      "icici",
+      "axis",
+      "kotak",
+      "paytm",
+      "phonepe",
+      "gpay",
+      "googlepay",
+      "amazon",
+      "flipkart",
+      "netflix",
+      "microsoft",
+      "apple",
+      "whatsapp",
+      "instagram",
+      "facebook",
+      "irctc",
+      "epfo",
+      "incometax",
+      "uidai",
+      "rbi",
+      "npci",
+      "indiapost",
+      "delhivery",
+      "bluedart",
+      "dtdc",
+      "fedex",
+      "dhl",
+      "swiggy",
+      "zomato",
+      "telegram"
+    ],
+    "official_domains": {
+      "sbi": [
+        "sbi.co.in",
+        "onlinesbi.sbi",
+        "sbiyono.sbi"
+      ],
+      "statebank": [
+        "sbi.co.in",
+        "onlinesbi.sbi",
+        "sbiyono.sbi"
+      ],
+      "hdfc": [
+        "hdfcbank.com"
+      ],
+      "icici": [
+        "icicibank.com"
+      ],
+      "axis": [
+        "axisbank.com"
+      ],
+      "kotak": [
+        "kotak.com"
+      ],
+      "paytm": [
+        "paytm.com"
+      ],
+      "phonepe": [
+        "phonepe.com"
+      ],
+      "gpay": [
+        "google.com",
+        "pay.google.com"
+      ],
+      "googlepay": [
+        "google.com",
+        "pay.google.com"
+      ],
+      "amazon": [
+        "amazon.in",
+        "amazon.com"
+      ],
+      "flipkart": [
+        "flipkart.com"
+      ],
+      "netflix": [
+        "netflix.com"
+      ],
+      "microsoft": [
+        "microsoft.com",
+        "live.com",
+        "office.com"
+      ],
+      "apple": [
+        "apple.com",
+        "icloud.com"
+      ],
+      "whatsapp": [
+        "whatsapp.com",
+        "wa.me"
+      ],
+      "instagram": [
+        "instagram.com"
+      ],
+      "facebook": [
+        "facebook.com",
+        "fb.com"
+      ],
+      "irctc": [
+        "irctc.co.in"
+      ],
+      "epfo": [
+        "epfindia.gov.in"
+      ],
+      "incometax": [
+        "incometax.gov.in"
+      ],
+      "uidai": [
+        "uidai.gov.in"
+      ],
+      "rbi": [
+        "rbi.org.in"
+      ],
+      "npci": [
+        "npci.org.in"
+      ],
+      "indiapost": [
+        "indiapost.gov.in"
+      ],
+      "delhivery": [
+        "delhivery.com"
+      ],
+      "bluedart": [
+        "bluedart.com"
+      ],
+      "dtdc": [
+        "dtdc.in"
+      ],
+      "fedex": [
+        "fedex.com"
+      ],
+      "dhl": [
+        "dhl.com"
+      ],
+      "swiggy": [
+        "swiggy.com"
+      ],
+      "zomato": [
+        "zomato.com"
+      ],
+      "telegram": [
+        "telegram.org",
+        "t.me"
+      ]
+    },
+    "shorteners": [
+      "bit.ly",
+      "tinyurl.com",
+      "t.co",
+      "goo.gl",
+      "ow.ly",
+      "is.gd",
+      "buff.ly",
+      "rebrand.ly",
+      "cutt.ly",
+      "shorturl.at",
+      "rb.gy",
+      "tiny.cc",
+      "bit.do",
+      "t.ly",
+      "adf.ly",
+      "shorte.st"
+    ],
+    "multi_part_suffixes": [
+      "co.in",
+      "org.in",
+      "net.in",
+      "gov.in",
+      "ac.in",
+      "nic.in",
+      "co.uk",
+      "org.uk",
+      "com.au",
+      "co.jp",
+      "co.za"
+    ],
+    "suspicious_path_words": [
+      "login",
+      "signin",
+      "verify",
+      "verification",
+      "kyc",
+      "update",
+      "secure",
+      "account",
+      "wallet",
+      "refund",
+      "reward",
+      "gift"
+    ],
+    "max_url_chars": 2048,
+    "warning_policy": {
+      "min_high": 1,
+      "min_medium": 2,
+      "min_medium_with_total": {
+        "medium": 1,
+        "total": 2
+      },
+      "min_total": 3,
+      "description": "A link warning needs a meaningful combination: at least one high finding, at least two medium findings, at least one medium plus another finding, or at least three findings in total. Informational findings never trigger a warning on their own. A single weak finding is never a warning."
+    }
+  },
+  "url_codes": [
+    "non_web_scheme",
+    "credentials_in_url",
+    "ip_literal",
+    "punycode",
+    "unusual_port",
+    "many_subdomains",
+    "long_host",
+    "brand_lookalike",
+    "shortened",
+    "sensitive_path",
+    "long_query",
+    "encoded"
+  ],
+  "url_aliases": {
+    "embedded_credentials": "credentials_in_url",
+    "ip_address": "ip_literal"
+  },
+  "notification_policy": {
+    "min_high": 1,
+    "min_medium": 2,
+    "description": "Automatic notification warnings require one high finding or at least two medium findings."
+  }
+}

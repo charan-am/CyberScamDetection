@@ -1,16 +1,16 @@
 <resources>
     <string name="app_name">CG Smart Shield</string>
-    <!-- Verified public V3.2 service. For the emulator, replace with
+    <!-- Verified public service. For the emulator, replace with
          http://10.0.2.2:8000 (or use adb reverse with http://127.0.0.1:8000). -->
     <string name="backend_url">https://cg-shield.vercel.app/api</string>
 
-    <string name="alert_channel_name">CG Smart Alerts</string>
-    <string name="alert_channel_description">Experimental warning when a selected app receives a message that matches fixed scam rules.</string>
-    <string name="alert_title">Possible scam detected!</string>
-    <string name="alert_reason_generic">Warning signs were found in a message</string>
-    <string name="alert_action_advice">View Safety Advice</string>
-    <string name="alert_action_dismiss">Dismiss Warning</string>
-    <string name="alert_action_pause">Pause Protection</string>
+    <string name="alert_channel_name">CG Notification Shield</string>
+    <string name="alert_channel_description">Optional on-device warning when a new message arrives from an app you approved and matches fixed local scam rules.</string>
+    <string name="alert_title">Possible scam message</string>
+    <string name="alert_reason_generic">Suspicious indicators detected. Exercise caution.</string>
+    <string name="alert_action_view">View warning</string>
+    <string name="alert_action_why">Why flagged?</string>
+    <string name="alert_action_dismiss">Dismiss</string>
     <string name="alert_public_title">CG Smart Shield</string>
     <string name="alert_public_text">A message may be a scam. Open the app for advice.</string>
 </resources>

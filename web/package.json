@@ -1,6 +1,6 @@
 {
   "name": "cg-smart-shield-web",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "private": true,
   "description": "CG Smart Shield V3.3 Premium Edition frontend for Vercel",
   "scripts": {

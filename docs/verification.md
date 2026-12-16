@@ -1,4 +1,7 @@
-# Verification record — V3.0
+# Verification record
+
+See [V3.4 Smart Protection](verification-v3.4.md) for current platform checks,
+fixture scope, benchmarks and limitations. The record below covers V3.0.
 
 > V3.1 supersedes this record. The current evidence for the five-section site,
 > Android Share & Analyze and the context-menu extension is in

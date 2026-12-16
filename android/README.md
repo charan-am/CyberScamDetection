@@ -1,5 +1,32 @@
 # AI CyberGuardian Android app
 
+## CG Notification Shield — experimental, 3.4.0 (7)
+
+Build locally with `powershell -ExecutionPolicy Bypass -File android\build_apk.ps1`
+from the project root. Install the debug build on your test device using
+`adb install -r android/build/outputs/apk/debug/CyberScamDetection-debug.apk`.
+Package: `com.charanam.cyberscamdetection`, API 24+, target 35.
+
+For the [developer preview](https://cg-shield.vercel.app/download#download-android),
+compare the APK SHA-256 before installing. Restore the installer’s previous
+permission afterwards. Ask CG in this build provides local rule guidance only.
+
+1. Open CG Smart Shield → Notification access settings. Android gives a
+   listener system-wide notification access. Grant it only if comfortable.
+2. Return, tick the opt-in and allow warning notifications (Android 13+).
+3. Approve sources individually: WhatsApp, Google Messages, system SMS,
+   Android Open Source Messages, Gmail or Telegram. No sources default on.
+4. Pause/resume or untick consent here. Revoke access in Android Settings
+   to remove the system grant. Previous Smart Alerts preferences do not opt you in.
+
+Only available new previews are processed locally. Secret, marked sensitive,
+redacted, very short or summary notifications are skipped. Preview text may
+be incomplete or contain sensitive information. Device restrictions can prevent
+warnings. One high or two medium signals trigger a separate private warning,
+subject to dedupe and cooldown. View warning and Why flagged? show local advice;
+Dismiss removes only CG's warning. No original message goes into the actions.
+See [API 30 evidence and remaining tests](../docs/verification-v3.4.md).
+
 Native Android client for the **Share & Analyze** workflow:
 
 ```
@@ -47,7 +74,7 @@ There is no `READ_SMS`, `RECEIVE_SMS`, camera, location, contacts or storage
 permission. Sharing an image uses the temporary URI grant from the sending app;
 the app does not request broad storage access.
 
-The default backend URL is the verified public V3.2 service,
+The default backend URL is the public Vercel service,
 `https://cg-shield.vercel.app/api`. Local rules still run without a network and
 hosted analysis still requires the explicit consent tick. For the emulator,
 replace the URL with `http://10.0.2.2:8000` (or use `adb reverse` with

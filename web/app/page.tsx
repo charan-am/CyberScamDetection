@@ -93,8 +93,8 @@ export default function HomePage() {
             <Link className="btn btn-primary btn-large" href="/scan">
               Check a suspicious message
             </Link>
-            <Link className="btn btn-large" href="/protection">
-              Get Protection
+            <Link className="btn btn-large" href="/download">
+              Get Protected
             </Link>
           </div>
           <ul className="hero-points">
@@ -237,11 +237,11 @@ export default function HomePage() {
             </p>
             <ul>
               <li>Works offline with local rules.</li>
-              <li>Opt-in Smart Alerts; never modifies original notifications.</li>
+              <li>Experimental CG Notification Shield; off by default.</li>
               <li>No inbox, contact or background upload permission.</li>
             </ul>
-            <Link className="link-btn" href="/protection#android">
-              Android setup and honest limits →
+            <Link className="link-btn" href="/download#download-android">
+              Android download and limits →
             </Link>
           </div>
 
@@ -259,8 +259,30 @@ export default function HomePage() {
               <li>Hosted analysis only after you review the exact text.</li>
               <li>No automatic link opening or payment.</li>
             </ul>
-            <Link className="link-btn" href="/protection#extension">
-              Extension setup and permissions →
+            <Link className="link-btn" href="/download#download-chrome">
+              Extension downloads and setup →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="shell section" aria-labelledby="download-cta-title">
+        <div className="download-cta-card">
+          <div>
+            <p className="eyebrow">Download Centre</p>
+            <h2 id="download-cta-title">Protect your browser and phone</h2>
+            <p>
+              Chrome, Edge, Firefox, Brave, Opera and Android packages with real
+              checksums, installation steps, permission details and privacy notes.
+              Developer preview - manual installation only.
+            </p>
+          </div>
+          <div className="download-cta-actions">
+            <Link className="btn btn-primary btn-large" href="/download">
+              Download Extension
+            </Link>
+            <Link className="btn" href="/download#whatsapp-setup-title">
+              WhatsApp Web setup
             </Link>
           </div>
         </div>

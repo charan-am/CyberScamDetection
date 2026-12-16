@@ -4,6 +4,18 @@ This document records the immutable references created before V3.2 work started,
 to download and run the stable V3.0 version, and how to restore it without rewriting
 history or losing newer work.
 
+## Smart Protection rollback
+
+V3.4 work: `feature/v3.4-smart-protection`. The V3.3 pre-upgrade references
+`backup/v3.3-smart-protection-baseline` and annotated `v3.3-stable-before-v3.4`
+both resolve to `808f5ef12934f17cbc56882fecd1abed524eb0df`.
+Use `git worktree add --detach ../cg-v33 v3.3-stable-before-v3.4` for a clean copy.
+To restore V3.3 production, promote `dpl_B79CrPS32kcgvdj6suerGv1dpvXi`
+in the cg-shield dashboard and verify both health routes and scanners.
+Remove the unpacked extension and revoke Android notification access separately.
+Android version downgrades or key changes may require uninstalling the debug
+build first, clearing settings. Never reset shared branches or replace tags.
+
 ## Reference map
 
 | What | Reference | Resolves to |
@@ -94,7 +106,7 @@ change.
 
 ### Option D — the public Vercel site
 
-The primary site is <https://cg-shield.vercel.app>, now running **V3.3.0** from
+The primary site is <https://cg-shield.vercel.app>. The **V3.3.0** baseline is from
 `release/v3.3.0` / tag `v3.3.0` (deployed source `83384fd`,
 production deployment `dpl_B79CrPS32kcgvdj6suerGv1dpvXi`, promoted from verified
 preview `dpl_FjSjxZ6bTRQ9afq8m2GqWcW1wGEE`). It does not affect the Streamlit app,

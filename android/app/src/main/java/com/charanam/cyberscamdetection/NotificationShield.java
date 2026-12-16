@@ -7,34 +7,35 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * Settings for the optional, experimental CG Smart Alerts notification check.
+ * Settings for the optional, experimental CG Notification Shield.
  *
- * <p>Only two things are stored: whether the user opted in and which apps they
- * selected. Notification text is never written to disk, logged or sent
- * anywhere. The feature is off by default and every automatic alert can be
- * paused from the notification itself.</p>
+ * <p>Only two things are stored: whether the user completed the opt-in and
+ * which apps they approved. Notification text is never written to disk, logged
+ * or sent anywhere. The shield is off by default, the user must grant
+ * notification access in Android Settings, and every check can be paused or
+ * turned off again from the app at any time.</p>
  */
-final class SmartAlerts {
+final class NotificationShield {
 
-    static final String PREFS = "cyberguardian_settings";
-    static final String PREF_ENABLED = "smart_alerts_enabled";
-    static final String PREF_PAUSED = "smart_alerts_paused";
-    static final String PREF_APPS = "smart_alerts_apps";
+    static final String PREFS = "cg_notification_shield_settings";
+    static final String PREF_ENABLED = "shield_enabled";
+    static final String PREF_PAUSED = "shield_paused";
+    static final String PREF_APPS = "shield_apps";
 
-    static final String EXTRA_ALERT_TEXT = "cg_alert_text";
-    static final String EXTRA_ALERT_CHANNEL = "cg_alert_channel";
-    static final String EXTRA_ALERT_SOURCE = "cg_alert_source";
+    static final String EXTRA_ALERT_RULE = "cg_alert_rule";
+    static final String EXTRA_ALERT_WHY = "cg_alert_show_why";
 
     /** Common messaging packages. The user must still tick each one. */
     static final String[][] CANDIDATES = {
             {"WhatsApp", "com.whatsapp"},
             {"Google Messages", "com.google.android.apps.messaging"},
             {"SMS (system)", "com.android.mms"},
+            {"Messages (Android Open Source)", "com.android.messaging"},
             {"Gmail", "com.google.android.gm"},
             {"Telegram", "org.telegram.messenger"},
     };
 
-    private SmartAlerts() {
+    private NotificationShield() {
     }
 
     private static SharedPreferences prefs(Context context) {
@@ -76,6 +77,9 @@ final class SmartAlerts {
     }
 
     static void setAppSelected(Context context, String packageName, boolean selected) {
+        if (packageName == null || packageName.isEmpty()) {
+            return;
+        }
         Set<String> apps = selectedApps(context);
         if (selected) {
             apps.add(packageName);
@@ -92,10 +96,15 @@ final class SmartAlerts {
         prefs(context).edit().putString(PREF_APPS, joined.toString()).apply();
     }
 
+    /** Package allow-list check, performed before any notification content is read. */
+    static boolean isApprovedPackage(Context context, String packageName) {
+        return packageName != null && selectedApps(context).contains(packageName);
+    }
+
     static boolean isActiveFor(Context context, String packageName) {
         return enabled(context)
                 && !paused(context)
-                && selectedApps(context).contains(packageName);
+                && isApprovedPackage(context, packageName);
     }
 
     static String candidateLabels() {

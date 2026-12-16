@@ -4,7 +4,7 @@
 
     <!-- Talk to the configured analysis backend. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Needed only if the user turns on experimental CG Smart Alerts on Android 13+. -->
+    <!-- Needed only if the user turns on experimental CG Notification Shield on Android 13+. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -61,14 +61,17 @@
             </intent-filter>
         </activity>
 
-        <!-- Action buttons on a CG Smart Alert: dismiss or pause. -->
+        <!-- Dismiss action on a CG Notification Shield warning. It removes only
+             that warning notification and changes no other state. -->
         <receiver
             android:name=".NotificationActionReceiver"
             android:exported="false" />
 
-        <!-- Experimental, opt-in automatic check. The system binds this only
-             after the user grants notification access in Android Settings. It
-             never changes, dismisses or blocks the original notification. -->
+        <!-- CG Notification Shield: experimental, opt-in, off by default. The
+             system binds this only after the user grants notification access in
+             Android Settings. Approved packages are checked before any content
+             is read, and the original notification is never changed, dismissed
+             or blocked. -->
         <service
             android:name=".ScamNotificationListener"
             android:exported="true"

@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "CG Shield - Browser Protection",
-  "version": "3.3.0",
-  "description": "User-triggered local checks for selected text and the current page address. Optional hosted analysis only after you review and approve the exact text.",
+  "name": "CG Shield - Smart Protection",
+  "version": "3.4.0",
+  "description": "Local rule-based protection for messages and links. Manual checks by default; optional link warnings and site adapters run only on pages you approve. Ask CG is curated guidance, not a generative AI model.",
+  "minimum_chrome_version": "116",
   "action": {
-    "default_title": "CG Shield - Browser Protection",
+    "default_title": "CG Shield - Smart Protection",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -19,9 +20,13 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "background": {
-    "service_worker": "background.js"
+  "side_panel": {
+    "default_path": "sidepanel.html"
   },
-  "permissions": ["activeTab", "contextMenus", "storage"],
-  "optional_host_permissions": ["https://*/*"]
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["activeTab", "contextMenus", "storage", "scripting", "sidePanel"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
 }

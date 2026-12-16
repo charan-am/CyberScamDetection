@@ -44,6 +44,8 @@ INDICATOR_LABELS = {
     "romance_emergency": "Uses a relationship or emergency-money pretext",
     "urgent_payment": "Pressures an urgent payment or transfer",
     "credential_request": "Asks for credentials or account access",
+    "advance_fee": "Asks for an advance, processing or release fee",
+    "money_amount": "Attaches a specific amount to the request",
     "link": "Contains a link that needs independent checking",
 }
 
@@ -64,6 +66,8 @@ _SEVERITY = {
     "romance_emergency": "warn",
     "urgent_payment": "warn",
     "credential_request": "high",
+    "advance_fee": "high",
+    "money_amount": "warn",
     "link": "info",
 }
 
@@ -156,8 +160,6 @@ _JOB_TERMS = (
     "earn daily",
     "earn per day",
     "daily payout",
-    "registration fee",
-    "joining fee",
     "no experience",
     "data entry",
     "like and earn",
@@ -219,8 +221,6 @@ _UPI_TERMS = (
     "paytm",
     "collect request",
     "payment request",
-    "scan this qr",
-    "scan the qr",
     "vpa",
     "upi id",
 )
@@ -408,6 +408,42 @@ _ROMANCE_MONEY = (
 _QR_TERMS = ("qr", "qr code")
 _QR_RECEIVE = ("receive", "refund", "cashback", "reward", "verify", "verification", "receive money")
 
+#: Advance-fee wording. A fee phrase only counts when the message also asks
+#: for a payment or release action, so the triggers stay separate.
+_FEE_TERMS = (
+    "processing fee",
+    "registration fee",
+    "delivery fee",
+    "customs duty",
+    "customs fee",
+    "security deposit",
+    "advance payment",
+    "joining fee",
+)
+_FEE_TRIGGERS = (
+    "pay",
+    "paying",
+    "paid",
+    "send",
+    "transfer",
+    "deposit",
+    "claim",
+    "release",
+    "clear",
+    "urgent",
+    "urgently",
+    "immediately",
+    "link",
+    "otp",
+    "whatsapp",
+    "telegram",
+)
+_URGENCY_BLOCK_RE = re.compile(
+    r"\baccount\s+(?:will\s+be\s+|is\s+|has\s+been\s+)?"
+    r"(?:blocked|suspended|closed|frozen|deactivated)\b",
+    re.IGNORECASE,
+)
+
 #: Non-English / romanised keyword hints. These are pattern hints only: no
 #: labelled multilingual corpus has been used to validate them.
 _MULTILINGUAL_PATTERNS: dict[str, dict[str, tuple[str, ...]]] = {
@@ -561,6 +597,37 @@ def _near(text: str, first: list[str], second: list[str], window: int = 60) -> b
     return False
 
 
+def _mask_urls(text: str) -> str:
+    """Blank out links before text rules run.
+
+    Words inside a link (for example a ``/login`` path) must not be read as a
+    request in the message body. The links are still reported by the separate
+    ``link`` rule and analysed structurally by :mod:`scamdetector.urls`.
+    """
+    return _URL_RE.sub(lambda match: " " * len(match.group(0)), text)
+
+
+def _unnegated_actions(text: str, actions: tuple[str, ...]) -> list[str]:
+    """Return action words that are not immediately preceded by a negation.
+
+    Advice such as "Never share your OTP or PIN" mentions both a sensitive
+    word and a request verb, but it is advice, not a request.
+    """
+    lowered = text.lower()
+    hits: list[str] = []
+    for action in actions:
+        pattern = re.compile(
+            r"(?<![a-z0-9])" + re.escape(action) + r"(?![a-z0-9])", re.IGNORECASE
+        )
+        for match in pattern.finditer(text):
+            prefix = lowered[max(0, match.start() - 24) : match.start()]
+            if any(negation in prefix for negation in _NEGATIONS):
+                continue
+            hits.append(action)
+            break
+    return hits
+
+
 def _requests_sensitive(text: str) -> bool:
     lowered = text.lower()
     sensitive = [term for term in config.OTP_TERMS if term in lowered]
@@ -637,8 +704,13 @@ def detect_indicators(text: str) -> tuple[Indicator, ...]:
         return ()
 
     found: list[Indicator] = []
+    raw_text = text
+    urls = _URL_RE.findall(raw_text)
+    routine_alert = _routine_transaction_alert(raw_text)
+    # Text rules run on the message with links blanked out; the links are
+    # reported separately by the "link" rule and the URL analyser.
+    text = _mask_urls(text)
     lowered = text.lower()
-    routine_alert = _routine_transaction_alert(text)
 
     if _requests_sensitive(text):
         found.append(
@@ -754,7 +826,11 @@ def detect_indicators(text: str) -> tuple[Indicator, ...]:
         )
 
     parcels = find_terms(text, _PARCEL_TERMS)
-    if parcels and find_terms(text, _PARCEL_TRIGGERS):
+    if (
+        parcels
+        and find_terms(text, _PARCEL_TRIGGERS)
+        and not find_terms(text, _MARKETPLACE_TERMS)
+    ):
         found.append(
             Indicator(
                 "parcel",
@@ -877,33 +953,64 @@ def detect_indicators(text: str) -> tuple[Indicator, ...]:
         )
 
     urgency = find_terms(text, config.URGENCY_TERMS + _DEADLINES)
-    if urgency and (
-        find_terms(text, _URGENT_ACTIONS) or _AMOUNT_RE.search(text)
+    account_blocked = bool(_URGENCY_BLOCK_RE.search(text))
+    if account_blocked or (
+        urgency and (find_terms(text, _URGENT_ACTIONS) or _AMOUNT_RE.search(text))
     ):
         found.append(
             Indicator(
                 "urgent_payment",
                 INDICATOR_LABELS["urgent_payment"],
-                "Combines time pressure with a payment, transfer or click request.",
-                _evidence(urgency),
+                "Combines time pressure with a payment, transfer, account-block "
+                "or click request.",
+                _evidence(urgency + (["account blocked"] if account_blocked else [])),
                 _SEVERITY["urgent_payment"],
             )
         )
 
+    fee_terms = find_terms(text, _FEE_TERMS)
+    fee_actions = _unnegated_actions(text, _FEE_TRIGGERS)
+    fee_flagged = bool(fee_terms and fee_actions and not routine_alert)
+    if fee_flagged:
+        found.append(
+            Indicator(
+                "advance_fee",
+                INDICATOR_LABELS["advance_fee"],
+                "Names a fee, deposit or duty next to a payment or release "
+                "request. Paying a fee to release money, a prize, a loan or a "
+                "parcel is a classic advance-fee fraud.",
+                _evidence(fee_terms + fee_actions),
+                _SEVERITY["advance_fee"],
+            )
+        )
+
+    amount_match = _AMOUNT_RE.search(text)
+    if amount_match and fee_flagged:
+        found.append(
+            Indicator(
+                "money_amount",
+                INDICATOR_LABELS["money_amount"],
+                "A specific amount is attached to a request. A precise figure "
+                "adds false credibility; treat the payment request as unverified.",
+                (amount_match.group(0)[:24],),
+                _SEVERITY["money_amount"],
+            )
+        )
+
     credentials = find_terms(text, _CREDENTIAL_TERMS)
-    if credentials and find_terms(text, _CREDENTIAL_ACTIONS) and not _requests_sensitive(text):
+    credential_actions = _unnegated_actions(text, _CREDENTIAL_ACTIONS)
+    if credentials and credential_actions and not _requests_sensitive(text):
         found.append(
             Indicator(
                 "credential_request",
                 INDICATOR_LABELS["credential_request"],
                 "Asks you to enter or share account credentials. Never enter them "
                 "after following a link in a message.",
-                _evidence(credentials + find_terms(text, _CREDENTIAL_ACTIONS)),
+                _evidence(credentials + credential_actions),
                 _SEVERITY["credential_request"],
             )
         )
 
-    urls = _URL_RE.findall(text)
     if urls:
         found.append(
             Indicator(

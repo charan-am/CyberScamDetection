@@ -22,7 +22,7 @@ public final class LocalRulesSmoke {
                         + "and share your OTP within 24 hours.");
         expect(otp.valid, "text should be valid");
         expect(has(otp, "otp_request"), "OTP rule");
-        expect(has(otp, "urgency"), "urgency rule");
+        expect(has(otp, "urgent_payment"), "urgency rule");
         expect(has(otp, "prize"), "prize rule");
         expect(has(otp, "advance_fee"), "advance-fee rule");
         expect(has(otp, "money_amount"), "amount rule");

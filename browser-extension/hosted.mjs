@@ -12,7 +12,7 @@ const REQUEST_TIMEOUT_MS = 20000;
 const ALLOWED_KINDS = new Set(["sms", "whatsapp", "email", "url"]);
 
 const PRIVATE_HOST_RE =
-  /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|\[?::1\]?$)/i;
+  /^(?:localhost$|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|\[)/i;
 
 function validateHostedEndpoint(raw) {
   const value = typeof raw === "string" ? raw.trim() : "";
@@ -42,7 +42,8 @@ function validateHostedEndpoint(raw) {
   if (url.hash) {
     return { ok: false, reason: "Remove the # fragment. The endpoint must be a plain HTTPS URL." };
   }
-  if (PRIVATE_HOST_RE.test(url.hostname) || url.hostname.endsWith(".local")) {
+  const host = url.hostname.replace(/\.$/, "");
+  if (PRIVATE_HOST_RE.test(host) || host.endsWith(".local") || host.endsWith(".localhost")) {
     return {
       ok: false,
       reason: "Private, loopback and .local hosts are refused. Use a public HTTPS endpoint with a valid certificate.",
@@ -113,7 +114,19 @@ async function sendHosted(endpoint, payload, options) {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const externalSignal = settings.signal;
+  let detachSignal = null;
+  if (externalSignal && typeof externalSignal.addEventListener === "function") {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      const onAbort = () => controller.abort();
+      externalSignal.addEventListener("abort", onAbort, { once: true });
+      detachSignal = () => externalSignal.removeEventListener("abort", onAbort);
+    }
+  }
   try {
+    controller.signal.throwIfAborted();
     const response = await fetchImpl(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -139,6 +152,7 @@ async function sendHosted(endpoint, payload, options) {
     return await response.json();
   } finally {
     clearTimeout(timer);
+    if (detachSignal) detachSignal();
   }
 }
 
