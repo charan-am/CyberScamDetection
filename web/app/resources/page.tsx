@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { AssistantPanel } from "@/components/AssistantPanel";
+import { Academy } from "@/components/Academy";
 import { EmergencyCard } from "@/components/EmergencyCard";
 import { Tabs } from "@/components/Tabs";
+import { ThreatAdvisories } from "@/components/ThreatAdvisories";
+import { VideoLibrary } from "@/components/VideoLibrary";
 import { formatMetric, SMS_METRICS } from "@/lib/metrics";
 
 export const metadata: Metadata = {
@@ -129,7 +131,6 @@ const practical = (
       with a person or an official channel you already trust. Being slow is free;
       a fraudulent transfer usually is not.
     </p>
-    <AssistantPanel />
     <EmergencyCard />
   </div>
 );
@@ -340,6 +341,37 @@ export default function ResourcesPage() {
           { id: "project", label: "This project", content: project },
         ]}
       />
+
+      <section id="academy" className="section" aria-labelledby="academy-title">
+        <div className="section-head">
+          <p className="eyebrow">Cyber safety academy</p>
+          <h2 id="academy-title">Five short lessons, five quick checks</h2>
+          <p>
+            Each lesson takes under a minute. Answer one question to mark it complete;
+            progress stays in this browser and no account is created.
+          </p>
+        </div>
+        <Academy />
+      </section>
+
+      <section id="videos" className="section" aria-labelledby="videos-library-title">
+        <div className="section-head split-head">
+          <div>
+            <p className="eyebrow">Learn in your language</p>
+            <h2 id="videos-library-title">Awareness video library</h2>
+            <p>
+              Official I4C / Ministry of Home Affairs videos in English, Kannada and
+              Hindi. Nothing is fetched from the government server until you press
+              Watch.
+            </p>
+          </div>
+        </div>
+        <VideoLibrary />
+      </section>
+
+      <div id="advisories">
+        <ThreatAdvisories />
+      </div>
 
       <div className="callout warn mt-lg">
         <strong>This is an educational prototype</strong>

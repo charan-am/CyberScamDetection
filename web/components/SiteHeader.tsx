@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "./BrandMark";
+import { LanguageSelect } from "./LanguageSelect";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -17,12 +18,13 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="shell header-row">
         <Link href="/" className="brand" aria-label="CG Smart Shield home">
-          <BrandMark size={46} />
-          <span>
+          <BrandMark size={40} />
+          <span className="brand-text">
             <span className="brand-name">CG Smart Shield</span>
-            <span className="brand-sub">CyberScamDetection</span>
+            <span className="brand-sub">AI CyberGuardian</span>
           </span>
         </Link>
+
         <nav className="nav" aria-label="Primary">
           {LINKS.map((link) => {
             const active =
@@ -38,6 +40,13 @@ export function SiteHeader() {
             );
           })}
         </nav>
+
+        <div className="header-actions">
+          <LanguageSelect compact />
+          <Link className="btn btn-emergency btn-small" href="/protection#emergency">
+            Emergency
+          </Link>
+        </div>
       </div>
     </header>
   );

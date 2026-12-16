@@ -1,168 +1,306 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
+import { CgLogo } from "@/components/CgLogo";
 import { EmergencyCard } from "@/components/EmergencyCard";
+import { ScannerIcon, type ScannerKind } from "@/components/ScannerIcon";
+import { StatsSection } from "@/components/StatsSection";
+import { ThreatAdvisories } from "@/components/ThreatAdvisories";
+import { VideoLibrary } from "@/components/VideoLibrary";
 
-const QUICK_SCANS = [
+const SCANNERS: {
+  kind: ScannerKind;
+  title: string;
+  note: string;
+  href: string;
+  tag: string;
+}[] = [
   {
-    href: "/scan?group=messages",
-    title: "A message",
-    note: "SMS, WhatsApp or email text. SMS gets the trained English model; chat and email use rules only.",
+    kind: "sms",
+    title: "SMS",
+    note: "The trained English SMS model plus fixed rules.",
+    href: "/scan?group=messages&mode=sms",
+    tag: "Model",
   },
   {
-    href: "/scan?group=links",
-    title: "A link",
-    note: "Structural checks only. The web address is never opened or fetched.",
+    kind: "whatsapp",
+    title: "WhatsApp",
+    note: "Chat patterns, payment pushes and link structure.",
+    href: "/scan?group=messages&mode=whatsapp",
+    tag: "Rules",
   },
   {
-    href: "/scan?group=images",
-    title: "A screenshot or QR",
-    note: "Read in your browser. You review the text before anything is sent for analysis.",
+    kind: "email",
+    title: "Email",
+    note: "Phishing wording, urgency and address structure.",
+    href: "/scan?group=messages&mode=email",
+    tag: "Rules",
+  },
+  {
+    kind: "url",
+    title: "Website URL",
+    note: "Lookalikes, shorteners and structural red flags. Never opened.",
+    href: "/scan?group=links&mode=url",
+    tag: "Structure",
+  },
+  {
+    kind: "screenshot",
+    title: "Screenshot",
+    note: "Read in your browser with Tesseract OCR. Image not uploaded.",
+    href: "/scan?group=images&mode=screenshot",
+    tag: "Local OCR",
+  },
+  {
+    kind: "qr",
+    title: "QR code",
+    note: "Decoded locally with jsQR. Payments are never started.",
+    href: "/scan?group=images&mode=qr",
+    tag: "Local QR",
   },
 ];
 
-const PROTECTION = [
+const STEPS = [
   {
-    title: "Android: Share & Analyze",
-    body: "Share a suspicious message or screenshot from another app, review and redact it, then run local checks. Hosted analysis is optional.",
+    title: "Choose what you have",
+    body: "A message, link, screenshot or QR code. No account and no personal details needed.",
   },
   {
-    title: "CG Shield browser check",
-    body: "Select text on a page or inspect the current page address. Nothing is read until you ask, and links are never opened automatically.",
+    title: "Check and understand",
+    body: "See what matched, why it matters and what to do next. The result never declares a message safe.",
+  },
+  {
+    title: "Act with confidence",
+    body: "Verify independently, protect your accounts, or reach official help through 1930 and cybercrime.gov.in.",
   },
 ];
 
 export default function HomePage() {
   return (
-    <div className="shell page">
-      <section className="hero" aria-labelledby="home-title">
-        <div className="hero-mark">
-          <BrandMark size={132} />
-        </div>
-        <div>
-          <p className="eyebrow">CG Smart Shield</p>
-          <h1 id="home-title">Stay alert. Stay protected.</h1>
+    <div className="home">
+      <section className="shell hero" aria-labelledby="home-title">
+        <div className="hero-copy">
+          <p className="eyebrow">AI CyberGuardian · CG Smart Shield</p>
+          <h1 id="home-title">
+            Think before
+            <br />
+            you <span className="hero-accent">click.</span>
+          </h1>
+          <p className="hero-sub">Your digital safety starts here.</p>
           <p className="hero-lead">
-            Check a message, link, screenshot or QR code before you pay, call back
-            or share a code.
+            Detect suspicious messages, links and QR codes. Understand the warning
+            signs in plain language. Protect yourself and your loved ones.
           </p>
-          <div className="btn-row" style={{ marginTop: 20 }}>
-            <Link className="btn btn-primary" href="/scan">
-              Start a scan
+          <div className="hero-actions">
+            <Link className="btn btn-primary btn-large" href="/scan">
+              Check a suspicious message
             </Link>
-            <Link className="btn" href="/protection">
-              How protection works
+            <Link className="btn btn-large" href="/protection">
+              Get Protection
+            </Link>
+          </div>
+          <ul className="hero-points">
+            <li>Local-first checks</li>
+            <li>No result claims “safe”</li>
+            <li>English · ಕನ್ನಡ · हिन्दी</li>
+          </ul>
+        </div>
+
+        <div className="hero-art" aria-hidden="true">
+          <div className="hero-orbit-field">
+            <div className="hero-orbit orbit-one" />
+            <div className="hero-orbit orbit-two" />
+          </div>
+          <div className="hero-shield">
+            <CgLogo size={196} />
+          </div>
+          <span className="orbit-chip chip-a">SMS</span>
+          <span className="orbit-chip chip-b">WhatsApp</span>
+          <span className="orbit-chip chip-c">Email</span>
+          <span className="orbit-chip chip-d">URL</span>
+          <span className="orbit-chip chip-e">OCR</span>
+          <span className="orbit-chip chip-f">QR</span>
+          <div className="hero-float-card">
+            <span className="float-dot" />
+            <div>
+              <strong>6 scanners</strong>
+              <span>One clear next step</span>
+            </div>
+          </div>
+          <div className="hero-float-note">
+            <BrandMark size={26} />
+            <span>Detect. Understand. Protect.</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="shell emergency-strip" aria-label="Emergency help">
+        <div>
+          <strong>Money already moved?</strong>
+          <span>Call 1930 now, then inform your bank. Do not pay a recovery agent.</span>
+        </div>
+        <div className="emergency-actions">
+          <a className="btn btn-emergency" href="tel:1930">
+            Call 1930
+          </a>
+          <a
+            className="btn"
+            href="https://cybercrime.gov.in/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Report at cybercrime.gov.in
+          </a>
+        </div>
+      </section>
+
+      <section className="shell section" aria-labelledby="scanners-title">
+        <div className="section-head split-head">
+          <div>
+            <p className="eyebrow">Scan centre</p>
+            <h2 id="scanners-title">Six scanners. Separate evidence.</h2>
+            <p>
+              Every channel uses a different kind of evidence. Only the English SMS
+              model has held-out measurements; the other channels show rules,
+              structure or local extraction.
+            </p>
+          </div>
+          <Link className="btn btn-small" href="/scan">
+            Open the full scan centre
+          </Link>
+        </div>
+        <div className="scanner-grid">
+          {SCANNERS.map((item) => (
+            <Link key={item.kind} className="scanner-card" href={item.href}>
+              <span className={`scanner-icon ${item.kind}`}>
+                <ScannerIcon kind={item.kind} />
+              </span>
+              <span className="scanner-copy">
+                <span className="scanner-top">
+                  <strong>{item.title}</strong>
+                  <span className="chip">{item.tag}</span>
+                </span>
+                <span className="scanner-note">{item.note}</span>
+              </span>
+              <span className="scanner-arrow" aria-hidden="true">
+                →
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <div className="shell">
+        <StatsSection />
+      </div>
+
+      <div className="shell">
+        <ThreatAdvisories limit={3} />
+      </div>
+
+      <section className="shell section video-section" aria-labelledby="videos-title">
+        <div className="section-head split-head">
+          <div>
+            <p className="eyebrow">Learn in your language</p>
+            <h2 id="videos-title">Short awareness videos from I4C</h2>
+            <p>
+              Official Ministry of Home Affairs awareness videos in English, Kannada
+              and Hindi. Choose a language; nothing loads or plays until you press
+              Watch.
+            </p>
+          </div>
+          <Link className="btn btn-small" href="/resources#videos">
+            Browse all videos
+          </Link>
+        </div>
+        <VideoLibrary compact />
+      </section>
+
+      <section className="shell section" aria-labelledby="protection-home-title">
+        <div className="section-head">
+          <p className="eyebrow">Protection where you already read messages</p>
+          <h2 id="protection-home-title">One Android app, one browser check</h2>
+          <p>
+            Both tools are user-triggered. Neither reads your inbox, contacts or
+            browsing history, and neither sends private content without your explicit
+            review and consent.
+          </p>
+        </div>
+        <div className="protection-grid">
+          <div className="feature-card">
+            <span className="feature-icon">
+              <ScannerIcon kind="whatsapp" size={30} />
+            </span>
+            <h3>Android: Share &amp; Analyze</h3>
+            <p>
+              Share a message or screenshot from WhatsApp, Gmail or another app.
+              Review and redact it, run local checks, then optionally request hosted
+              analysis.
+            </p>
+            <ul>
+              <li>Works offline with local rules.</li>
+              <li>Opt-in Smart Alerts; never modifies original notifications.</li>
+              <li>No inbox, contact or background upload permission.</li>
+            </ul>
+            <Link className="link-btn" href="/protection#android">
+              Android setup and honest limits →
+            </Link>
+          </div>
+
+          <div className="feature-card">
+            <span className="feature-icon">
+              <ScannerIcon kind="url" size={30} />
+            </span>
+            <h3>CG Shield browser extension</h3>
+            <p>
+              Select text on any page, use the right-click menu, or inspect the current
+              page address from the toolbar popup. Local checks run first.
+            </p>
+            <ul>
+              <li>Minimal permissions; no history or password access.</li>
+              <li>Hosted analysis only after you review the exact text.</li>
+              <li>No automatic link opening or payment.</li>
+            </ul>
+            <Link className="link-btn" href="/protection#extension">
+              Extension setup and permissions →
             </Link>
           </div>
         </div>
       </section>
 
-      <section className="section" aria-labelledby="quick-title">
-        <div className="section-head">
-          <p className="eyebrow">Choose what you have</p>
-          <h2 id="quick-title">Three ways to check</h2>
-          <p>
-            Every result follows the same order: what it looks like, why the app
-            says so, and what to do next. No result ever calls a message safe.
-          </p>
-        </div>
-        <div className="grid-3">
-          {QUICK_SCANS.map((item) => (
-            <Link key={item.href} className="quick-card" href={item.href}>
-              <strong>{item.title}</strong>
-              <span>{item.note}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="protection-title">
-        <div className="section-head">
-          <p className="eyebrow">Protection where you read messages</p>
-          <h2 id="protection-title">One Android app, one browser check</h2>
-          <p>
-            Both tools are user-triggered, keep working locally, and never read
-            your inbox or browsing history.
-          </p>
-        </div>
-        <div className="grid-2">
-          {PROTECTION.map((item) => (
-            <div key={item.title} className="card">
-              <h3>{item.title}</h3>
-              <p>{item.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="emergency-title">
-        <div className="section-head">
-          <p className="eyebrow">Emergency</p>
-          <h2 id="emergency-title">Money already transferred?</h2>
-        </div>
-        <EmergencyCard />
-      </section>
-
-      <section className="section" aria-labelledby="evidence-title">
+      <section className="shell section steps-section" aria-labelledby="steps-title">
         <div className="section-head">
           <p className="eyebrow">How it works</p>
-          <h2 id="evidence-title">Separate evidence, never one magic score</h2>
+          <h2 id="steps-title">A pause is cheaper than a loss</h2>
         </div>
-
-        <details>
-          <summary>How the evidence layers work</summary>
-          <ul>
-            <li>
-              <b>English SMS model:</b> a trained TF-IDF + logistic-regression
-              classifier. Its score is uncalibrated and is shown only for SMS,
-              never for WhatsApp, other chat text, email, URL, OCR or QR inputs.
+        <ol className="steps-grid">
+          {STEPS.map((step, index) => (
+            <li key={step.title}>
+              <span className="step-number">{index + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.body}</p>
             </li>
-            <li>
-              <b>Independent rules:</b> deterministic patterns such as OTP
-              requests, payment pushes, fake jobs, investment promises,
-              impersonation, KYC, loans and QR receive traps. They are warning
-              signs, not proof of fraud.
-            </li>
-            <li>
-              <b>URL structure:</b> lookalike domains, shorteners and embedded
-              credentials are inspected as text. The link is never fetched.
-            </li>
-            <li>
-              <b>Local extraction:</b> screenshots are read with browser OCR and
-              QR codes are decoded in the page. Images are not uploaded.
-            </li>
-          </ul>
-        </details>
-
-        <details>
-          <summary>What this site does not claim</summary>
-          <ul>
-            <li>A no-indicators result is <b>not proof that a message is safe</b>.</li>
-            <li>
-              The 98.45% figure is a 2011 English SMS research measurement, not
-              live detection accuracy and not a multilingual result.
-            </li>
-            <li>
-              Kannada, Hindi and romanised patterns are keyword hints; no model
-              was trained or evaluated on those languages.
-            </li>
-            <li>
-              This is an educational prototype, not a bank tool, security product
-              or substitute for official reporting.
-            </li>
-          </ul>
-        </details>
-
-        <details>
-          <summary>Privacy in one paragraph</summary>
+          ))}
+        </ol>
+        <div className="callout warn">
+          <strong>What this site does not claim</strong>
           <p>
-            Analysis happens only after you press a button. Text is held in memory
-            for that request; this project does not write it to a database or an
-            application log. Screenshots and QR images are read in your browser and
-            never uploaded. External reputation checks are off by default and need
-            explicit consent. The Android app has no inbox permission, and the
-            browser check sees only the text you select.
+            A result with no indicators is not proof that a message is safe. The
+            98.45% figure is an English SMS research measurement, not live accuracy
+            and not a multilingual result. This is an educational prototype, not a
+            bank tool or a substitute for official reporting.
           </p>
-        </details>
+        </div>
+      </section>
+
+      <section className="shell section" aria-labelledby="emergency-home-title">
+        <div className="section-head">
+          <p className="eyebrow">Emergency response</p>
+          <h2 id="emergency-home-title">If money has already moved</h2>
+          <p>
+            Use official channels. There is no guaranteed recovery, and paid recovery
+            agents are usually a second fraud.
+          </p>
+        </div>
+        <EmergencyCard />
       </section>
     </div>
   );

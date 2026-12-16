@@ -107,11 +107,9 @@ export function OutcomeCard({ result }: { result: ScanResult }) {
           {result.urls.map((report, index) => (
             <div key={`${report.host}-${index}`} style={{ marginTop: index ? 14 : 0 }}>
               <p className="small muted">
-                Host <b style={{ color: "var(--cg-text)" }}>{report.host || "—"}</b>
+                Host <b>{report.host || "—"}</b>
                 {" · "}Registered domain{" "}
-                <b style={{ color: "var(--cg-text)" }}>
-                  {report.registered_domain || "—"}
-                </b>
+                <b>{report.registered_domain || "—"}</b>
               </p>
               {report.findings.length > 0 ? (
                 <ul className="findings">
@@ -136,19 +134,7 @@ export function OutcomeCard({ result }: { result: ScanResult }) {
           <p className="small muted">
             Decoded in your browser and shown as inert text. Nothing was opened.
           </p>
-          <pre
-            style={{
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-              background: "#07111e",
-              border: "1px solid var(--cg-line)",
-              borderRadius: 10,
-              padding: 12,
-              fontSize: "0.86rem",
-            }}
-          >
-            {result.qr.payload}
-          </pre>
+          <pre className="code-block">{result.qr.payload}</pre>
           {result.qr.upi ? (
             <div className="grid-2 mt">
               <div>

@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
               "script-src 'self' 'unsafe-inline' blob: 'wasm-unsafe-eval'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob:",
+              "media-src 'self' https://i4c.mha.gov.in",
               "font-src 'self' data:",
               "connect-src 'self'",
               "worker-src 'self' blob:",

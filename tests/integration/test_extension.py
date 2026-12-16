@@ -25,7 +25,7 @@ def manifest() -> dict:
 @pytest.mark.integration
 def test_manifest_is_mv3_and_minimal(manifest):
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "3.2.0"
+    assert manifest["version"] == "3.3.0"
     assert manifest["permissions"] == ["activeTab", "contextMenus", "storage"]
     assert "host_permissions" not in manifest
     # Optional, ungranted by default: requested per endpoint only after a click.

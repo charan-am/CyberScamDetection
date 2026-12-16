@@ -62,8 +62,8 @@ def test_manifest_accepts_text_and_image_shares():
 @pytest.mark.integration
 def test_version_and_label_are_v32():
     gradle = (ANDROID / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    assert 'versionName = "3.2.0"' in gradle
-    assert "versionCode = 5" in gradle
+    assert 'versionName = "3.3.0"' in gradle
+    assert "versionCode = 6" in gradle
     strings = (ANDROID / "app" / "src" / "main" / "res" / "values" / "strings.xml").read_text(
         encoding="utf-8"
     )

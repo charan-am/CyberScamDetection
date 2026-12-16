@@ -1,13 +1,14 @@
 {
   "name": "cg-smart-shield-web",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
-  "description": "CG Smart Shield V3.2 frontend for Vercel",
+  "description": "CG Smart Shield V3.3 Premium Edition frontend for Vercel",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:data": "node --test tests/data.test.mjs"
   },
   "dependencies": {
     "jsqr": "1.4.0",

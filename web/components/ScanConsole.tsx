@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LoadingShield } from "@/components/LoadingShield";
 import { OutcomeCard } from "@/components/OutcomeCard";
 import { ApiError, scanMessage, scanQrPayload, scanUrl } from "@/lib/api";
 import type { MessageKind, ScanResult } from "@/lib/types";
@@ -55,18 +56,23 @@ export function ScanConsole() {
   const [qrKind, setQrKind] = useState("");
   const resultRef = useRef<HTMLDivElement | null>(null);
 
-  // Deep links from the home page: /scan?group=messages|links|images
+  // Deep links from the home page: /scan?group=messages|links|images&mode=…
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("group");
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("group");
+    const requestedMode = params.get("mode");
     if (requested === "messages") {
       setGroup("Messages");
-      setMode("SMS");
+      if (requestedMode === "whatsapp") setMode("WhatsApp");
+      else if (requestedMode === "email") setMode("Email");
+      else if (requestedMode === "other") setMode("Other text");
+      else setMode("SMS");
     } else if (requested === "links") {
       setGroup("Links");
       setMode("URL");
     } else if (requested === "images") {
       setGroup("Images & QR");
-      setMode("Screenshot");
+      setMode(requestedMode === "qr" ? "QR" : "Screenshot");
     }
   }, []);
 
@@ -570,19 +576,7 @@ export function ScanConsole() {
                   <p className="small muted mt">
                     Decoded in your browser ({qrKind}). The payload is inert text.
                   </p>
-                  <pre
-                    style={{
-                      whiteSpace: "pre-wrap",
-                      wordBreak: "break-word",
-                      background: "#07111e",
-                      border: "1px solid var(--cg-line)",
-                      borderRadius: 10,
-                      padding: 12,
-                      fontSize: "0.86rem",
-                    }}
-                  >
-                    {qrPayload}
-                  </pre>
+                  <pre className="code-block">{qrPayload}</pre>
                   <div className="btn-row mt">
                     <button
                       type="button"
@@ -619,7 +613,11 @@ export function ScanConsole() {
         </div>
       ) : null}
 
-      <div ref={resultRef}>{result ? <OutcomeCard result={result} /> : null}</div>
+      {busy ? <LoadingShield label={busyLabel || "Checking…"} inline /> : null}
+
+      <div ref={resultRef} className="result-anchor">
+        {result ? <OutcomeCard result={result} /> : null}
+      </div>
 
       <div className="callout danger mt-lg">
         <strong>Official reporting, if money has moved</strong>

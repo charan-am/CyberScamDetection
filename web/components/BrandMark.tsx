@@ -1,3 +1,5 @@
+import { CgLogo } from "./CgLogo";
+
 export function BrandMark({
   size = 46,
   className,
@@ -5,17 +7,6 @@ export function BrandMark({
   size?: number;
   className?: string;
 }) {
-  return (
-    // The monogram is decorative next to the text label; the label carries the
-    // name for assistive technology.
-    <img
-      src="/cg-shield.svg"
-      alt=""
-      aria-hidden="true"
-      width={size}
-      height={size}
-      className={className}
-      style={{ display: "block", flex: "none" }}
-    />
-  );
+  // The visible wordmark carries the product name; the shield is decorative.
+  return <CgLogo size={size} className={className} />;
 }

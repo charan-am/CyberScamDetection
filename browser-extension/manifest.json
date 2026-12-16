@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CG Shield - Browser Protection",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "User-triggered local checks for selected text and the current page address. Optional hosted analysis only after you review and approve the exact text.",
   "action": {
     "default_title": "CG Shield - Browser Protection",

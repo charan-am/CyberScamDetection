@@ -53,7 +53,7 @@ export function AccessibilityPanel() {
       <div className="card">
         <h3>High contrast</h3>
         <p className="small muted">
-          Strengthens borders and text contrast on the dark interface.
+          Strengthens borders and text contrast across the interface.
         </p>
         <button
           type="button"

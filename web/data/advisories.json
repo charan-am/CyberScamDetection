@@ -1,0 +1,57 @@
+{
+  "last_checked": "2026-12-15",
+  "note": "A curated list of official public advisories, not a live threat feed. This project does not claim to monitor incidents in real time.",
+  "source_allowlist": ["pib.gov.in"],
+  "items": [
+    {
+      "id": "i4c-boss-scam-2026-08-07",
+      "category": "Malicious files",
+      "title": "I4C warns of fake account statements used to hijack WhatsApp",
+      "summary": "Archives named like account statements or RBI/MCA notices can contain a Windows executable that compromises a device and takes over WhatsApp Web.",
+      "action": "Do not open unexpected ZIP or EXE files. Verify urgent transfer requests by a direct voice call, and check WhatsApp linked devices.",
+      "published": "2026-08-07",
+      "source": "I4C / Ministry of Home Affairs",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2295889"
+    },
+    {
+      "id": "cbi-digital-arrest-2026-05-15",
+      "category": "Digital arrest",
+      "title": "CBI: there is no legal concept of a ‘digital arrest’",
+      "summary": "Fraudsters impersonate police or CBI officers, send fabricated notices and keep victims on video calls to pressure them into transferring money.",
+      "action": "Disconnect. Do not pay or share documents. Verify any CBI notice through cbi.gov.in/ABHAY, then call 1930.",
+      "published": "2026-05-15",
+      "source": "CBI / PIB",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2261539"
+    },
+    {
+      "id": "investment-losses-2026-08-21",
+      "category": "Investment fraud",
+      "title": "Fake investment and trading schemes dominate reported losses",
+      "summary": "A PIB workshop cited official data that 76% of reported financial losses were attributed to fake investment and trading scams in 2025.",
+      "action": "Reject guaranteed returns. Check the entity with SEBI, and never send money to a personal account.",
+      "published": "2026-08-21",
+      "source": "PIB Kohima / Ministry of Information & Broadcasting",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2301973"
+    },
+    {
+      "id": "chakshu-report-2026-02-05",
+      "category": "Reporting",
+      "title": "Report suspected fraud calls and messages on Chakshu",
+      "summary": "Citizen reports on Sanchar Saathi help identify fake customer care, KYC, investment, job and malicious-link campaigns. Chakshu is for attempts, not money loss.",
+      "action": "Report attempted fraud on sancharsaathi.gov.in. If money moved, call 1930 and file at cybercrime.gov.in.",
+      "published": "2026-02-05",
+      "source": "Department of Telecommunications / PIB",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2223779"
+    },
+    {
+      "id": "dot-astr-2026-07-23",
+      "category": "Telecom action",
+      "title": "DoT disconnects 88 lakh suspicious mobile connections",
+      "summary": "The ASTR tool and 11.18 lakh citizen reports on Sanchar Saathi led to disconnections and blacklisting of fraud-linked telecom resources.",
+      "action": "Never share an OTP. Report fraud numbers and messages through Chakshu so they can be analysed at scale.",
+      "published": "2026-07-23",
+      "source": "Ministry of Communications / PIB",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288303"
+    }
+  ]
+}

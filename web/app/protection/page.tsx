@@ -42,7 +42,7 @@ export default function ProtectionPage() {
       </div>
 
       <div className="grid-2">
-        <div className="card">
+        <div className="card" id="android">
           <h2>Android: Share &amp; Analyze</h2>
           <p>
             Share a message or screenshot from WhatsApp, Gmail or another app into
@@ -67,7 +67,7 @@ export default function ProtectionPage() {
           </p>
         </div>
 
-        <div className="card">
+        <div className="card" id="extension">
           <h2>CG Shield browser check</h2>
           <p>
             CG Shield is a Manifest V3 extension. Select text on a page, right-click
@@ -110,7 +110,7 @@ export default function ProtectionPage() {
         </div>
       </section>
 
-      <section className="section" aria-labelledby="emergency-title">
+      <section className="section" id="emergency" aria-labelledby="emergency-title">
         <div className="section-head">
           <p className="eyebrow">Emergency access</p>
           <h2 id="emergency-title">If money has already moved</h2>

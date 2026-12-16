@@ -10,8 +10,8 @@ android {
         applicationId = "com.charanam.cyberscamdetection"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "3.2.0"
+        versionCode = 6
+        versionName = "3.3.0"
     }
 
     buildTypes {
