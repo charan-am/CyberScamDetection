@@ -15,8 +15,13 @@ history or losing newer work.
 | V3.2 release branch | `release/v3.2.0` | final hosted-verified V3.2 commit |
 | V3.2 release tag | `v3.2.0` (annotated) | same commit as `release/v3.2.0`; created after hosted verification |
 | V3.2 deployed source | `f911823ec8426e8513ba261969281cfb9b2ab190` | production deployment `dpl_3XswhRQ8i2UinGKReFr7omudW2jn` |
-| Public V3.2 website | <https://cg-shield.vercel.app> | Vercel project `ekatva/cg-shield`, Hobby plan |
-| Public V3.2 API | <https://cg-shield.vercel.app/api> | same project, `/api/*` rewrite to the Python service |
+| Pre-V3.3 backup branch | `backup/v3.2-vercel-stable` | commit `f911823ec8426e8513ba261969281cfb9b2ab190` |
+| Pre-V3.3 backup tag | `v3.2-stable-before-v3.3` (annotated tag object `acdc9836…`) | commit `f911823ec8426e8513ba261969281cfb9b2ab190` |
+| V3.3 work branch | `feature/v3.3-premium-shield` | branched from `e09bf5d6988c36b09a05aa2a664fb1f1114f2ff5` |
+| V3.3 deployed source | `83384fd09b1ff58a078ceae3d1b983f7aa9a617e` | preview `dpl_FjSjxZ6bTRQ9afq8m2GqWcW1wGEE`; production `dpl_B79CrPS32kcgvdj6suerGv1dpvXi` (promoted from that preview) |
+| V3.3 release branch | `release/v3.3.0` | final hosted-verified V3.3 commit with documentation |
+| V3.3 release tag | `v3.3.0` (annotated) | created after hosted preview and production verification |
+| Public V3.3 website | <https://cg-shield.vercel.app> | Vercel project `ekatva/cg-shield`, Hobby plan |
 | Public V3.0 app | <https://charan-cyber-scam-detection.streamlit.app/> | still deployed from `master` at `b43d42a` as fallback |
 
 **Exact stable commit (public V3.0):**
@@ -38,7 +43,12 @@ Quick links:
 - V3.2 branch: <https://github.com/charan-am/CyberScamDetection/tree/feature/v3.2-smart-shield>
 - V3.2 release branch: <https://github.com/charan-am/CyberScamDetection/tree/release/v3.2.0>
 - V3.2 release tag: <https://github.com/charan-am/CyberScamDetection/tree/v3.2.0>
-- Public V3.2 site: <https://cg-shield.vercel.app>
+- V3.3 backup branch: <https://github.com/charan-am/CyberScamDetection/tree/backup/v3.2-vercel-stable>
+- V3.3 backup tag: <https://github.com/charan-am/CyberScamDetection/tree/v3.2-stable-before-v3.3>
+- V3.3 branch: <https://github.com/charan-am/CyberScamDetection/tree/feature/v3.3-premium-shield>
+- V3.3 release branch: <https://github.com/charan-am/CyberScamDetection/tree/release/v3.3.0>
+- V3.3 release tag: <https://github.com/charan-am/CyberScamDetection/tree/v3.3.0>
+- Public site (V3.3.0): <https://cg-shield.vercel.app>
 
 ## Download and run the stable V3.0 version
 
@@ -82,22 +92,36 @@ app's **Settings → General → Deploy from a specific commit** (or the **Reboo
 and choose the commit. Do **not** delete and recreate the app: the public URL would
 change.
 
-### Option D — the public V3.2 Vercel site
+### Option D — the public Vercel site
 
-The primary V3.2 site is <https://cg-shield.vercel.app>, deployed from
-`release/v3.2.0` / tag `v3.2.0`. It does not affect the Streamlit app, `master`,
-`backup/v3.0-stable` or any existing tag.
+The primary site is <https://cg-shield.vercel.app>, now running **V3.3.0** from
+`release/v3.3.0` / tag `v3.3.0` (deployed source `83384fd`,
+production deployment `dpl_B79CrPS32kcgvdj6suerGv1dpvXi`, promoted from verified
+preview `dpl_FjSjxZ6bTRQ9afq8m2GqWcW1wGEE`). It does not affect the Streamlit app,
+`master`, `backup/v3.0-stable` or any existing tag.
 
-To roll Vercel back:
+To roll the Vercel site back from V3.3.0 to V3.2.0 (previous production
+`dpl_3XswhRQ8i2UinGKReFr7omudW2jn`, source `f911823`):
 
-1. Vercel dashboard → project `cg-shield` → **Deployments** → choose the last
-   known-good production deployment → **Promote to Production**. The
-   `cg-shield.vercel.app` alias moves immediately.
-2. Or deploy an older commit from a temporary worktree:
-   `git worktree add ..\cg-rollback <commit-or-tag>` then
-   `vercel.cmd deploy --prod --project cg-shield --yes` from that folder.
-3. To take the V3.2 site offline without touching Git or Streamlit, delete the
-   `cg-shield` project in the Vercel dashboard.
+1. Promote the previous production deployment:
+   `vercel.cmd promote dpl_3XswhRQ8i2UinGKReFr7omudW2jn --yes` or
+   `vercel.cmd rollback dpl_3XswhRQ8i2UinGKReFr7omudW2jn`.
+2. Dashboard alternative: project `cg-shield` → **Deployments** → choose the V3.2.0
+   production deployment → **Promote to Production**. The `cg-shield.vercel.app`
+   alias moves immediately.
+3. Or deploy an older commit from a temporary worktree:
+   `git worktree add ..\cg-rollback v3.2.0` then
+   `vercel.cmd deploy --prod --yes` from that folder.
+4. To restore V3.3.0 without rebuilding, re-promote
+   `dpl_B79CrPS32kcgvdj6suerGv1dpvXi`. To take the Vercel site offline without touching
+   Git or Streamlit, delete the `cg-shield` project in the Vercel dashboard.
+
+Preview note: Vercel Authentication covers preview deployments. The app's same-origin
+API calls use `credentials: "omit"`, so API features only work on previews when
+protection is temporarily disabled for the check or the preview is promoted to
+production. The server-side bridge reads an optional preview-only
+`PROTECTION_BYPASS_SECRET` environment variable for server-to-server calls; it is not
+set in Production.
 
 No rollback step requires force-pushing, deleting a branch or moving a tag.
 

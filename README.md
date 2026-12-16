@@ -1,4 +1,4 @@
-# CG Smart Shield — CyberScamDetection (V3.2)
+# CG Smart Shield — CyberScamDetection (V3.3)
 
 An explainable machine-learning application that classifies English SMS messages as
 ordinary (ham) or scam-like (spam), explains the model's decision, and helps Indian
@@ -13,21 +13,50 @@ artifact, a tested browser interface, a native Android client, a local-first bro
 extension, and documented performance measured on held-out data. No metric in this
 repository is invented.
 
-V3.2 is **CG Smart Shield**. The production English SMS model and its artifact are
-unchanged. V3.2 brings CG branding, a four-section interface, a Next.js/React/TypeScript
+V3.2 introduced **CG Smart Shield**: the production English SMS model and its artifact
+stay unchanged while CG branding, a four-section interface, a Next.js/React/TypeScript
 frontend on Vercel that talks to the existing FastAPI engine through Vercel Services,
-local-first Android notifications and browser checks, and document/QR extraction that
-runs inside the browser where server-side binaries are unavailable. Every model, rule,
-URL, OCR and QR layer stays visibly separate; no single "fraud probability" is claimed
-across channels because no model was validated on them, and no result says a message is
-"safe".
+local-first Android notifications and browser checks, and in-browser document/QR
+extraction were added.
 
-Hosting: **V3.2 is live on Vercel** (Hobby, one project with two services) at
+V3.3.0 is the **Premium Edition**. It is a light, senior-friendly redesign (palette
+`#F7FAFD` / white / `#EEF5FC`, navy `#102745`, blue `#2563EB`, cyan `#0891B2`, danger red,
+amber, green) with a new dimensional CG shield logo, larger type and touch targets,
+visible emergency access on every page, reduced-motion support, and responsive layouts
+from 360 px to 1920 px. It adds:
+
+- **Verified cybercrime statistics** from official PIB releases (PRID `2226441`,
+  11 Feb 2026 and PRID `2287039`, 21 Jul 2026): 19,18,835 complaints / ₹22,848 crore
+  reported in 2024; 24,02,579 / ₹22,495 crore in 2025; more than ₹11,158 crore saved
+  across 32.80 lakh+ complaints to 30 June 2026. Trend arrows are computed from the
+  published pairs, never guessed, and each card links to its source.
+- **Recent official advisories** (five curated records with real PIB links, clearly
+  labelled as a curated list, not a live feed).
+- **Awareness video library** in English, Kannada and Hindi using only official
+  I4C / Ministry of Home Affairs MP4 files (18 links, six per language, all checked
+  with HTTP 206 `video/mp4`). Videos load only when the user presses Watch; failures
+  fall back to the official source page. Topics without a verified video show clearly
+  labelled project-authored safety text pending native review instead of a mislabelled
+  clip.
+- **Sentry**, a floating local-knowledge assistant (not a separate page, never opens
+  automatically) with short steps, official links, read-aloud, reset, Escape close and
+  a bottom sheet on phones. It reuses the verified `/v3/assistant` endpoint, has no
+  external LLM and does not persist conversations. Answers are written in English and
+  the panel says so; read-aloud uses an English voice rather than mispronouncing
+  English with a Kannada or Hindi voice.
+
+Every model, rule, URL, OCR and QR layer stays visibly separate; no single "fraud
+probability" is claimed across channels because no model was validated on them, and no
+result says a message is "safe".
+
+Hosting: **V3.3.0 is live on Vercel** (Hobby, one project with two services) at
 <https://cg-shield.vercel.app>, with the public API at
-<https://cg-shield.vercel.app/api>. The V3.0 Streamlit app remains live at
-<https://charan-cyber-scam-detection.streamlit.app/> as a fallback; `master` was not
-merged or rewritten. See `docs/vercel-deployment.md`, `docs/verification-v3.2.md`
-and `docs/VERSION_RECOVERY.md`.
+<https://cg-shield.vercel.app/api>. Production deployment
+`dpl_B79CrPS32kcgvdj6suerGv1dpvXi` is promoted from the verified preview build of
+commit `83384fd09b1ff58a078ceae3d1b983f7aa9a617e`. The V3.0 Streamlit app remains live
+at <https://charan-cyber-scam-detection.streamlit.app/> as a fallback; `master` was not
+merged or rewritten. See `docs/vercel-deployment.md`, `docs/verification-v3.3.md`,
+`docs/verification-v3.2.md` and `docs/VERSION_RECOVERY.md`.
 
 ---
 
@@ -37,7 +66,7 @@ Four user-facing sections in the V3.2 web app (`web/`, Next.js App Router):
 
 | Section | Contents |
 |---|---|
-| **Home** | "Stay alert. Stay protected.", three scan groups, protection cards, emergency help and expandable evidence notes |
+| **Home** | "Think before you click.", verified cybercrime statistics, recent official advisories, awareness videos, six scanner cards, protection cards and emergency help |
 | **Scan** | Messages (SMS, WhatsApp, email, other text), Links, Images & QR (browser OCR and QR decode, with editable extracted text). Outcome first, then why, then the next action |
 | **Protection** | Android Share & Analyze, CG Shield browser extension, accessibility toggles, privacy table and emergency steps |
 | **Resources** | Practical guidance, verified external research and government channels, plus this project's dataset attribution, own measurements and limits |
@@ -288,6 +317,24 @@ manifest/offline-rule smoke test.
 
 The Node test runner is used only for the extension. It is not required to run the
 Streamlit app.
+
+### V3.3.0 runtime evidence
+
+- Python suite: 437 passed. Web data/version/route tests: 8/8. Extension Node tests: 23/23.
+- Local production build verified in real Chrome at 360, 390, 768, 1024, 1366 and 1920
+  px: no horizontal overflow, six scanners, verified stats, advisories, videos, Sentry
+  (open, local answer, read-aloud control, Escape, mobile sheet), language selection to
+  Kannada filtering, scan deep links (`group` + `mode`), WhatsApp and URL scans, all
+  anchors, emergency links.
+- Hosted preview verified with 64/64 real-browser checks (temporarily disabling Vercel
+  Authentication for the check, then restoring it). Production verified with the same
+  64/64 checks, 0 console errors, 0 page errors, 0 failed requests and 0 unexpected
+  external hosts; `/pyapi/health` and `/api/health` both report `3.3.0`.
+- Additional production probes: video failure fallback shows the official page link;
+  Sentry discloses English-only answers and uses an English voice when Kannada is
+  selected; emergency links `tel:1930` and `cybercrime.gov.in` are present on every page.
+- Exact results, screenshots, limitations and rollback: `docs/verification-v3.3.md`.
+  APKs, keystores and screenshots are local build artifacts and are gitignored.
 
 ### V3.1 runtime evidence
 
