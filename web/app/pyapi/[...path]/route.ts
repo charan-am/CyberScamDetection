@@ -19,12 +19,14 @@ const BACKEND = (
 
 /**
  * Preview deployments sit behind Vercel Authentication, which also covers the
- * private service URL. Vercel exposes this secret to the deployment when
- * Protection Bypass for Automation is enabled, so server-to-server calls can
- * pass the preview protection without ever exposing the secret to the browser.
- * In production the header is still sent but is simply ignored.
+ * private service URL. `PROTECTION_BYPASS_SECRET` is set only in the Preview
+ * environment, so server-to-server calls pass preview protection without ever
+ * exposing the secret to the browser. In production the variable is absent and
+ * no extra header is sent.
  */
-const BYPASS = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+const BYPASS =
+  process.env.PROTECTION_BYPASS_SECRET ||
+  process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
 const ALLOWED: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^health$/ },
