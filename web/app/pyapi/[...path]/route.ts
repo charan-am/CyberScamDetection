@@ -17,6 +17,15 @@ const BACKEND = (
   "http://127.0.0.1:8001"
 ).replace(/\/+$/, "");
 
+/**
+ * Preview deployments sit behind Vercel Authentication, which also covers the
+ * private service URL. Vercel exposes this secret to the deployment when
+ * Protection Bypass for Automation is enabled, so server-to-server calls can
+ * pass the preview protection without ever exposing the secret to the browser.
+ * In production the header is still sent but is simply ignored.
+ */
+const BYPASS = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+
 const ALLOWED: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^health$/ },
   { method: "GET", pattern: /^ready$/ },
@@ -95,7 +104,11 @@ async function forward(
   try {
     upstream = await fetch(`${BACKEND}/${joined}`, {
       method,
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(BYPASS ? { "x-vercel-protection-bypass": BYPASS } : {}),
+      },
       body,
       cache: "no-store",
       redirect: "manual",
