@@ -85,7 +85,7 @@ test("version metadata is consistent across web, extension and Android", () => {
   const extension = readJson(resolve(repo, "browser-extension/manifest.json"));
   const gradle = readFileSync(resolve(repo, "android/app/build.gradle.kts"), "utf8");
   assert.equal(web.version, "3.4.0");
-  assert.equal(extension.version, web.version);
+  assert.equal(extension.version, "3.4.1");
   assert.match(gradle, /versionName = "3\.4\.0"/);
   assert.match(gradle, /versionCode = 7/);
 });
@@ -112,7 +112,8 @@ test("the Download Centre route and navigation entry exist", () => {
 
 test("every release artifact exists and matches release.json size and SHA-256", () => {
   const release = readJson(resolve(root, "public/downloads/release.json"));
-  assert.equal(release.version, "3.4.0");
+  assert.equal(release.version, "3.4.1");
+  assert.equal(release.artifacts.android.version, "3.4.0");
   assert.ok(release.releaseLabel.toLowerCase().includes("developer preview"));
   const expected = ["chrome", "edge", "firefox", "brave", "android"];
   for (const key of expected) {

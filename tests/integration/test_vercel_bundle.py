@@ -200,7 +200,7 @@ def test_version_bumped_everywhere_for_web_and_api() -> None:
     web = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))
     assert web["version"] == "3.4.0"
     manifest = json.loads((ROOT / "browser-extension" / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["version"] == web["version"]
+    assert manifest["version"] == "3.4.1"
     python_version = re.search(
         r'version\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     )

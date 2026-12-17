@@ -7,6 +7,7 @@ import releaseJson from "@/public/downloads/release.json";
 type ArtifactKey = "chrome" | "edge" | "firefox" | "brave" | "opera" | "android";
 
 interface ArtifactRecord {
+  version?: string;
   file: string;
   bytes: number;
   sha256: string;
@@ -54,8 +55,8 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Manual checks run locally and need no network. Optional hosted checks send only the reviewed text or question, after you tick consent, to the HTTPS endpoint you choose (including Vercel if you select the project service).",
     releaseNotes: [
-      "Version 3.4.0: local rule engine aligned across extension, Android and Python.",
-      "Optional per-tab and per-site link warnings; warning shows risk level, reasons and Ask CG.",
+      "Version 3.4.1: serialized context-menu registration prevents duplicate menu IDs after install, update or worker restart.",
+      "Local rule engine aligned across extension, Android and Python; optional per-tab and per-site link warnings show risk level, reasons and Ask CG.",
       "Ask CG curated guidance in a side panel (or separate window fallback).",
       "Protection dashboard with local-only counters and one-click clear.",
     ],
@@ -82,7 +83,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Same as Chrome: local by default, no silent collection, hosted checks only after explicit consent and only for the reviewed text or question.",
     releaseNotes: [
-      "Version 3.4.0 shares the Chrome build and behaviour.",
+      "Version 3.4.1 shares the Chrome build and context-menu fix.",
       "Side panel is supported in current Edge; if unavailable, Ask CG opens in a separate window.",
     ],
   },
@@ -109,7 +110,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Local by default. Hosted checks require an explicit HTTPS endpoint and consent; only the reviewed text or question is sent.",
     releaseNotes: [
-      "Version 3.4.0 uses a Firefox Manifest V3 event-page background with the same local rules.",
+      "Version 3.4.1 uses a Firefox Manifest V3 event-page background with the same local rules and context-menu fix.",
       "Runtime behaviour on Firefox is not yet live-tested in this release; treat it as experimental.",
     ],
   },
@@ -135,7 +136,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Local by default; no silent collection. Hosted analysis is opt-in and sends only what you review.",
     releaseNotes: [
-      "Version 3.4.0 shares the Chrome build and behaviour.",
+      "Version 3.4.1 shares the Chrome build and context-menu fix.",
       "Brave Shields and this extension are independent; no Brave-specific data is accessed.",
     ],
   },
@@ -161,7 +162,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Local by default; hosted checks only after explicit consent for the reviewed text or question.",
     releaseNotes: [
-      "Version 3.4.0 uses the same Chromium build as Chrome and Edge.",
+      "Version 3.4.1 uses the same Chromium build and context-menu fix as Chrome and Edge.",
       "If Opera does not expose the side panel API, Ask CG falls back to a separate window.",
     ],
   },
@@ -300,7 +301,7 @@ export function DownloadCentre() {
                 <div>
                   <h3 id={`download-${platform.id}-title`}>{platform.name}</h3>
                   <p className="download-meta">
-                    Version {RELEASE.version} &middot; {formatBytes(artifact.bytes)}
+                    Version {artifact.version ?? RELEASE.version} &middot; {formatBytes(artifact.bytes)}
                   </p>
                 </div>
               </div>

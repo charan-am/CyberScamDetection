@@ -113,6 +113,7 @@ def package() -> Path:
     apk_out = OUT / "cyberguardian-android.apk"
     shutil.copyfile(APK, apk_out)
     artifacts["android"] = {
+        "version": "3.4.0",
         "file": apk_out.name,
         "bytes": apk_out.stat().st_size,
         "sha256": sha256_file(apk_out),

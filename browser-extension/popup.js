@@ -167,7 +167,10 @@ async function saveState(next) {
   applyState();
   renderSiteList();
   updateProtectionButtons();
-  await sendRuntimeMessage({ type: "CG_SYNC_PROTECTION" });
+  const synced = await sendRuntimeMessage({ type: "CG_SYNC_PROTECTION" });
+  if (synced.reason === "menu_sync_failed") {
+    protectionState.textContent = "Menu setup failed. Reload CG Shield in Extensions.";
+  }
   await refreshProtectionInfo();
 }
 

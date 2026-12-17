@@ -26,7 +26,7 @@ def manifest() -> dict:
 @pytest.mark.integration
 def test_manifest_is_mv3_minimal_and_opt_in(manifest):
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "3.4.0"
+    assert manifest["version"] == "3.4.1"
     assert manifest["permissions"] == [
         "activeTab",
         "contextMenus",

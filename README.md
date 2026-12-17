@@ -1,9 +1,12 @@
 # CG Smart Shield — CyberScamDetection (V3.4)
 
 **Smart Protection 3.4.0** adds local link warnings, selected-message checks,
-Ask CG and the experimental Android CG Notification Shield. Start with
+Ask CG and the experimental Android CG Notification Shield. The **3.4.1** patch
+fixes duplicate Chrome context-menu registration on install, update and worker
+restart without changing the website design, backend, model or Android app. Start with
 [Download Centre](https://cg-shield.vercel.app/download), the [browser guide](browser-extension/README.md)
-or [Android setup](android/README.md). See [verification and limitations](docs/verification-v3.4.md).
+or [Android setup](android/README.md). See [verification and limitations](docs/verification-v3.4.md)
+and the [3.4.1 patch verification](docs/verification-v3.4.1.md).
 
 Before building the website from source, build Android as described below, then
 run `python tools/package_extension.py` at the repository root. The Download
