@@ -38,6 +38,9 @@ with sync_playwright() as driver:
         page.keyboard.press("Escape")
         expect(dialog).not_to_be_visible()
         print(width, "six routes and keyboard OK")
+    page.goto(base, wait_until="networkidle")
+    page.locator('a[href="/download#download-android"]').first.click()
+    expect(page.locator("#download-android")).to_be_visible()
     page.goto(base + "/download#demo", wait_until="networkidle")
     expect(dialog).to_be_visible()
     for name, marker in [("Lottery","processing fee"),("Everyday","No known rule"),
@@ -58,7 +61,8 @@ with sync_playwright() as driver:
     dialog.get_by_text("Reset demonstration").click()
     expect(dialog.locator("input")).to_have_count(0)
     page.keyboard.press("Escape")
-    page.locator("#other-downloads > summary").click()
+    if not page.locator("#other-downloads").evaluate("el=>el.open"):
+        page.locator("#other-downloads > summary").click()
     for key in [*release["artifacts"], "opera"]:
         record = release["artifacts"]["chrome" if key == "opera" else key]
         if key == "chrome":

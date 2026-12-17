@@ -276,6 +276,20 @@ function SetupGuide({platform, close, downloaded}: {
 export function DownloadCentre() {
   const [guide, setGuide] = useState<{platform:PlatformCard; downloaded:boolean} | null>(null);
   const [detected, setDetected] = useState<string | null>(null);
+  useEffect(() => {
+    // Client-side Next navigation can target an article before its disclosure opens.
+    function revealPlatform() {
+      const card = document.getElementById(location.hash.slice(1));
+      const group = card?.closest<HTMLDetailsElement>("details#other-downloads");
+      if (card && group && !group.open) {
+        group.open = true;
+        card.scrollIntoView({block:"start"});
+      }
+    }
+    revealPlatform();
+    window.addEventListener("hashchange", revealPlatform);
+    return () => window.removeEventListener("hashchange", revealPlatform);
+  }, []);
 
   useEffect(() => {
     const nav = navigator as Navigator & {
