@@ -4,6 +4,15 @@ This document records the immutable references created before V3.2 work started,
 to download and run the stable V3.0 version, and how to restore it without rewriting
 history or losing newer work.
 
+## V4 rollback
+
+Restore the V3.4 production deployment `dpl_9nmYCEJ7DX3JiJBkPdR3NQfdbn3B`
+from the cg-shield dashboard. Verify `/api/health`, `/pyapi/health` and all
+downloads against that deployment's release.json. Source checkpoint:
+`git worktree add --detach ../cg-v34 v3.4.0` or `backup/v3.4-before-v4`.
+Disable the unpacked add-on and revoke Android notification access separately.
+Android downgrades can require uninstalling and losing local settings.
+
 ## Smart Protection rollback
 
 V3.4 work: `feature/v3.4-smart-protection`. The V3.3 pre-upgrade references

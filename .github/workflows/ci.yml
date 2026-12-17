@@ -26,7 +26,8 @@ jobs:
         with:
           node-version: "22"
       - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - run: ./android/build_apk.ps1 -SdkRoot $env:ANDROID_HOME
       - run: python tools/package_extension.py
       - run: npm ci --prefix web

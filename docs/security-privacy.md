@@ -1,6 +1,20 @@
-# Security and privacy notes (V3.0)
+# Security and privacy notes (V4.0)
 
-Date: 2026-12-11
+Current preview: 2026-12-17. Earlier sections below include legacy V3.0 context.
+
+The extension stores settings, approved sites, aggregate counters, and the time,
+type and level of the last check. Clear activity from the dashboard; remove
+site approvals separately. Optional host grants can outlive a tab; review
+browser permissions. Gmail, Google Messages and WhatsApp Web adapters require
+site approval. The optional WhatsApp link watch resets on navigation.
+The desktop browser stores its own download and permission history.
+
+Website scans and assistant submissions use Vercel. The allowlisted Next
+bridge limits streamed JSON to 32 KiB, refuses upstream redirects and passes
+cancellation through. The API limits requests per instance; this is not a
+global quota. There are no authenticated account mutations. The site CSP
+permits inline framework scripts; a nonce migration is still pending. Treat
+these as residual risks, not independent security certification.
 
 This document describes the threat model and the data-handling decisions that the code
 actually implements. It deliberately does **not** claim certifications, audits or
