@@ -251,23 +251,62 @@ function openAssistantWindow(question) {
 /* Context menus                                                       */
 /* ------------------------------------------------------------------ */
 
-async function syncMenu() {
-  const state = await readState();
-  chrome.contextMenus.removeAll(() => {
-    if (!state.enabled || state.paused) {
-      return;
-    }
-    chrome.contextMenus.create({
-      id: MENU_SELECTION_ID,
-      title: "Check selection with CG Shield",
-      contexts: ["selection"],
+const MENUS = [
+  { id: MENU_SELECTION_ID, title: "Check selection with CG Shield", contexts: ["selection"] },
+  { id: MENU_LINK_ID, title: "Check link address with CG Shield", contexts: ["link"] },
+];
+
+// create() returns the ID immediately, not a completion promise. Chrome 116
+// also needs callbacks for removeAll/update. Read lastError inside the callback.
+function menuCall(operation, invoke) {
+  return new Promise((resolve, reject) => {
+    const pending = invoke(() => {
+      const error = chrome.runtime.lastError;
+      if (error) reject(new Error(`${operation}: ${error.message}`));
+      else resolve();
     });
-    chrome.contextMenus.create({
-      id: MENU_LINK_ID,
-      title: "Check link address with CG Shield",
-      contexts: ["link"],
-    });
+    if (pending?.then) pending.then(resolve, reject);
   });
+}
+
+// Chrome owns the menus across MV3 worker suspensions. An unknown cache on
+// wake is not a reason to recreate them. Serialize the complete transaction,
+// including its state read, so a late callback cannot undo a newer pause.
+let menuQueue = Promise.resolve();
+let menuVisible;
+let rebuildMenus = false;
+
+function syncMenu(install = false) {
+  const task = menuQueue.then(async () => {
+    if (install && menuVisible === undefined) rebuildMenus = true;
+    const { enabled, paused } = await chrome.storage.local.get(STATE_DEFAULTS);
+    const visible = enabled && !paused;
+    if (visible === menuVisible && !rebuildMenus) return;
+    if (!rebuildMenus) {
+      try {
+        for (const {id} of MENUS) {
+          await menuCall(`update ${id}`, done => chrome.contextMenus.update(id, {visible}, done));
+        }
+        menuVisible = visible;
+        return;
+      } catch (error) {
+        // Repair an interrupted installation or missing browser-owned entry.
+        console.warn("CG Shield: menu update failed; rebuilding once", error);
+        rebuildMenus = true;
+      }
+    }
+    menuVisible = undefined;
+    await menuCall("removeAll", done => chrome.contextMenus.removeAll(done));
+    for (const item of MENUS) {
+      await menuCall(`create ${item.id}`, done => chrome.contextMenus.create({...item, visible}, done));
+    }
+    menuVisible = visible;
+    rebuildMenus = false;
+  });
+  // Report failures even for lifecycle events with no response channel.
+  // Keep the queue usable and leave a failed build dirty for the next sync.
+  menuQueue = task.catch(error => console.error("CG Shield: context menu sync failed", error));
+  return task;
 }
 
 // Never put user content in a window URL, even in its fragment.
@@ -635,7 +674,7 @@ async function handleMessage(message, sender, sendResponse) {
   }
 
   if (type === "CG_SYNC_PROTECTION") {
-    await syncMenu();
+    const menusReady = await syncMenu().then(() => true, () => false);
     await syncSiteScripts();
     const state = await readState();
     if (!state.enabled || state.paused) {
@@ -651,7 +690,7 @@ async function handleMessage(message, sender, sendResponse) {
         await releaseSessionOriginIfUnused(origin, {});
       }
     }
-    sendResponse({ ok: true });
+    sendResponse(menusReady ? { ok: true } : { ok: false, reason: "menu_sync_failed" });
     return;
   }
 
@@ -719,7 +758,7 @@ chrome.runtime.onMessageExternal?.addListener((message, sender, respond) => {
 
 chrome.runtime.onInstalled.addListener(({reason}) => {
   if (reason === "install") chrome.tabs.create({url: chrome.runtime.getURL("welcome.html")});
-  syncMenu();
+  if (reason === "install" || reason === "update") syncMenu(true);
   syncSiteScripts();
   try {
     chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
@@ -729,15 +768,14 @@ chrome.runtime.onInstalled.addListener(({reason}) => {
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  syncMenu();
   syncSiteScripts();
   rehydrateSessionTabs();
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName !== "local") return;
+  if (changes.enabled || changes.paused) syncMenu();
   if (changes.enabled || changes.paused || changes.siteOrigins) {
-    syncMenu();
     syncSiteScripts();
     readState().then(async (state) => {
       if (!state.enabled || state.paused) {
@@ -794,5 +832,4 @@ async function bootstrap() {
 }
 
 bootstrap();
-syncMenu();
 syncSiteScripts();
