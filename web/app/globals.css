@@ -73,7 +73,7 @@ body {
     "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   line-height: 1.62;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  text-rendering: auto;
 }
 
 body::before {
@@ -2691,10 +2691,16 @@ html[data-reduced-motion="true"] *::after {
   }
 }
 
-/* Download Centre (V3.4) */
+/* Keep offscreen sections at their real height for keyboard and anchor navigation. */
 .home .section, .download-centre > section {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 560px;
+  contain: layout style;
+}
+.home .feature-card a.link-btn { display: inline-flex; align-items: center; min-height: 44px; }
+.home .advisory-action strong { color: inherit; }
+@media (max-width: 600px) {
+  .sentry-launcher { flex-direction: column; gap: 0; padding: 6px; border-radius: 18px; }
+  .sentry-launcher-label { display: block; font-size: 12px; }
+  .home .section-more, .home .feature-card { padding-inline-end: 76px; }
 }
 .home .video-topic, .home .eyebrow { color: #086d88; }
 .callout p a:not(.btn), .download-centre p a:not(.btn) {

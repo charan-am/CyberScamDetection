@@ -18,11 +18,12 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="shell header-row">
-        <Link href="/" className="brand" aria-label="CG Smart Shield AI CyberGuardian home">
+        <Link href="/" className="brand">
           <BrandMark size={40} />
           <span className="brand-text">
             <span className="brand-name">CG Smart Shield</span>
             <span className="brand-sub">AI CyberGuardian</span>
+            <span className="sr-only"> home</span>
           </span>
         </Link>
 
