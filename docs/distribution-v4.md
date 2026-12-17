@@ -25,8 +25,8 @@ POST_NOTIFICATIONS displays alerts; INTERNET supports manual service checks.
 Android share images require explicit review for remote extraction.
 
 1. Run the build and check the output against SHA256SUMS. Never submit
-   the debug APK to Play. Review the synthetic screenshots under `verification/`
-   (`store-demo.png`, `store-popup.png`, `capture-otp.png`, `capture-warning.png`).
+   the debug APK to Play. Review the [synthetic screenshots and promotional
+   artwork](evidence-v4/) and export lossless originals for store submission.
 2. Chrome: owner registers in the Web Store Developer Dashboard, pays any
    required registration fee, verifies email and two-step security. Upload
    the Chrome ZIP. Supply category, single purpose, permission explanations,
