@@ -297,8 +297,18 @@ function findLocalAnswer(question) {
   }
 
   const lowered = text.toLowerCase();
-  const tokens = tokensOf(text);
   const injectionDetected = INJECTION_PATTERNS.some((pattern) => lowered.includes(pattern));
+  if (!injectionDetected && /^(?:why (?:was|is) (?:this|my)(?: message| link)? flagged|(?:help me )?(?:understand|explain) this warning)[.?]?$/i.test(lowered)) {
+    return {
+      answer: "A warning means a local rule matched, not that fraud is proven. I cannot see your page or messages.",
+      steps: ["Open Why was this flagged? or review the scan reasons.",
+        "Check the real domain and look for requests for codes or money.",
+        "Use the official app or a number you know. Never share an OTP or PIN."],
+      matchedTopic: "Warning signs", matchQuality: "topic", local: true, sources: OFFICIAL_LINKS,
+      note: "Curated local guidance.", knowledgeVersion: KNOWLEDGE_VERSION, injectionDetected,
+    };
+  }
+  const tokens = tokensOf(text);
 
   let best = null;
   let bestScore = 0;

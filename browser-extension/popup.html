@@ -10,14 +10,13 @@
     <header class="hero">
       <img src="icons/icon48.png" width="48" height="48" alt="" />
       <div>
-        <p class="eyebrow">CG Smart Shield V4.0</p>
-        <h1>Smart Protection</h1>
-        <p class="tagline">Local checks, only when you ask.</p>
+        <h1>CG Smart Protection</h1>
+        <p class="tagline">Check before you click.</p>
       </div>
     </header>
 
     <section class="protection-state" aria-label="Protection controls">
-      <span id="protection-state">Checking settings…</span>
+      <div><strong>Protection Status</strong><br><span id="protection-state" role="status">Checking settings…</span></div>
       <div class="state-actions">
         <button id="pause-protection" class="ghost small" type="button">Pause</button>
         <button id="toggle-protection" class="ghost small" type="button">Turn off</button>
@@ -29,7 +28,7 @@
       will not check anything until you turn it back on.
     </p>
 
-    <p class="local-badge">Local rules by default &middot; no model score &middot; links are never opened</p>
+    <p class="local-badge">Local checks &middot; No links opened during a scan</p>
 
     <p id="selection-banner" class="selection-banner" hidden>
       Opened from <strong>Check selection with CG Shield</strong>. The selected text
@@ -42,6 +41,16 @@
     </p>
 
     <main>
+      <div class="quick">
+        <button id="check-url" class="primary" type="button">Scan Current Link</button>
+        <button id="check-selection" class="ghost" type="button">Analyse Selected Text</button>
+        <button id="open-assistant" class="ghost" type="button">Ask CG</button>
+        <p id="assistant-status" class="note" role="status"></p>
+        <p id="selection-status" class="note" role="status"></p>
+        <p id="url-shown" class="url-shown" hidden></p>
+      </div>
+      <details id="manual" class="card">
+      <summary>Paste a message or link</summary>
       <section class="card" aria-labelledby="message-heading">
         <h2 id="message-heading">Check a message</h2>
         <p class="hint">
@@ -69,17 +78,7 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="url-heading">
-        <h2 id="url-heading">Check the current page address</h2>
-        <p class="hint">
-          The popup reads the active tab address to show available controls. It
-          is not fetched, and no reputation service is called.
-        </p>
-        <div class="row">
-          <button id="check-url" class="primary" type="button">Check current page URL</button>
-        </div>
-        <p id="url-shown" class="url-shown" hidden></p>
-      </section>
+      </details>
 
       <section id="result" class="result" aria-live="polite" hidden>
         <div class="result-head">
@@ -104,6 +103,8 @@
         </p>
       </section>
 
+      <details id="preferences" class="card">
+      <summary>Protection Settings</summary>
       <section class="card" aria-labelledby="protection-heading">
         <h2 id="protection-heading">Optional link protection</h2>
         <p class="hint">
@@ -184,19 +185,6 @@
         </div>
       </section>
 
-      <section class="card compact" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask CG</h2>
-        <p class="hint">
-          Curated guidance on OTPs, UPI payments, fake jobs, links and reporting.
-          This is a fixed knowledge base, not a generative AI model, and it does not
-          read this page or your messages.
-        </p>
-        <div class="row">
-          <button id="open-assistant" class="primary" type="button">Open Ask CG</button>
-        </div>
-        <p id="assistant-status" class="note" role="status"></p>
-      </section>
-
       <details id="hosted-panel" class="card hosted">
         <summary>Optional: send for hosted analysis</summary>
         <p class="hint">
@@ -247,6 +235,8 @@
         </section>
       </details>
 
+      </details>
+      <details class="card"><summary>Emergency help</summary>
       <section class="card compact" aria-labelledby="help-heading">
         <h2 id="help-heading">If money has already moved</h2>
         <p class="hint">
@@ -265,12 +255,13 @@
           >.
         </p>
       </section>
+      </details>
     </main>
 
     <footer>
       <span>No tracking. No stored messages. Page checks run only where you allow them.</span>
       <a href="welcome.html" target="_blank" rel="noopener">Setup and practice warning</a>
-      <span>CG Smart Shield V4.0 &middot; Charan A M &middot; MIT licence</span>
+      <span>CG Shield 4.1 &middot; Charan A M &middot; MIT licence</span>
     </footer>
 
     <script type="module" src="popup.js"></script>

@@ -32,7 +32,7 @@ test("menus are one-use; session survives worker restart, then revocation clears
   const local = {enabled:true, paused:false, siteOrigins:[]};
   local.set = async value => Object.assign(local, structuredClone(value));
   const runtime = {id:"test", getURL: path => `chrome-extension://test/${path}`,
-    onMessage:event(), onStartup:event(), onInstalled:event()};
+    onMessage:event(), onMessageExternal:event(), onStartup:event(), onInstalled:event()};
   globalThis.chrome = {
     runtime, contextMenus:{onClicked:event(), removeAll:fn=>fn(), create(){}},
     windows:{create:options=>{url=options.url;}},
@@ -49,6 +49,18 @@ test("menus are one-use; session survives worker restart, then revocation clears
     .replace("./analyzer.mjs",new URL("../analyzer.mjs",import.meta.url).href);
   const load = n=>import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}#${n}`);
   await load(1);
+  const presence = {type:"CG_PRESENT", nonce:crypto.randomUUID()};
+  const website = {origin:"https://cg-shield.vercel.app", frameId:0};
+  const query = (sender, message=presence) => {
+    let response;
+    runtime.onMessageExternal.fire(message,sender,value=>{response=value;});
+    return response;
+  };
+  assert.deepEqual(query(website),presence);
+  assert.equal(query({...website,frameId:1}),undefined);
+  assert.equal(query({...website,origin:website.origin+".example"}),undefined);
+  assert.equal(query({...website,id:"other"}),undefined);
+  assert.equal(query(website,{type:"CG_GET_STATUS"}),undefined);
   const call = (type,params={})=>new Promise(resolve=>runtime.onMessage.fire(
     {type,...params},{id:"test",url:runtime.getURL("popup.html")},resolve));
   for (const kind of ["selection","link"]) {

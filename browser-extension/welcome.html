@@ -3,29 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Set up CG Shield</title>
+  <title>Welcome to CG Smart Protection</title>
   <link rel="stylesheet" href="popup.css">
   <script defer src="content/link-guard.js"></script>
 </head>
 <body class="welcome">
   <main>
     <img src="icons/icon48.png" width="48" height="48" alt="">
-    <h1>Start with a manual check</h1>
-    <p>New installs start in manual mode. Open the shield icon to see current protection for a tab.</p>
+    <h1>Welcome to CG Smart Protection</h1>
     <section class="card">
-      <h2>1. Try an example</h2>
-      <p>Open the toolbar’s extensions menu and pin CG Shield. Paste “Please share your OTP now” or a web address and choose Check message. You can also right-click selected text or a link.</p>
+      <h2>1. Pin CG to Chrome</h2>
+      <p>Open Extensions on the toolbar and pin CG Smart Protection.</p>
+      <h2>2. Choose your protection preferences</h2>
+      <p>Start with manual checks. On a web page, open the shield and choose Protection Settings for optional link warnings.</p>
+      <h2>3. Try your first scan</h2>
+      <p>Select “Please share your OTP now” on a regular web page and choose Analyse Selected Text, or paste it in the popup.</p>
       <button class="primary" id="practice">Practice a warning</button>
-      <p>No destination opens and this example does not count as a scan.</p>
-    </section>
-    <section class="card">
-      <h2>2. Choose where to warn</h2>
-      <p>Optional link protection needs permission. Protect one tab for this session or approve WhatsApp Web, Google Messages or Gmail for ongoing checks. Select visible text to check it. These adapters are experimental.</p>
-      <p>Pause, turn off or remove sites in the popup. Review permissions in your browser’s extension settings. Clear counts in the dashboard.</p>
-    </section>
-    <section class="card">
-      <h2>3. Ask CG for help</h2>
-      <p>Open Ask CG for offline guidance. Local rules can miss fraud. Hosted checks require separate consent and send the reviewed input to your chosen service. Leave out passwords, codes and account numbers.</p>
+      <button class="ghost" id="skip">Skip</button>
+      <p class="note">Practice stays here. No website opens. Local rules can miss scams.</p>
     </section>
   </main>
 </body>

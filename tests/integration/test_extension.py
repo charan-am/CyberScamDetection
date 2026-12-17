@@ -26,7 +26,8 @@ def manifest() -> dict:
 @pytest.mark.integration
 def test_manifest_is_mv3_minimal_and_opt_in(manifest):
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "4.0.0"
+    assert manifest["version"] == "4.1.0"
+    assert manifest["externally_connectable"] == {"matches": ["https://cg-shield.vercel.app/*"]}
     assert manifest["permissions"] == [
         "activeTab",
         "contextMenus",

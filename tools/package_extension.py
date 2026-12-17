@@ -67,11 +67,15 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_zip(path: Path, manifest_name: str, version: str) -> None:
+def build_zip(path: Path, manifest_name: str, version: str, *, store: bool = False) -> None:
     with ZipFile(path, "w") as archive:
         for name in FILES:
             source = manifest_name if name == "manifest.json" else name
             data = (EXT / source).read_bytes()
+            if store and name == "manifest.json":
+                manifest = json.loads(data)
+                manifest.pop("key", None)  # Store assigns its own identity.
+                data = json.dumps(manifest, indent=2).encode()
             if not name.endswith(".png"):
                 data = data.replace(b"\r\n", b"\n")
             archive.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
@@ -89,6 +93,8 @@ def build_zip(path: Path, manifest_name: str, version: str) -> None:
 def package() -> Path:
     OUT.mkdir(parents=True, exist_ok=True)
     version = json.loads((EXT / "manifest.json").read_text("utf8"))["version"]
+    for module in ("analyzer.mjs", "assistant-kb.mjs"):
+        (OUT / module).write_bytes((EXT / module).read_bytes().replace(b"\r\n", b"\n"))
     artifacts: dict[str, dict[str, object]] = {}
 
     for key, filename in CHROMIUM_TARGETS:
@@ -120,11 +126,12 @@ def package() -> Path:
     badging = subprocess.check_output([tools / "aapt2.exe", "dump", "badging", APK])
     package_line = badging.splitlines()[0].decode()
     if ("name='com.charanam.cyberscamdetection'" not in package_line
-            or f"versionName='{version}'" not in package_line or "versionCode='8'" not in package_line):
+            or "versionName='4.0.0'" not in package_line or "versionCode='8'" not in package_line):
         raise SystemExit("APK identity/version mismatch; rebuild before publishing")
     apk_out = OUT / "cyberguardian-android.apk"
     shutil.copyfile(APK, apk_out)
     artifacts["android"] = {
+        "version": "4.0.0",
         "file": apk_out.name,
         "bytes": apk_out.stat().st_size,
         "sha256": sha256_file(apk_out),

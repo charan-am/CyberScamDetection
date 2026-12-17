@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "CG Shield - Smart Protection",
-  "version": "4.0.0",
+  "name": "CG Smart Protection",
+  "version": "4.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhSprCmVus6x8fwjWV06A9z7r2p/Z2rWxfK4k9eKJFqwmLosrwdpa2oyJP9du61/LLGhXUdmiAzN5tFRi7O923iYQ9a/Drl/Ow19DY2BZNGdMPwkvjz3o4r+9w+3FnfWqhe+HkfW+VPRaxoCApIRJss//zH76jQ1BB+CdyzZpYKGRZQlAOCScyzUcT3GRw3wxJSaZGTf0j901Q78EgDjQlVc5GyvILMUlwOA9WmLWIivMqIH1s1taOw0IOVV4geDhOroqYWIVCqSMxI3M4yRrPKLfxHjIJ2/Cz8Hnx77sIK5BVzvpAAPLvgCT7ojmQrT7AAKL3kBWfKWDhUeHYHiSUQIDAQAB",
+  "externally_connectable": { "matches": ["https://cg-shield.vercel.app/*"] },
   "description": "Check messages and links locally, get practical Ask CG guidance and enable optional link warnings on approved pages.",
   "minimum_chrome_version": "116",
   "action": {
-    "default_title": "CG Shield - Smart Protection",
+    "default_title": "CG Smart Protection",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

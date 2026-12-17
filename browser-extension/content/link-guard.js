@@ -217,13 +217,13 @@
     const title = makeEl(
       "h2",
       { margin: "0", fontSize: "19px", lineHeight: "1.25", color: "#12233f" },
-      demo ? "Practice only · no navigation" : "CG Shield link check",
+      demo ? "Practice only · no navigation" : "CG Smart Protection",
     );
     title.id = "cg-warning-title";
     const subtitle = makeEl(
       "p",
       { margin: "2px 0 0", fontSize: "13px", color: "#4a586c" },
-      "A local CG Shield check - this is not a Chrome warning.",
+      "CG Shield link check · not a Chrome warning.",
     );
     titleWrap.appendChild(title);
     titleWrap.appendChild(subtitle);
@@ -702,15 +702,17 @@
     event.preventDefault();
     event.stopPropagation();
 
-    if (pendingChecks.has(url)) return;
+    if (pendingChecks.has(url) || pendingChecks.size >= 8 || warningCleanup) return;
+    const requestGeneration = generation;
     const pending = sendMessage({ type: "CG_CHECK_LINK", url }).then((response) => {
-      pendingChecks.delete(url);
+      if (pendingChecks.get(url) === pending) pendingChecks.delete(url);
       return response;
     });
     pendingChecks.set(url, pending);
 
     pending.then((response) => {
-      if (!isActive() || !anchor.isConnected || resolveLink(anchor)?.href !== url) return;
+      if (generation !== requestGeneration || warningCleanup || !isActive() ||
+          !anchor.isConnected || resolveLink(anchor)?.href !== url) return;
       if (!response || response.ok !== true || !response.result) {
         showLinkWarning({url, newTab, result: {
           warningLevel: "unknown", displayHost: parsed.hostname,
@@ -1320,6 +1322,7 @@
 
   let generation = 0;
   if (location.href === chrome.runtime.getURL("welcome.html")) {
+    document.querySelector("#skip").addEventListener("click", () => window.close());
     document.querySelector("#practice").addEventListener("click", () => {
       showLinkWarning({demo:true, result:{
         displayHost:"bank-login.example", warningLevel:"high",
@@ -1346,7 +1349,11 @@
         readStateAndApply();
       }
     });
-    chrome.runtime.onMessage.addListener((message) => {
+    chrome.runtime.onMessage.addListener((message, sender, respond) => {
+      if (message?.type === "CG_GUARD_STATUS" && sender.id === chrome.runtime.id) {
+        respond({active:isActive(), origin:location.origin, site:Boolean(adapter)});
+        return;
+      }
       if (message?.type === "CG_RECHECK_ACCESS") readStateAndApply();
       if (message && message.type === "CG_DISABLE_SITE") {
         generation++;

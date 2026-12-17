@@ -23,7 +23,7 @@ body {
 }
 
 body {
-  width: 400px;
+  width: 370px;
   max-width: 100vw;
   background: #ffffff;
   color: var(--cg-ink);
@@ -468,7 +468,17 @@ footer {
   white-space: nowrap;
 }
 
-body.welcome { width: min(100%, 660px); margin: auto; padding: 18px; font-size: 17px; }
+body.welcome { width: min(100%, 560px); margin: auto; padding: 18px; font-size: 17px; }
+.quick { display: grid; gap: 8px; min-width: 0; }
+.quick button { min-height: 43px; width: 100%; }
+.quick p:empty { display: none; }
+main > details > summary { cursor: pointer; font-weight: 600; color: var(--cg-navy); padding: 4px; }
+main > details > section.card { padding: 10px 0; border: 0; }
+body:not(.welcome) main { gap: 8px; padding: 12px; }
+body:not(.welcome) main > details { padding: 9px 12px; }
+.protection-state { flex-wrap: wrap; }
+.protection-state strong { color: var(--cg-navy); }
+#protection-state { font-size: 13px; }
 .welcome main { padding: 0; }
 .welcome h1 { font-size: 1.65rem; }
 .stat-grid {

@@ -13,6 +13,8 @@ const channelSelect = document.getElementById("channel-select");
 const checkMessage = document.getElementById("check-message");
 const clearAll = document.getElementById("clear-all");
 const checkUrl = document.getElementById("check-url");
+const checkSelection = document.getElementById("check-selection");
+const selectionStatus = document.getElementById("selection-status");
 const urlShown = document.getElementById("url-shown");
 const selectionBanner = document.getElementById("selection-banner");
 const linkBanner = document.getElementById("link-banner");
@@ -183,6 +185,7 @@ function applyState() {
   disabledBanner.hidden = state.enabled;
   checkMessage.disabled = !state.enabled;
   checkUrl.disabled = !state.enabled;
+  checkSelection.disabled = !state.enabled;
   messageText.disabled = !state.enabled;
   channelSelect.disabled = !state.enabled;
   if (!state.enabled || state.paused) hostedController?.abort();
@@ -413,7 +416,7 @@ async function applyHash() {
   history.replaceState(null, "", location.pathname);
   const item = await sendRuntimeMessage({type: "CG_TAKE_MENU", token});
   if (!item.ok || !state.enabled || state.paused) {
-    protectionStatus.textContent = "Check unavailable. Re-select the text or link and try again.";
+    selectionStatus.textContent = "Check unavailable. Re-select the text or link and try again.";
     return;
   }
   if (item.kind === "selection") {
@@ -428,10 +431,13 @@ async function applyHash() {
   }
   if (item.kind === "link") {
     const link = item.value;
-    if (!link.trim()) return;
+    if (!link.trim()) {
+      selectionStatus.textContent = "Cannot check an empty address or one over 4,096 characters.";
+      return;
+    }
     linkBanner.hidden = false;
     urlShown.hidden = false;
-    urlShown.textContent = link.slice(0, 1200);
+    urlShown.textContent = analyseUrl(link).displayHost || "Unrecognised address";
     render("Link address check", "Structure only", analyseUrl(link), URL_NOTE, "url");
     return;
   }
@@ -496,14 +502,31 @@ function siteProtected() {
   return Boolean(currentOrigin) && state.siteOrigins.includes(currentOrigin);
 }
 
+let statusEpoch = 0;
+async function confirmGuard(epoch, site) {
+  try {
+    const granted = await chrome.permissions.contains({origins:[`${currentOrigin}/*`]});
+    const reply = granted && await chrome.tabs.sendMessage(currentTab.id,
+      {type:"CG_GUARD_STATUS"}, {frameId:0});
+    if (epoch !== statusEpoch) return;
+    protectionState.textContent = reply?.active && reply.origin === currentOrigin
+      ? (site && reply.site ? "Site warnings on" : "Tab warnings on")
+      : granted ? "Manual only · reload page" : "Permission required";
+  } catch {
+    if (epoch === statusEpoch) protectionState.textContent = "Manual only · reload page";
+  }
+}
+
 function updateProtectionButtons() {
+  const epoch = ++statusEpoch;
   const checkable = Boolean(currentTab && currentOrigin);
   const allowed = state.enabled && !state.paused;
   const protectedTab = tabProtected();
   const protectedSite = siteProtected();
-  if (allowed) protectionState.textContent = protectedSite
-    ? "Site approved · reload if needed"
-    : protectedTab ? "Protection active on this tab" : "Manual checks available";
+  if (allowed) {
+    protectionState.textContent = "Manual checks available";
+    if (checkable && (protectedSite || protectedTab)) confirmGuard(epoch, protectedSite);
+  }
 
   enableTabProtection.disabled = !checkable || !allowed || protectedTab || protectedSite;
   disableTabProtection.hidden = !protectedTab && !protectedSite;
@@ -552,7 +575,7 @@ function updateTabSummary() {
     return;
   }
   const bits = [`Current site: ${currentHost}`];
-  if (tabProtected()) bits.push("this tab is protected for this session");
+  if (tabProtected()) bits.push("tab permission requested for this session");
   if (siteProtected()) bits.push("this site is approved");
   tabSite.textContent = bits.join(" - ");
 }
@@ -628,7 +651,7 @@ async function enableCurrentTabProtection() {
   });
   if (resultMessage && resultMessage.ok) {
     protectionStatus.textContent =
-      "Link protection is on for this tab until you close it, turn it off, or pause protection.";
+      "Tab access granted. Check Protection Status above. Closing this tab or pausing ends the session.";
     await refreshProtectionInfo();
   } else {
     protectionStatus.textContent =
@@ -763,6 +786,8 @@ openAssistant.addEventListener("click", () => {
 
 checkMessage.addEventListener("click", () => {
   if (!state.enabled) return;
+  selectionStatus.textContent = "";
+  urlShown.hidden = true;
   const value = messageText.value.trim();
   if (/^https?:\/\/\S+$/i.test(value)) {
     render("Link address check", "Structure only", analyseUrl(value), URL_NOTE, "url");
@@ -794,8 +819,39 @@ function invalidateHosted() {
 }
 channelSelect.addEventListener("change", invalidateHosted);
 
+checkSelection.addEventListener("click", async () => {
+  if (!state.enabled) return;
+  selectionStatus.textContent = "Checking selection…";
+  result.hidden = true;
+  urlShown.hidden = true;
+  try {
+    const tab = await getActiveTab();
+    if (!originOfAddress(tab?.url)) throw new Error();
+    const [response] = await chrome.scripting.executeScript({
+      target: {tabId:tab.id},
+      func: () => {
+        const selected = window.getSelection();
+        if (!selected || selected.isCollapsed ||
+            document.activeElement?.matches("input, textarea, [contenteditable]")) return "";
+        return selected.toString().slice(0, 4000).trim();
+      },
+    });
+    if (!state.enabled) return;
+    if (!response?.result) {
+      selectionStatus.textContent = "Select visible message text first, or paste it below.";
+      return;
+    }
+    selectionStatus.textContent = "Selected text · local check only";
+    invalidateHosted();
+    render("Selected text", "Local rules", analyseText(response.result, {channel:"other"}), TEXT_NOTE, "selection");
+  } catch {
+    selectionStatus.textContent = "Selection unavailable here. Paste text below instead.";
+  }
+});
+
 checkUrl.addEventListener("click", () => {
   if (!state.enabled) return;
+  selectionStatus.textContent = "";
   if (!globalThis.chrome || !chrome.tabs || typeof chrome.tabs.query !== "function") {
     result.hidden = false;
     resultKind.textContent = "URL structure check";
@@ -813,12 +869,12 @@ checkUrl.addEventListener("click", () => {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     const tab = tabs && tabs[0];
     const address = tab && typeof tab.url === "string" ? tab.url : "";
-    if (!address) {
+    if (!originOfAddress(address) || address.length > 4096) {
       result.hidden = false;
       resultKind.textContent = "URL structure check";
       resultBadge.textContent = "No address";
       resultSummary.textContent =
-        "This page does not expose an address (browser and settings pages are protected).";
+        "Use a regular web page with a readable address up to 4,096 characters.";
       resultNote.textContent =
         "Paste a web address into a message above to check it instead.";
       resultAction.hidden = true;
@@ -830,7 +886,7 @@ checkUrl.addEventListener("click", () => {
     }
 
     urlShown.hidden = false;
-    urlShown.textContent = address;
+    urlShown.textContent = new URL(address).hostname;
     render("URL structure check", "Structure only", analyseUrl(address), URL_NOTE, "page");
   });
 });
@@ -930,6 +986,7 @@ openSettings.addEventListener("click", () => {
 });
 
 clearAll.addEventListener("click", () => {
+  selectionStatus.textContent = "";
   invalidateHosted();
   messageText.value = "";
   urlShown.hidden = true;
@@ -1006,4 +1063,5 @@ async function start() {
   refreshActivity();
 }
 
+chrome.permissions?.onRemoved?.addListener(refreshProtectionInfo);
 start();

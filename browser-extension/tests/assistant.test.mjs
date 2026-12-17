@@ -123,3 +123,13 @@ test("assistant UI files contain no remote script or inline executable code", ()
   assert.equal(js.includes("eval("), false);
   assert.equal(js.includes("XMLHttpRequest"), false);
 });
+test("warning explanations do not claim visibility or override recovery questions", async () => {
+  const { findLocalAnswer } = await import("../assistant-kb.mjs");
+  for (const text of ["Why was this message flagged?", "Help me understand this warning."]) {
+    const reply = findLocalAnswer(text);
+    assert.equal(reply.local, true);
+    assert.match(reply.answer, /cannot see/);
+    assert.ok(reply.steps.length > 0);
+  }
+  assert.match(findLocalAnswer("I lost money after a flagged link, how do I report fraud?").answer, /1930/);
+});

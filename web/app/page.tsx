@@ -93,8 +93,8 @@ export default function HomePage() {
             <Link className="btn btn-primary btn-large" href="/scan">
               Check a suspicious message
             </Link>
-            <Link className="btn btn-large" href="/download">
-              Get Protected
+            <Link className="btn btn-large" href="/download#demo">
+              Try Live Demo
             </Link>
           </div>
           <ul className="hero-points">
@@ -246,22 +246,11 @@ export default function HomePage() {
           </div>
 
           <div className="feature-card">
-            <span className="feature-icon">
-              <ScannerIcon kind="url" size={30} />
-            </span>
-            <h3>CG Shield browser extension</h3>
-            <p>
-              Select text on any page, use the right-click menu, or inspect the current
-              page address from the toolbar popup. Local checks run first.
-            </p>
-            <ul>
-              <li>Minimal permissions; no history or password access.</li>
-              <li>Hosted analysis only after you review the exact text.</li>
-              <li>No automatic link opening or payment.</li>
-            </ul>
-            <Link className="link-btn" href="/download#download-chrome">
-              Extension downloads and setup →
-            </Link>
+            <img src="/icon-128.png" width="48" height="48" alt="" />
+            <h3>CG Smart Protection</h3>
+            <p>Check suspicious links and messages directly in Chrome.</p>
+            <Link className="btn btn-primary" href="/download#demo">Try Live Demo</Link>
+            <Link className="link-btn" href="/download#download-chrome">How it works →</Link>
           </div>
         </div>
       </section>

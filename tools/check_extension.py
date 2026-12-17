@@ -46,6 +46,35 @@ def check(p, root):
     expect(welcome.locator("#cg-shield-warning-host")).to_be_visible()
     welcome.keyboard.press("Escape")
     expect(welcome.locator("#cg-shield-warning-host")).to_have_count(0)
+    if os.getenv("CG_BROWSER", "chrome") == "chrome":
+        official = ctx.new_page()
+        official.goto("https://cg-shield.vercel.app/fixture")
+        assert official.evaluate("""async () => {
+          const nonce = crypto.randomUUID();
+          const r = await chrome.runtime.sendMessage("hiiinnhjkjjapkfanlbljeikoiddihni",
+            {type:"CG_PRESENT", nonce});
+          return r.nonce === nonce && r.type === "CG_PRESENT";
+        }""")
+        official.goto("https://example.org/fixture")
+        assert not official.evaluate("Boolean(window.chrome?.runtime?.sendMessage)")
+        worker.evaluate("chrome.action.openPopup()")
+        assert worker.evaluate("chrome.runtime.getContexts({contextTypes:['POPUP']}).then(r=>r.length===1)")
+        assert welcome.evaluate("chrome.extension.getViews({type:'popup'})[0].document.body.offsetWidth") <= 380
+        official.close()
+        requests.clear()
+        print("Origin-restricted presence and Chrome action popup OK")
+        # Send synthetic menu events through Chrome's real registered listener.
+        for kind in ["link", "selection"]:
+            with ctx.expect_page() as menu_page:
+                worker.evaluate("""kind=>chrome.contextMenus.onClicked.dispatch({
+                  menuItemId:'cg-shield-check-'+kind,linkUrl:'https://sbi-kyc.example/login',
+                  selectionText:'Please share your OTP now'
+                })""", kind)
+            menu = menu_page.value
+            expect(menu.locator("#finding-list")).to_contain_text("sbi" if kind == "link" else "OTP")
+            assert "#" not in menu.url
+            menu.close()
+        print("Synthetic menu delivery through registered handlers OK")
     popup = ctx.new_page()
     popup.goto(prefix + "/popup.html")
     expect(popup.locator("#tab-site")).not_to_contain_text("Reading")
@@ -59,6 +88,10 @@ def check(p, root):
         return {item["name"]: item["value"] for item in metrics.send("Performance.getMetrics")["metrics"]}
 
     initial = sample()
+    popup.click("#preferences > summary")
+    popup.click("#clear-activity")
+    expect(popup.locator("#stat-scans")).to_have_text("0")
+    popup.click("#manual summary")
     popup.fill("#message-text", "Please share your OTP now")
     popup.click("#check-message")
     expect(popup.locator("#result-summary")).to_contain_text("Suspicious")
@@ -92,6 +125,12 @@ def check(p, root):
     panel.fill("#assistant-question", "How can I report fraud?")
     panel.press("#assistant-question", "Enter")
     expect(panel.locator("#messages .assistant").last).to_contain_text("1930")
+    panel.fill("#assistant-question", "What next?")
+    panel.press("#assistant-question", "Enter")
+    expect(panel.locator("#messages .assistant").last).to_contain_text("previous question")
+    panel.click("#assistant-minimise")
+    expect(panel.locator("#assistant-question")).not_to_be_visible()
+    panel.click("#assistant-minimise")
     panel.fill("#assistant-question", "Please share your OTP now")
     panel.get_by_text("Check typed message", exact=False).click()
     expect(panel.locator("#messages .assistant").last).to_contain_text("Suspicious")
@@ -113,6 +152,10 @@ def check(p, root):
     ctx.set_default_timeout(5000)
     ctx.route("https://**/*", fixture)
     worker = next(iter(ctx.service_workers), None) or ctx.wait_for_event("serviceworker")
+    first_run = next((page for page in ctx.pages if page.url.endswith("/welcome.html")), None)
+    if not first_run:
+        first_run = ctx.wait_for_event("page", predicate=lambda page: page.url.endswith("/welcome.html"))
+    first_run.close()
     popup = ctx.pages[0]
     popup.goto(worker.url.rsplit("/", 1)[0] + "/popup.html")
     for host in ["web.whatsapp.com", "messages.google.com", "mail.google.com"]:
@@ -120,6 +163,27 @@ def check(p, root):
         site = ctx.new_page()
         site.goto(origin + "/fixture")
         assert not site.locator("#cg-shield-watch-host").count()
+        if host == "web.whatsapp.com" and os.getenv("CG_BROWSER","chrome") == "chrome":
+            site.locator("p").select_text()
+            site.bring_to_front()
+            assert worker.evaluate("chrome.tabs.query({active:true,currentWindow:true}).then(t=>t[0].url)") == site.url
+            worker.evaluate("chrome.action.openPopup()")
+            def action(selector):
+                return popup.evaluate("""selector=>{
+                  const view = chrome.extension.getViews({type:'popup'})[0];
+                  view.document.querySelector('#result').hidden=true;
+                  view.document.querySelector(selector).click();
+                  return new Promise((resolve,reject)=>{
+                    const result=view.document.querySelector('#result');
+                    const finish=()=>resolve(result.textContent);
+                    if (!result.hidden) return finish();
+                    new MutationObserver(finish).observe(result,{attributes:true});
+                    setTimeout(()=>reject(new Error(view.document.body.innerText)),2500);
+                  });
+                }""", selector)
+            assert "Structure only" in action("#check-url")
+            assert "OTP" in action("#check-selection")
+            print("Toolbar current URL and selected text with fixture host grant OK")
         popup.bring_to_front()
         granted = popup.evaluate("origin=>chrome.permissions.contains({origins:[origin+'/*']})", origin)
         assert granted, "Chrome requires interactive approval"

@@ -177,6 +177,7 @@ function appendUserMessage(text) {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
+let lastSteps = [];
 function askLocal(question) {
   invalidateHosted();
   while (messagesEl.children.length > 38) messagesEl.firstChild.remove();
@@ -187,7 +188,10 @@ function askLocal(question) {
     return;
   }
   appendUserMessage(clean);
-  const reply = {...findLocalAnswer(clean)};
+  const reply = lastSteps.length && /^(what (now|next|should i do( next)?)|next steps?|then what)\??$/i.test(clean)
+    ? {answer:"For your previous question:", steps:lastSteps, sources:[], local:true}
+    : {...findLocalAnswer(clean)};
+  lastSteps = reply.steps?.slice(0, 4) || [];
   appendAssistantMessage(reply, { hosted: false });
   setStatus(
     "Answered locally from the bundled knowledge base. Nothing was sent anywhere.",
@@ -204,6 +208,7 @@ function buildQuickPrompts() {
     invalidateHosted();
     const {analyseText, analyseUrl} = await import("./analyzer.mjs");
     const result = /^https?:\/\/\S+$/i.test(text) ? analyseUrl(text) : analyseText(text);
+    lastSteps = result.safetyAdvice?.slice(0,3) || [];
     const flagged = ["high", "medium"].includes(result.warningLevel);
     while (messagesEl.children.length > 38) messagesEl.firstChild.remove();
     appendAssistantMessage({
@@ -354,6 +359,7 @@ function invalidateHosted() {
 inputEl.addEventListener("input", invalidateHosted);
 
 clearBtn.addEventListener("click", () => {
+  lastSteps = [];
   invalidateHosted();
   clearChildren(messagesEl);
   inputEl.value = "";
@@ -382,6 +388,11 @@ closeBtn.addEventListener("click", () => {
     } catch {
       /* ignore */
     }
+  }
+  if (location.pathname.endsWith("/sidepanel.html") && chrome.sidePanel?.close) {
+    chrome.windows.getCurrent().then(win => chrome.sidePanel.close({windowId:win.id}))
+      .catch(() => setStatus("Use the browser’s panel close button."));
+    return;
   }
   window.close();
   setStatus("If this panel stays open, close it with the browser's panel close button.");

@@ -308,7 +308,7 @@ chrome.contextMenus.onClicked.addListener((info) => {
     if (!link) {
       return;
     }
-    openPopupWindow("link", link.slice(0, 2000));
+    openPopupWindow("link", link.length <= 4096 ? link : "");
   });
 });
 
@@ -707,6 +707,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 /* ------------------------------------------------------------------ */
 /* Lifecycle                                                           */
 /* ------------------------------------------------------------------ */
+
+// Only the official top-level site may check presence. Never forward external
+// messages to the internal scan, settings or menu handlers.
+chrome.runtime.onMessageExternal?.addListener((message, sender, respond) => {
+  if (sender.id || sender.frameId !== 0 || sender.origin !== "https://cg-shield.vercel.app" ||
+      message?.type !== "CG_PRESENT" || typeof message.nonce !== "string" ||
+      !/^[a-f0-9-]{36}$/.test(message.nonce)) return;
+  respond({type:"CG_PRESENT", nonce:message.nonce});
+});
 
 chrome.runtime.onInstalled.addListener(({reason}) => {
   if (reason === "install") chrome.tabs.create({url: chrome.runtime.getURL("welcome.html")});

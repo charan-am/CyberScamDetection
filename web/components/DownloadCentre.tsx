@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { PlatformIcon, type PlatformId } from "./PlatformIcon";
 import releaseJson from "@/public/downloads/release.json";
+import { ChromeEntry } from "./ChromeEntry";
 
 type ArtifactKey = "chrome" | "edge" | "firefox" | "brave" | "opera" | "android";
 
 interface ArtifactRecord {
+  version?: string;
   file: string;
   bytes: number;
   sha256: string;
@@ -34,33 +36,6 @@ interface PlatformCard {
 
 const PLATFORMS: PlatformCard[] = [
   {
-    id: "chrome",
-    icon: "chrome",
-    name: "CG Shield for Chrome",
-    artifact: "chrome",
-    compatibility: "Google Chrome 116+ on Windows, macOS, Linux or ChromeOS (desktop).",
-    storeStatus: "Developer Preview - manual installation. Not published in the Chrome Web Store.",
-    instructions: [
-      "Download the ZIP and extract it to a folder you can find again.",
-      "Open chrome://extensions and switch on Developer mode.",
-      "Choose Load unpacked and select the extracted folder that contains manifest.json.",
-      "Click the puzzle-piece icon and pin CG Shield. Open the popup to run a manual check.",
-    ],
-    permissions: [
-      "Install-time: activeTab, contextMenus, storage, scripting, sidePanel.",
-      "Optional host access: requested for a tab, approved site or hosted service you select.",
-      "No history, cookie, password, clipboard polling or always-on page access.",
-    ],
-    privacy:
-      "Manual checks run locally and need no network. Optional hosted checks send only the reviewed text or question, after you tick consent, to the HTTPS endpoint you choose (including Vercel if you select the project service).",
-    releaseNotes: [
-      "Version 4.0.0: local rule engine aligned across extension, Android and Python.",
-      "Optional per-tab and per-site link warnings; warning shows risk level, reasons and Ask CG.",
-      "Ask CG curated guidance in a side panel (or separate window fallback).",
-      "Protection dashboard with local-only counters and one-click clear.",
-    ],
-  },
-  {
     id: "edge",
     icon: "edge",
     name: "CG Shield for Edge",
@@ -82,7 +57,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Same as Chrome: local by default, no silent collection, hosted checks only after explicit consent and only for the reviewed text or question.",
     releaseNotes: [
-      "Version 4.0.0 shares the Chrome build and behaviour.",
+      "Version 4.1.0 shares the Chrome build and behaviour.",
       "Side panel is supported in current Edge; if unavailable, Ask CG opens in a separate window.",
     ],
   },
@@ -109,7 +84,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Local by default. Hosted checks require an explicit HTTPS endpoint and consent; only the reviewed text or question is sent.",
     releaseNotes: [
-      "Version 4.0.0 uses a Firefox Manifest V3 event-page background with the same local rules.",
+      "Version 4.1.0 uses a Firefox Manifest V3 event-page background with the same local rules.",
       "Runtime behaviour on Firefox is not yet live-tested in this release; treat it as experimental.",
     ],
   },
@@ -135,7 +110,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Local by default; no silent collection. Hosted analysis is opt-in and sends only what you review.",
     releaseNotes: [
-      "Version 4.0.0 shares the Chrome build and behaviour.",
+      "Version 4.1.0 shares the Chrome build and behaviour.",
       "Brave Shields and this extension are independent; no Brave-specific data is accessed.",
     ],
   },
@@ -161,7 +136,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Local by default; hosted checks only after explicit consent for the reviewed text or question.",
     releaseNotes: [
-      "Version 4.0.0 uses the same Chromium build as Chrome and Edge.",
+      "Version 4.1.0 uses the same Chromium build as Chrome and Edge.",
       "If Opera does not expose the side panel API, Ask CG falls back to a separate window.",
     ],
   },
@@ -228,24 +203,15 @@ function SetupGuide({platform, close, downloaded}: {
   platform: PlatformCard; close: () => void; downloaded: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState(downloaded && platform.id !== "android" ? 1 : 0);
+  const [step, setStep] = useState(0);
   const [play, setPlay] = useState(false);
   const [copied, setCopied] = useState("");
   const id = platform.id;
   const address = addresses[id];
   const file = RELEASE.artifacts[platform.artifact].file;
   const chromium = id !== "android" && id !== "firefox";
-  const steps = chromium ? [
-    `Download ${file}. Find it in Downloads.`,
-    "Right-click the ZIP and select Extract All, then Extract. On Mac, double-click it. On Linux, choose Extract Here.",
-    `Open a new tab. Paste ${address} into the address bar and press Enter.`,
-    "Turn on Developer mode. If your organisation manages this setting, ask its administrator.",
-    "Select Load unpacked.",
-    "Choose the extracted folder containing manifest.json. Keep this folder in place while CG Shield is installed.",
-    "Open the extensions menu on the toolbar. Pin CG Shield or choose Show in toolbar.",
-    "Open CG Shield. Paste “Please share your OTP now” and choose Check message. Look for the OTP warning.",
-  ] : platform.instructions;
-  const image = chromium ? ({3:"mode",4:"load",7:"check"} as Record<number,string>)[step] : "";
+  const steps = platform.instructions;
+  const image = chromium ? ["", "mode", "load"][step] : "";
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -279,11 +245,11 @@ function SetupGuide({platform, close, downloaded}: {
       <progress aria-label="Installation steps" value={step+1} max={steps.length} />
       <div aria-live="polite" aria-atomic="true" className="setup-instruction" key={step}>
         <p>{steps[step]}</p>
-        {step === 0 && <a className="btn btn-primary" href={`/downloads/${file}`} download={file}
-          onClick={() => move(1)}>Download {id === "android" ? "APK" : "ZIP"}</a>}
+        {step === 0 && !downloaded && <a className="btn btn-primary" href={`/downloads/${file}`} download={file}
+          >Download {id === "android" ? "APK" : "ZIP"}</a>}
         {image && <figure><img src={`/setup/${image}.webp`} alt={`Chrome example: ${steps[step]}`} />
           <figcaption>Chrome example · other browsers may differ</figcaption></figure>}
-        {address && step === (chromium ? 2 : 1) && <>
+        {address && step === 1 && <>
           <code>{address}</code>{" "}
           <button className="btn" onClick={async () => {
             setPlay(false);
@@ -347,17 +313,10 @@ export function DownloadCentre() {
   return (
     <div className="download-centre">
       {guide && <SetupGuide {...guide} close={() => setGuide(null)} />}
-      <div className="section-head">
-        <p className="eyebrow">Download Centre</p>
-        <h1 style={{ margin: 0, fontSize: "clamp(1.7rem, 3.4vw, 2.4rem)" }}>
-          Get protected where you already read messages
-        </h1>
-        <p>
-          Check messages and links locally. These developer previews require manual
-          installation. No browser or app store listing is available yet.
-        </p>
-      </div>
-
+      <ChromeEntry />
+      <details className="card" id="other-downloads" open={Boolean(recommended && recommended !== "chrome")}>
+      <summary style={{cursor:"pointer",fontWeight:700}}>Other browsers &amp; Android</summary>
+      {recommended && recommended !== "chrome" &&
       <div className="callout good" role="status" aria-live="polite">
         <strong>
           {recommended
@@ -368,7 +327,7 @@ export function DownloadCentre() {
           {recommended ? <a href={`#download-${recommended}`}>Jump to your download and installation guide</a>
             : "Choose your browser or Android below."}
         </p>
-      </div>
+      </div>}
 
       <div className="download-grid">
         {PLATFORMS.map((platform) => {
@@ -387,7 +346,7 @@ export function DownloadCentre() {
                 <div>
                   <h2 id={`download-${platform.id}-title`}>{platform.name}</h2>
                   <p className="download-meta">
-                    Version {RELEASE.version} &middot; {formatBytes(artifact.bytes)}
+                    Version {artifact.version ?? RELEASE.version} &middot; {formatBytes(artifact.bytes)}
                   </p>
                 </div>
               </div>
@@ -445,6 +404,7 @@ export function DownloadCentre() {
         })}
       </div>
 
+      </details>
       <section className="section" aria-labelledby="whatsapp-setup-title">
         <div className="section-head">
           <p className="eyebrow">WhatsApp Web protection setup</p>
