@@ -314,19 +314,12 @@ export function DownloadCentre() {
     <div className="download-centre">
       {guide && <SetupGuide {...guide} close={() => setGuide(null)} />}
       <ChromeEntry />
-      <details className="card" id="other-downloads" open={Boolean(recommended && recommended !== "chrome")}>
+      <details className="card" id="other-downloads">
       <summary style={{cursor:"pointer",fontWeight:700}}>Other browsers &amp; Android</summary>
       {recommended && recommended !== "chrome" &&
       <div className="callout good" role="status" aria-live="polite">
-        <strong>
-          {recommended
-            ? `Recommended for your device: ${DETECTED_LABELS[recommended] || recommended}`
-            : "Choose your platform"}
-        </strong>
-        <p>
-          {recommended ? <a href={`#download-${recommended}`}>Jump to your download and installation guide</a>
-            : "Choose your browser or Android below."}
-        </p>
+        <strong>Recommended for your device: {DETECTED_LABELS[recommended]}</strong>
+        <p><a href={`#download-${recommended}`}>Jump to your download and installation guide</a></p>
       </div>}
 
       <div className="download-grid">
