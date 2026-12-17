@@ -1,0 +1,108 @@
+{
+  "last_verified": "2026-12-17",
+  "scope": "India",
+  "source_allowlist": ["pib.gov.in"],
+  "note": "Values are taken from the linked official PIB releases. Reported losses are not a complete measure of all cybercrime, and a fall in reported losses does not prove that cybercrime fell.",
+  "metrics": [
+    {
+      "id": "ncrp_complaints_2025",
+      "label": "Financial cyber-fraud complaints",
+      "short_label": "Complaints reported",
+      "value": 2402579,
+      "display": "24.03 lakh",
+      "exact_display": "24,02,579",
+      "unit": "complaints",
+      "period": "Calendar year 2025",
+      "geography": "India",
+      "published": "2026-02-11",
+      "source": {
+        "organisation": "Ministry of Home Affairs / PIB",
+        "title": "Cybercrime reporting and investigation",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226441"
+      },
+      "previous": {
+        "value": 1918835,
+        "display": "19.19 lakh",
+        "exact_display": "19,18,835",
+        "period": "Calendar year 2024"
+      },
+      "trend": {
+        "direction": "up",
+        "percent": 25.2,
+        "adverse": true,
+        "label": "vs 2024"
+      },
+      "note": "Complaints of financial fraud reported on the National Cyber Crime Reporting Portal."
+    },
+    {
+      "id": "ncrp_amount_2025",
+      "label": "Amount reported in financial cyber-fraud",
+      "short_label": "Amount reported",
+      "value": 22495,
+      "display": "₹22,495 crore",
+      "exact_display": "₹22,495 crore",
+      "unit": "crore",
+      "period": "Calendar year 2025",
+      "geography": "India",
+      "published": "2026-02-11",
+      "source": {
+        "organisation": "Ministry of Home Affairs / PIB",
+        "title": "Cybercrime reporting and investigation",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226441"
+      },
+      "previous": {
+        "value": 22848,
+        "display": "₹22,848 crore",
+        "exact_display": "₹22,848 crore",
+        "period": "Calendar year 2024"
+      },
+      "trend": {
+        "direction": "down",
+        "percent": 1.5,
+        "adverse": false,
+        "label": "vs 2024"
+      },
+      "note": "Reported amount is not the same as money recovered. Fewer reported losses do not prove that all cybercrime decreased."
+    },
+    {
+      "id": "cfcfrms_saved",
+      "label": "Financial amount saved through rapid reporting",
+      "short_label": "Saved by rapid action",
+      "value": 11158,
+      "display": "₹11,158 crore+",
+      "exact_display": "More than ₹11,158 crore",
+      "unit": "crore",
+      "period": "Cumulative to 30 June 2026",
+      "geography": "India",
+      "published": "2026-07-21",
+      "source": {
+        "organisation": "Ministry of Home Affairs / PIB",
+        "title": "National cyber crime data",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2287039"
+      },
+      "previous": null,
+      "trend": null,
+      "note": "Amount saved through the Citizen Financial Cyber Fraud Reporting and Management System (CFCFRMS). No comparable earlier cumulative period is published in the same release, so no year-on-year arrow is shown."
+    },
+    {
+      "id": "cfcfrms_complaints",
+      "label": "Complaints where money was saved",
+      "short_label": "Complaints helped",
+      "value": 3280000,
+      "display": "32.80 lakh+",
+      "exact_display": "More than 32,80,000",
+      "unit": "complaints",
+      "period": "Cumulative to 30 June 2026",
+      "geography": "India",
+      "published": "2026-07-21",
+      "source": {
+        "organisation": "Ministry of Home Affairs / PIB",
+        "title": "National cyber crime data",
+        "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2287039"
+      },
+      "previous": null,
+      "trend": null,
+      "note": "Complaints associated with amounts saved under CFCFRMS. This is not a count of arrests or convictions."
+    }
+  ]
+}

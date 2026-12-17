@@ -1,4 +1,16 @@
-# AI CyberGuardian — Personal Cybersecurity Ecosystem (V3.0)
+# CG Smart Shield — CyberScamDetection (V4.0)
+
+**[CG Smart Shield 4.0](https://cg-shield.vercel.app/)** adds guided installation, a practice warning, experimental Gmail selection checks,
+Ask CG and the experimental Android CG Notification Shield. Start with
+[Download Centre](https://cg-shield.vercel.app/download), the [browser guide](browser-extension/README.md)
+or [Android setup](android/README.md). See [verification and limitations](docs/V4.md),
+[model card](docs/model-card.md), [API](docs/api.md), [privacy](docs/security-privacy.md)
+and [store checklist](docs/distribution-v4.md).
+
+Before building the website from source, build Android as described below, then
+run `python tools/package_extension.py` at the repository root. The Download
+Centre imports metadata from those generated files. Deploy via Vercel CLI
+from the prepared workspace; a Git-only checkout excludes binaries.
 
 An explainable machine-learning application that classifies English SMS messages as
 ordinary (ham) or scam-like (spam), explains the model's decision, and helps Indian
@@ -9,33 +21,70 @@ respond after a fraud attempt.
 
 The project was built as a PBL (project-based learning) submission. It is a genuine
 end-to-end ML system: a real public dataset, reproducible training, a checksummed model
-artifact, a tested Streamlit interface, a native Android client, a local-only browser
+artifact, a tested browser interface, a native Android client, a local-first browser
 extension, and documented performance measured on held-out data. No metric in this
 repository is invented.
 
-V3.0 is **AI CyberGuardian**, an eight-section cybersecurity ecosystem. The production
-English SMS model is unchanged: V3 adds channel-aware rule layers, a local knowledge
-assistant, an academy, incident response, and honest Android/browser companions. No
-single "fraud probability" is claimed across channels because no model was validated on
-them.
+V3.2 introduced **CG Smart Shield**: the production English SMS model and its artifact
+stay unchanged while CG branding, a four-section interface, a Next.js/React/TypeScript
+frontend on Vercel that talks to the existing FastAPI engine through Vercel Services,
+local-first Android notifications and browser checks, and in-browser document/QR
+extraction were added.
+
+V3.3.0 is the **Premium Edition**. It is a light, senior-friendly redesign (palette
+`#F7FAFD` / white / `#EEF5FC`, navy `#102745`, blue `#2563EB`, cyan `#0891B2`, danger red,
+amber, green) with a new dimensional CG shield logo, larger type and touch targets,
+visible emergency access on every page, reduced-motion support, and responsive layouts
+from 360 px to 1920 px. It adds:
+
+- **Verified cybercrime statistics** from official PIB releases (PRID `2226441`,
+  11 Feb 2026 and PRID `2287039`, 21 Jul 2026): 19,18,835 complaints / ₹22,848 crore
+  reported in 2024; 24,02,579 / ₹22,495 crore in 2025; more than ₹11,158 crore saved
+  across 32.80 lakh+ complaints to 30 June 2026. Trend arrows are computed from the
+  published pairs, never guessed, and each card links to its source.
+- **Recent official advisories** (five curated records with real PIB links, clearly
+  labelled as a curated list, not a live feed).
+- **Awareness video library** in English, Kannada and Hindi using only official
+  I4C / Ministry of Home Affairs MP4 files (18 links, six per language, all checked
+  with HTTP 206 `video/mp4`). Videos load only when the user presses Watch; failures
+  fall back to the official source page. Topics without a verified video show clearly
+  labelled project-authored safety text pending native review instead of a mislabelled
+  clip.
+- **Sentry**, a floating local-knowledge assistant (not a separate page, never opens
+  automatically) with short steps, official links, read-aloud, reset, Escape close and
+  a bottom sheet on phones. It reuses the verified `/v3/assistant` endpoint, has no
+  external LLM and does not persist conversations. Answers are written in English and
+  the panel says so; read-aloud uses an English voice rather than mispronouncing
+  English with a Kannada or Hindi voice.
+
+Every model, rule, URL, OCR and QR layer stays visibly separate; no single "fraud
+probability" is claimed across channels because no model was validated on them, and no
+result says a message is "safe".
+
+Hosting: **Vercel** (Hobby, one project with two services) at
+<https://cg-shield.vercel.app>, with the public API at
+<https://cg-shield.vercel.app/api>. The V3.3 rollback deployment
+`dpl_B79CrPS32kcgvdj6suerGv1dpvXi` is promoted from the verified preview build of
+commit `83384fd09b1ff58a078ceae3d1b983f7aa9a617e`. The V3.0 Streamlit app remains live
+at <https://charan-cyber-scam-detection.streamlit.app/> as a fallback; `master` was not
+merged or rewritten. See `docs/vercel-deployment.md`, `docs/verification-v3.3.md`,
+`docs/verification-v3.2.md` and `docs/VERSION_RECOVERY.md`.
 
 ---
 
 ## What the application does
 
-Eight user-facing sections, routed with `?page=` query parameters and a responsive
-primary navigation bar in one Streamlit app:
+Four user-facing sections in the V3.2 web app (`web/`, Next.js App Router):
 
 | Section | Contents |
 |---|---|
-| **Home** | Shield hero, real held-out metrics, channel coverage, and entry points to scanning, learning and reporting |
-| **Scan Centre** | Check SMS, WhatsApp text, e-mail text, a URL, a screenshot or a QR image. Separate model, rule, structural-URL, OCR and QR layers with evidence |
-| **AI Assistant** | A local, curated knowledge base for OTP, UPI, digital-arrest, phishing and reporting questions. No paid key, no external LLM |
-| **Protection** | Family guidance, accessibility controls, curated advisories with provenance, official reporting channels and mobile/extension status |
-| **Cyber Academy** | Six lessons, MCQs, identify-the-scam exercises, explanations and beginner/senior modes |
-| **Incident Response** | "I Think I Have Been Scammed": urgency-aware steps, 1930, cybercrime.gov.in, and a locally generated sanitised checklist |
-| **Analytics** | Real test-split metrics, confusion matrix, baselines and an honest channel-by-channel applicability table |
-| **About** | Developer, architecture, dataset attribution, privacy, licences and verification status |
+| **Home** | "Think before you click.", verified cybercrime statistics, recent official advisories, awareness videos, six scanner cards, protection cards and emergency help |
+| **Scan** | Messages (SMS, WhatsApp, email, other text), Links, Images & QR (browser OCR and QR decode, with editable extracted text). Outcome first, then why, then the next action |
+| **Protection** | Android Share & Analyze, CG Shield browser extension, accessibility toggles, privacy table and emergency steps |
+| **Resources** | Practical guidance, verified external research and government channels, plus this project's dataset attribution, own measurements and limits |
+
+The Streamlit V3.2 interface in `app/` keeps the same four sections as a fallback and
+for local use; legacy V3.0/V3.1 page links are mapped.
 
 The analysis layers are deliberately kept separate and labelled in the interface:
 
@@ -46,10 +95,11 @@ The analysis layers are deliberately kept separate and labelled in the interface
 3. **Structural URL analysis** — host, registered domain, credentials, punycode, odd
    ports, shorteners and look-alikes. URLs are never fetched, so the app cannot be used
    for SSRF, and HTTPS is never treated as trust.
-4. **Optional local OCR/QR** — bounded image validation, local Tesseract extraction
-   (English `eng` only) and OpenCV QR decoding when the optional tools are installed,
-   with an explicit manual fallback when they are not. Images are processed locally
-   and are not retained.
+4. **Local-first OCR/QR** — bounded image validation. On Vercel the API has no
+   Tesseract binary, OpenCV or pyzbar, so screenshots are read with Tesseract.js and QR
+   codes with jsQR **inside the browser** using self-hosted assets; only the extracted
+   text or decoded payload is sent for analysis. The Streamlit fallback still uses
+   local Tesseract/OpenCV when installed. Images are never uploaded or retained.
 5. **Curated awareness and incident guidance** — from `content/*.json` and the local
    knowledge base, independent of every model.
 
@@ -92,14 +142,45 @@ python scripts\train_model.py
 python scripts\verify_artifact.py
 ```
 
-`python -m pytest` runs the full suite (384 tests). The expected result is
-`384 passed, 1 warning`; the warning is a third-party Starlette/httpx
+`python -m pytest` runs the full suite (437 tests). The expected result is
+`437 passed, 1 warning`; the warning is a third-party Starlette/httpx
 deprecation note, not project code.
+
+### Vercel web app (Next.js + FastAPI service)
+
+V3.2's primary host is Vercel. One project declares two **Vercel Services** in the
+root `vercel.json`: `frontend` (`web/`, Next.js) and `backend` (`api/`, FastAPI,
+private via the `BACKEND_URL` service binding). `/api/*` is the public API prefix for
+post-deploy Android/extension configuration; `/pyapi/*` is the Next.js server-side
+bridge used by the browser. See `docs/vercel-deployment.md`.
+
+```cmd
+:: after changing Python code, regenerate the self-contained api/ service copy
+python tools\sync_vercel_api.py
+
+:: frontend checks and production build
+cd web
+npm.cmd ci
+npm.cmd run typecheck
+npm.cmd run build
+cd ..
+
+:: local production-style run (API terminal, then web terminal)
+.venv\Scripts\python.exe -m uvicorn scamdetector.api:app --host 127.0.0.1 --port 8001
+set BACKEND_URL=http://127.0.0.1:8001
+npm.cmd --prefix web start -- -p 3005
+```
+
+Server-side Tesseract/OpenCV/pyzbar are not installed in the Vercel function, so the
+web app uses browser-side OCR (Tesseract.js) and QR decoding (jsQR) with self-hosted
+assets in `web/public/tesseract`. The hosted deployment is live at
+<https://cg-shield.vercel.app>; `docs/verification-v3.2.md` records the API, browser,
+OCR/QR and mobile checks, and `docs/vercel-deployment.md` lists the known limits.
 
 ### Android app, browser extension and HTTP API
 
 The same analysis service also backs a native Android **Share & Analyze** app, a
-local-only Manifest V3 browser extension, and a versioned HTTP API:
+local-first Manifest V3 browser extension, and a versioned HTTP API:
 
 ```cmd
 :: start the API used by the Android app
@@ -113,17 +194,25 @@ cd browser-extension
 node --test tests
 ```
 
-The Android app receives shared text or an image, shows it for review, and sends it
-only after an explicit tap. SMS uses `/v3/scan` and may receive the English SMS model;
-WhatsApp and e-mail are marked `not_validated` and receive rules only; links go to
-`/v3/url` and are never opened; images go to `/v3/ocr` or `/v3/qr` with a 5 MB cap.
-It requests only `INTERNET`, never reads the SMS inbox and never opens links. An
-"Offline rules only" mode runs deterministic rules on-device and states that the model
-was not run.
+The Android app receives shared text, a URL or an image from any app's share sheet,
+shows an editable preview, can redact visible long numbers and codes, and sends
+nothing until the user acts. Local rules are the default; hosted analysis needs a
+reviewed preview and a consent tick. SMS uses `/v3/scan` and may receive the English
+SMS model; WhatsApp and e-mail are marked `not_validated` and receive rules only;
+links go to `/v3/url` and are never opened; images go to `/v3/ocr` or `/v3/qr` with a
+5 MB cap. It requests `INTERNET` and `POST_NOTIFICATIONS`, never reads the SMS inbox and never opens links.
+"Local rules only" runs deterministic rules on-device and states that the model was not
+run.
 
-The browser extension has **no network code**: it has only the `activeTab` permission,
-reads the current tab's address only after a click, and renders rule findings without a
-probability. It is an unpacked developer build, not a store release.
+Android notification access is separate from sharing. Enable it in Settings, opt in
+and select source apps to check new previews locally. Disable or pause in the app.
+
+The browser extension adds right-click text and link checks, manual scans, and
+optional page scripts for explicitly approved tabs or sites. Local rules are the
+default. Hosted analysis is optional: the
+panel shows the exact JSON body, requires a public HTTPS endpoint and a consent tick,
+and asks for that one origin at send time. It is an unpacked developer build, not a
+store release.
 
 See `docs/api.md`, `docs/security-privacy.md`, `android/README.md` and
 `browser-extension/README.md`.
@@ -176,7 +265,7 @@ CyberScamDetection/
 ├── backend/
 │   ├── Dockerfile                 # independent FastAPI HTTPS deployment
 │   └── README.md
-├── browser-extension/             # local-only Manifest V3 popup + Node tests
+├── browser-extension/             # Manifest V3 popup, context menu and Node tests
 ├── content/                       # curated awareness and reporting data
 ├── data/                          # raw UCI corpus, generated splits (git-ignored)
 ├── docs/
@@ -235,12 +324,44 @@ and mixed-script routing, whole-word rule matching, contextual topic selection, 
 result invalidation, gauge conversion and its disclaimer, explanation direction,
 presentation strings, content schema and review flags, the V3 channel engine, URL
 structural analysis, OCR/QR fallbacks, reputation consent, the local assistant, academy
-grading, incident checklists, advisories, all `/v3` endpoints, the eight-section Streamlit
-app through `streamlit.testing.v1.AppTest`, the browser-extension manifest and its Node
-rule-engine tests, and the Android manifest/offline-rule smoke test.
+grading, incident checklists, advisories, all `/v3` endpoints, the five-section Streamlit
+app through `streamlit.testing.v1.AppTest`, the browser-extension manifest, context-menu
+and hosted-consent guards plus its Node rule-engine tests, and the Android
+manifest/offline-rule smoke test.
 
 The Node test runner is used only for the extension. It is not required to run the
 Streamlit app.
+
+### V3.3.0 runtime evidence
+
+- Python suite: 437 passed. Web data/version/route tests: 8/8. Extension Node tests: 23/23.
+- Local production build verified in real Chrome at 360, 390, 768, 1024, 1366 and 1920
+  px: no horizontal overflow, six scanners, verified stats, advisories, videos, Sentry
+  (open, local answer, read-aloud control, Escape, mobile sheet), language selection to
+  Kannada filtering, scan deep links (`group` + `mode`), WhatsApp and URL scans, all
+  anchors, emergency links.
+- Hosted preview verified with 64/64 real-browser checks (temporarily disabling Vercel
+  Authentication for the check, then restoring it). Production verified with the same
+  64/64 checks, 0 console errors, 0 page errors, 0 failed requests and 0 unexpected
+  external hosts; `/pyapi/health` and `/api/health` both report `3.3.0`.
+- Additional production probes: video failure fallback shows the official page link;
+  Sentry discloses English-only answers and uses an English voice when Kannada is
+  selected; emergency links `tel:1930` and `cybercrime.gov.in` are present on every page.
+- Exact results, screenshots, limitations and rollback: `docs/verification-v3.3.md`.
+  APKs, keystores and screenshots are local build artifacts and are gitignored.
+
+### V3.1 runtime evidence
+
+- Website: 20 real-Chrome layout checks across five sections at 360/768/1366/1920 px,
+  42 tab/scan screenshots, 0 horizontal overflow and 0 console errors.
+- Extension: unpacked MV3 build loaded in real Chromium; service worker and
+  `contextMenus` registered, selection handoff, local findings, HTTPS-only gate and
+  exact-request consent preview exercised.
+- Android: `3.1.0` APK installed on an API 30 emulator; shared text previewed and
+  checked with offline rules, redaction applied, Gallery image share loaded, and
+  consent-gated hosted analysis returned `POST /v3/scan 200 OK`.
+- Exact results and screenshot names: `docs/verification-v3.1.md`. APKs, keystores
+  and screenshots are local build artifacts and are gitignored.
 
 ---
 
@@ -265,10 +386,12 @@ What happens next depends on where the app runs:
 - **Reputation** — an external reputation provider is contacted only when the user
   explicitly consents **and** the deployment has configured a provider and key. Otherwise
   the UI says "Structural analysis only — reputation not checked."
-- **Android** — the app sends approved text/images to the backend URL you configure. It
-  has no SMS-inbox permission, does not save content and does not log it.
-- **Browser extension** — no network code, no content scripts, no storage. The active
-  tab address is read only after a click.
+- **Android** — the app sends approved text/images to the backend URL you configure. Local
+  rules run without a network. It has no SMS-inbox permission, does not save content and
+  does not log it.
+- **Browser extension** — local by default; stores settings and session tab grants. The
+  selection you right-click is passed to the extension popup for that check only. Hosted
+  analysis is opt-in, shows the exact body and requests one HTTPS origin at send time.
 
 Never submit a real OTP, PIN, card number or bank account number to any online tool.
 Deployment notes are in `docs/deployment.md`; the full data-handling notes are in

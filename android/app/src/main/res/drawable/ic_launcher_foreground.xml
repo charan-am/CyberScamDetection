@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CG monogram inside a shield, drawn from primitives. No copied artwork. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="22" android:translateY="22">
+        <path
+            android:pathData="M32,3.2 L58,13.6 L58,33.5 C58,49.4 47.2,61 32,64 C16.8,61 6,49.4 6,33.5 L6,13.6 Z"
+            android:fillColor="#0B1B33"
+            android:strokeColor="#38BDF8"
+            android:strokeWidth="2.2" />
+        <path
+            android:pathData="M32,8.4 L52.8,16.6 L52.8,33.2 C52.8,44.8 44.6,54 32,56.8 C19.4,54 11.2,44.8 11.2,33.2 L11.2,16.6 Z"
+            android:fillColor="#123763"
+            android:strokeColor="#2F7FC4"
+            android:strokeWidth="0.9" />
+        <path
+            android:pathData="M27,24 A8.6,8.6 0 1 0 27,41.2"
+            android:strokeColor="#7DD3FC"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M48.2,24 A8.6,8.6 0 1 0 48.2,41.2 L48.2,32.6 L41.2,32.6"
+            android:strokeColor="#7DD3FC"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>

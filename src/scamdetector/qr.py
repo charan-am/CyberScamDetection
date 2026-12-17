@@ -20,6 +20,7 @@ __all__ = [
     "MAX_QR_PAYLOAD_CHARS",
     "decode_qr",
     "decoder_available",
+    "from_payload",
     "parse_upi_payload",
 ]
 
@@ -192,6 +193,31 @@ def _kind(payload: str) -> str:
     if payload.strip():
         return "text"
     return "other"
+
+
+def from_payload(payload: object, *, decoder: str = "browser") -> QrResult:
+    """Build a QR result from a payload decoded elsewhere (for example jsQR).
+
+    The payload is cleaned, bounded and classified exactly like a server-side
+    decode. It is still inert text: this function never opens a link or starts a
+    payment.
+    """
+    text = _clean_payload(payload)
+    if not text:
+        return QrResult("invalid", note="The decoded QR payload was empty.")
+    kind = _kind(text)
+    upi = parse_upi_payload(text) if kind == "upi" else None
+    return QrResult(
+        status="ok",
+        payload=text,
+        payload_kind=kind,
+        decoder=decoder,
+        upi=upi,
+        note=(
+            "Decoded in your browser and shown as inert text. The payload was not "
+            "opened, and a QR code can point anywhere."
+        ),
+    )
 
 
 def decode_qr(data: object) -> QrResult:

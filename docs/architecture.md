@@ -1,5 +1,32 @@
 # Architecture
 
+## Smart Protection (4.0)
+
+```mermaid
+flowchart LR
+  Web[Next.js] -->|JSON allowlist| API[FastAPI on Vercel]
+  Web --> OCR[Browser OCR and QR]
+  API -->|English SMS| ML[Original classifier]
+  API --> Rules[Python rules and curated guidance]
+  Extension --> Local[JS rules and curated guidance]
+  Android --> Device[LocalRules and opt-in notification listener]
+  Extension -->|review and consent| API
+  Android -->|manual submission only| API
+```
+
+The versioned `shared/protection-rules.v1.json` contract and synthetic fixtures
+connect Python indicators/URLs, the MV3 analyzer and Android LocalRules. They
+are independent implementations, not a shared ML model. Canonical aliases
+normalize legacy finding IDs; Python also emits service-specific details.
+
+The Chrome action loads the manual popup. A module worker manages menus,
+dynamic registrations and session state. An isolated top-frame guard verifies
+its origin and approval with the worker before installing handlers. Ask CG
+loads separately and retrieves curated entries locally. On Android a system-bound
+listener filters packages, previews and duplicates before warning. Pending
+intents carry rule IDs; the exported share activity never receives notification text.
+See [runtime evidence](V4.md).
+
 ## Layers
 
 ```
@@ -42,8 +69,8 @@ Rules enforced by the code layout and tests:
   text the model was not trained on through the classifier.
 - `guidance.py` selects awareness topics from message characteristics and knows nothing
   about model scores, keeping the three layers independent.
-- The Android app contains no model, no API key and no SMS-inbox permission; it is a
-  thin HTTP client for `/v1/analyze`.
+- Android has local rules, no model, API key or SMS-inbox permission, and a
+  consent-gated `/v3` HTTP client for manual checks.
 
 ## Module responsibilities
 

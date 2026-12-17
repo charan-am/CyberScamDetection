@@ -20,21 +20,29 @@ Run locally::
 
 from __future__ import annotations
 
+import ipaddress
+import json
 import os
 import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections import deque
 from contextlib import asynccontextmanager
 from typing import Any, Deque, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__, config, present
 from . import academy, advisories, assistant, engine, incident
 from .images import MAX_IMAGE_BYTES
+from .ocr import ocr_engine_available
 from .predict import ArtifactError, MessageValidationError, load_artifact
+from .qr import decoder_available
 from .service import MODEL_LIMITATIONS, Analysis, analyze_message
 
 __all__ = ["app", "create_app", "AnalyzeRequest", "analysis_payload"]
@@ -51,6 +59,18 @@ DEFAULT_RATE_WINDOW_SECONDS = 60.0
 
 #: Do not keep an unbounded number of client keys in memory.
 MAX_RATE_LIMIT_CLIENTS = 4096
+
+
+class V3QrTextRequest(BaseModel):
+    """A QR payload decoded in the browser. The payload is inert text."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    payload: str = Field(..., min_length=1, max_length=config.MAX_MESSAGE_CHARS)
+    consent_reputation: bool = Field(
+        default=False,
+        description="Only applies when the decoded payload is a web URL.",
+    )
 
 
 class AnalyzeRequest(BaseModel):
@@ -145,15 +165,111 @@ class _RateLimiter:
             return max(1, int(remaining + 0.999))
 
 
-def _client_key(request: Request) -> str:
-    """Return the direct peer address.
+def _trust_proxy() -> bool:
+    """Whether forwarded client addresses may be trusted.
 
-    Forwarded headers are intentionally not trusted. Behind a reverse proxy,
-    configure that proxy to do the rate limiting or to sanitise the peer
-    address; trusting a client-supplied header would make the limiter trivial
-    to bypass.
+    Vercel sets ``VERCEL=1`` and terminates TLS at its edge. Everywhere else the
+    direct peer address is used, so a client cannot spoof a rate-limit key.
     """
+    return os.environ.get("SCAMDETECTOR_TRUST_PROXY") == "1" or bool(
+        os.environ.get("VERCEL")
+    )
+
+
+def _client_key(request: Request) -> str:
+    """Return a rate-limit key, trusting forwarded headers only behind a proxy.
+
+    On Vercel the direct peer is the function's local proxy, so the first valid
+    address in ``x-forwarded-for`` (or ``x-real-ip``) is used instead. Locally the
+    direct peer address is used and forwarded headers are ignored.
+    """
+    if _trust_proxy():
+        forwarded = request.headers.get("x-forwarded-for", "")
+        candidates = [item.strip() for item in forwarded.split(",") if item.strip()]
+        real_ip = request.headers.get("x-real-ip", "").strip()
+        if real_ip:
+            candidates.append(real_ip)
+        for candidate in candidates:
+            try:
+                return str(ipaddress.ip_address(candidate))
+            except ValueError:
+                continue
     return request.client.host if request.client else "unknown"
+
+
+class _DistributedRateLimiter:
+    """Fixed-window limiter backed by an Upstash Redis REST endpoint.
+
+    A single global window is maintained outside the function, so the limit
+    holds across concurrent Vercel instances. The request never contains message
+    text, only a coarse client key and a minute bucket. If the store is
+    unreachable the caller falls back to the in-process limiter rather than
+    failing closed; the active mode is reported by ``/health``.
+    """
+
+    def __init__(self, limit: int, window_seconds: float, url: str, token: str) -> None:
+        self.limit = max(1, int(limit))
+        self.window_seconds = max(1.0, float(window_seconds))
+        self.url = url.rstrip("/")
+        self.token = token
+
+    def _command(self, *parts: str) -> Any:
+        payload = json.dumps([list(parts)]).encode("utf-8")
+        request = urllib.request.Request(
+            f"{self.url}/pipeline",
+            data=payload,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {self.token}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=1.5) as response:
+            body = json.loads(response.read().decode("utf-8"))
+        if not isinstance(body, list) or not body:
+            raise ValueError("unexpected rate-limit store response")
+        first = body[0]
+        if not isinstance(first, dict) or "result" not in first:
+            raise ValueError("unexpected rate-limit store result")
+        return first["result"]
+
+    def _bucket(self, key: str) -> tuple[str, int]:
+        bucket = int(time.time() // self.window_seconds)
+        safe = urllib.parse.quote(key, safe="")
+        return f"cg:rl:{bucket}:{safe}", bucket
+
+    def allow(self, key: str) -> bool:
+        name, _bucket = self._bucket(key)
+        payload = json.dumps(
+            [["INCR", name], ["EXPIRE", name, str(int(self.window_seconds) + 30)]]
+        ).encode("utf-8")
+        request = urllib.request.Request(
+            f"{self.url}/pipeline",
+            data=payload,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {self.token}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(request, timeout=1.5) as response:
+            body = json.loads(response.read().decode("utf-8"))
+        count = int(body[0]["result"])
+        return count <= self.limit
+
+    def retry_after(self, key: str) -> int:
+        _name, bucket = self._bucket(key)
+        remaining = (bucket + 1) * self.window_seconds - time.time()
+        return max(1, int(remaining + 0.999))
+
+
+def _build_rate_limiter(limit: int, window: float):
+    """Choose a distributed store when configured, else the local limiter."""
+    url = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip()
+    token = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
+    if url and token and url.startswith("https://"):
+        return _DistributedRateLimiter(limit, window, url, token), "distributed"
+    return _RateLimiter(limit, window), "per_instance"
 
 
 def analysis_payload(result: Analysis) -> dict[str, Any]:
@@ -271,9 +387,40 @@ def create_app(
         openapi_url="/openapi.json",
         lifespan=lifespan,
     )
-    application.state.rate_limiter = _RateLimiter(rate_limit, rate_window_seconds)
+    application.state.rate_limiter, application.state.rate_limit_mode = (
+        _build_rate_limiter(rate_limit, rate_window_seconds)
+    )
+    application.state.fallback_limiter = _RateLimiter(rate_limit, rate_window_seconds)
     application.state.model_ready = False
     application.state.model_error: str | None = None
+
+    allowed_origins = [
+        origin.strip()
+        for origin in os.environ.get("SCAMDETECTOR_ALLOWED_ORIGINS", "").split(",")
+        if origin.strip()
+    ]
+    if allowed_origins:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=allowed_origins,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type"],
+            max_age=600,
+        )
+
+    if os.environ.get("VERCEL"):
+        # Public service routing keeps the /api prefix while the private binding
+        # and the Next.js bridge call the bare paths. Accept both without
+        # duplicating every route declaration.
+        @application.middleware("http")
+        async def strip_public_prefix(request: Request, call_next):
+            path = request.scope.get("path", "")
+            if path.startswith("/api/"):
+                request.scope["path"] = path[4:]
+                raw = request.scope.get("raw_path")
+                if isinstance(raw, bytes) and raw.startswith(b"/api/"):
+                    request.scope["raw_path"] = raw[4:]
+            return await call_next(request)
 
     @application.middleware("http")
     async def security_and_size(request: Request, call_next):
@@ -304,8 +451,17 @@ def create_app(
 
     def enforce_rate(request: Request) -> None:
         key = _client_key(request)
-        limiter: _RateLimiter = application.state.rate_limiter
-        if not limiter.allow(key):
+        limiter = application.state.rate_limiter
+        try:
+            allowed = limiter.allow(key)
+        except Exception:
+            # A distributed store outage must not take the analysis offline.
+            # The local limiter still applies per instance and /health reports
+            # the degraded mode.
+            application.state.rate_limit_mode = "degraded_per_instance"
+            limiter = application.state.fallback_limiter
+            allowed = limiter.allow(key)
+        if not allowed:
             raise HTTPException(
                 status_code=429,
                 detail="Too many requests. Wait a moment and try again.",
@@ -327,7 +483,18 @@ def create_app(
     @application.get("/health", tags=["system"])
     def health() -> dict[str, Any]:
         """Liveness check; does not require the model."""
-        return {"status": "ok", "version": __version__}
+        return {
+            "status": "ok",
+            "version": __version__,
+            "rate_limit": application.state.rate_limit_mode,
+            "capabilities": {
+                "server_ocr": ocr_engine_available(),
+                "server_qr": decoder_available(),
+                "browser_ocr": True,
+                "browser_qr": True,
+                "qr_payload_analysis": True,
+            },
+        }
 
     @application.get("/ready", tags=["system"])
     def ready() -> JSONResponse:
@@ -404,6 +571,63 @@ def create_app(
                 detail="The input could not be analysed.",
             ) from None
         return engine.serialize_analysis(result)
+
+    @application.post("/v3/qr-text", tags=["v3"])
+    def v3_qr_text(payload: V3QrTextRequest, request: Request) -> dict[str, Any]:
+        """Analyse a QR payload decoded by the browser (jsQR or equivalent).
+
+        Image decoding stays on the device. This endpoint parses UPI fields and
+        applies the same fixed rules without opening the payload.
+        """
+        enforce_rate(request)
+        try:
+            result = engine.analyze_qr_payload(
+                payload.payload,
+                consent_reputation=payload.consent_reputation,
+            )
+        except engine.InputValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        except Exception:
+            raise HTTPException(
+                status_code=500, detail="The QR payload could not be analysed."
+            ) from None
+        return engine.serialize_analysis(result)
+
+    @application.get("/v3/metrics", tags=["v3"])
+    def v3_metrics() -> dict[str, Any]:
+        """Return this project's own held-out SMS measurements only.
+
+        These are not live accuracy, not a universal probability and not a
+        claim about WhatsApp, email, URL, OCR or QR inputs.
+        """
+        path = config.REPORTS_DIR / "metrics.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            raise HTTPException(
+                status_code=503, detail="The evaluation report is unavailable."
+            ) from None
+        test = data.get("test") if isinstance(data, dict) else None
+        if not isinstance(test, dict):
+            raise HTTPException(
+                status_code=503, detail="The evaluation report is incomplete."
+            )
+        return {
+            "version": __version__,
+            "dataset": "UCI SMS Spam Collection (English SMS, 2011)",
+            "dataset_sha256": config.DATASET_SHA256,
+            "test": {
+                "rows": int(test.get("rows", 0)),
+                "accuracy": float(test.get("accuracy", 0.0)),
+                "precision": float(test.get("precision", 0.0)),
+                "recall": float(test.get("recall", 0.0)),
+                "f1": float(test.get("f1", 0.0)),
+            },
+            "note": (
+                "Own held-out measurement on English SMS only. Not live accuracy "
+                "and not a universal fraud probability."
+            ),
+        }
 
     @application.post("/v3/url", tags=["v3"])
     def v3_url(payload: UrlRequest, request: Request) -> dict[str, Any]:

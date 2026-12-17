@@ -1,13 +1,13 @@
-"""Protection page: family safety, accessibility, Android, advisories and awareness."""
+"""Protection: Android app, browser extension, privacy and install/usage."""
 
 from __future__ import annotations
 
 import streamlit as st
 
-from scamdetector import advisories
+from scamdetector import present
 
-from .. import components as c, family, v3components as v3
-from . import awareness_page, mobile
+from .. import components as c, family
+from . import extension_page, mobile
 
 
 def _accessibility_tab() -> None:
@@ -91,49 +91,114 @@ def _accessibility_tab() -> None:
     st.caption(family.ACCESSIBILITY_NOTE)
 
 
-def render(go) -> None:
+def _privacy_tab() -> None:
     st.markdown(
-        c.page_intro(
-            "AI CyberGuardian · Protection",
-            "Protection for the moment, and for the family",
-            "Accessible guidance, the Android companion, curated advisories and the "
-            "awareness library in one section. No background monitoring is used.",
+        c.section_header(
+            "Privacy",
+            "What happens to what you submit",
+            "This site runs in two modes. Local mode keeps analysis on the machine; "
+            "hosted mode processes text on the server for that request. Both are stated.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.write(present.privacy_note())
+    st.markdown(present.local_privacy_note())
+    st.markdown(present.hosted_privacy_note())
+    st.markdown(
+        c.defs(
+            [
+                ("Website storage", "No application database or message log"),
+                ("FastAPI", "Stateless analysis; raw text is not echoed or logged"),
+                ("Screenshots / QR", "Validated locally; the app does not retain images or payloads"),
+                ("External reputation", "Off by default; explicit consent + server configuration required"),
+                ("Android", "No inbox access, no message persistence, no analytics"),
+                ("Browser extension", "Only the selection you trigger; no page or history access"),
+                ("Transport", "HTTPS for deployed backends; cleartext only for loopback/emulator"),
+                ("Sensitive codes", "Never enter a real OTP, PIN, CVV or account number"),
+            ]
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        c.callout(
+            "Consent before any external request",
+            "Reputation checks are off by default. The Android app can analyse "
+            "locally without a network; hosted analysis happens only after you "
+            "confirm the preview. The extension defaults to local analysis.",
+            "good",
         ),
         unsafe_allow_html=True,
     )
 
-    tab_access, tab_mobile, tab_advisories, tab_awareness = st.tabs(
-        ["Family & accessibility", "Android app", "Threat advisories", "Awareness library"]
+
+def _install_tab() -> None:
+    st.markdown(
+        c.section_header(
+            "Install and run",
+            "Website, API, Android and extension",
+            "Commands are for a checkout on this machine. Nothing is started automatically.",
+        ),
+        unsafe_allow_html=True,
     )
-    with tab_access:
-        _accessibility_tab()
-    with tab_mobile:
+    st.markdown("**Website (local)**")
+    st.code("python -m streamlit run app/streamlit_app.py", language="powershell")
+    st.markdown("**Shared FastAPI service (local)**")
+    st.code(
+        "uvicorn scamdetector.api:app --host 127.0.0.1 --port 8001",
+        language="powershell",
+    )
+    st.markdown(
+        "The Android emulator reaches the host at `10.0.2.2`; a physical phone needs "
+        "your computer's LAN address and a trusted HTTPS endpoint for non-loopback traffic."
+    )
+    st.markdown("**Android app**")
+    st.code(
+        "cd android\n.\\gradlew.bat assembleDebug",
+        language="powershell",
+    )
+    st.markdown(
+        "Install `android/app/build/outputs/apk/debug/app-debug.apk`, open the app, "
+        "then share a message into it from any messaging app. Local checks run "
+        "without a backend."
+    )
+    st.markdown("**Browser extension**")
+    st.code(
+        "chrome://extensions → Developer mode → Load unpacked → browser-extension",
+        language=None,
+    )
+    st.markdown(
+        c.callout(
+            "No accounts, no purchases",
+            "Nothing on this page creates an account, buys a service or deploys a "
+            "public backend. A public HTTPS deployment needs an explicit release "
+            "decision and credentials.",
+            "warn",
+        ),
+        unsafe_allow_html=True,
+    )
+
+
+def render(go) -> None:
+    st.markdown(
+        c.page_intro(
+            "Protection · tools and privacy",
+            "Set it up once, then check in the moment",
+            "The Android Share & Analyze app, the browser context check, the privacy "
+            "boundaries and the exact install steps. No background monitoring is used.",
+        ),
+        unsafe_allow_html=True,
+    )
+
+    android, extension, privacy, install, access = st.tabs(
+        ["Android app", "Browser extension", "Privacy", "Install & usage", "Family & accessibility"]
+    )
+    with android:
         mobile.render(go)
-    with tab_advisories:
-        st.markdown(
-            c.section_header(
-                "Threat intelligence",
-                "Curated advisories with provenance",
-                "This is not a live threat feed. Each card names its official source, "
-                "the date this project last checked it, and whether it was reachable.",
-            ),
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            c.callout(
-                "Read the freshness label",
-                "A 'current' label means the bundled guidance is recent relative to "
-                "the snapshot date. It does not mean a new threat was detected. "
-                "'Unavailable' means the source could not be retrieved and no "
-                "content is fabricated in its place.",
-                "warn",
-            ),
-            unsafe_allow_html=True,
-        )
-        st.markdown(v3.advisory_grid(advisories.advisories()), unsafe_allow_html=True)
-        st.caption(
-            f"Bundled snapshot: {advisories.SNAPSHOT_DATE}. Always verify at the "
-            "named official source before acting on a specific alert."
-        )
-    with tab_awareness:
-        awareness_page.render(go)
+    with extension:
+        extension_page.render(go)
+    with privacy:
+        _privacy_tab()
+    with install:
+        _install_tab()
+    with access:
+        _accessibility_tab()

@@ -7,7 +7,7 @@
 | Task | Binary text classification: `ham` (ordinary SMS) vs `spam` (unwanted or fraudulent SMS) |
 | Model | scikit-learn `Pipeline`: TF-IDF vectoriser + `LogisticRegression` |
 | Artifact version | 0.1.0 (recorded inside `models/scam_clf.joblib`) |
-| Package version | 3.0.0 (`pyproject.toml`; the V3 release did not retrain or change the artifact) |
+| Package version | 4.0.0 (original artifact; no retraining or new accuracy claim) |
 | Trained at | 2026-11-18T08:48:38+00:00 |
 | Trained by | Charan A M, for a PBL submission |
 | Artifact | `models/scam_clf.joblib` (194,174 bytes) |

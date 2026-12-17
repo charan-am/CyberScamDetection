@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "AI CyberGuardian Browser Check",
-  "version": "3.0.0",
-  "description": "Rule-based, on-device checks for a message or the address of the current page. No tracking, no silent reading.",
+  "name": "CG Shield - Smart Protection",
+  "version": "4.0.0",
+  "description": "Check messages and links locally, get practical Ask CG guidance and enable optional link warnings on approved pages.",
+  "minimum_chrome_version": "116",
   "action": {
-    "default_title": "AI CyberGuardian Browser Check",
+    "default_title": "CG Shield - Smart Protection",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -19,5 +20,13 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["activeTab"]
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["activeTab", "contextMenus", "storage", "scripting", "sidePanel"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
 }

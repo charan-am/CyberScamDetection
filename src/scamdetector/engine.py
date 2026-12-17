@@ -24,7 +24,7 @@ from .images import ImageValidationError
 from .indicators import INDICATOR_LABELS, Indicator, detect_indicators
 from .ocr import OcrResult, run_ocr
 from .predict import MessageValidationError, PredictionResult
-from .qr import QrResult, decode_qr
+from .qr import QrResult, decode_qr, from_payload
 from .reputation import ReputationResult, check_reputation
 from .service import Analysis, analyze_message
 from .urls import UrlReport, analyze_url, extract_urls, is_probably_url
@@ -36,6 +36,7 @@ __all__ = [
     "UniversalAnalysis",
     "InputValidationError",
     "analyze_input",
+    "analyze_qr_payload",
     "serialize_analysis",
 ]
 
@@ -420,6 +421,87 @@ def _analyse_url(text: object, *, consent: bool) -> UniversalAnalysis:
     )
 
 
+def _analyse_qr_result(result: QrResult, *, consent: bool) -> UniversalAnalysis:
+    """Analyse an already-decoded QR payload without opening it."""
+    if not result.decoded:
+        return _base_result(
+            kind="qr",
+            status="manual_required",
+            text="",
+            indicators=(),
+            signals=(),
+            model=None,
+            applicability="not_applicable",
+            model_note="No QR payload was decoded.",
+            sms_analysis=None,
+            qr=result,
+            reasons=(result.note,),
+            uncertainty_level="very_high",
+            note=result.note,
+        )
+
+    payload = result.payload
+    indicators = detect_indicators(payload)
+    reports: tuple[UrlReport, ...] = ()
+    if result.payload_kind == "url":
+        reports = (analyze_url(payload),)
+    reputation: tuple[ReputationResult, ...] = ()
+    if result.payload_kind == "url" and consent:
+        reputation = (check_reputation(payload, consent=True),)
+    reasons = [
+        "The QR payload was decoded locally and shown as inert text.",
+        "The project did not open the payload, follow a link or initiate a payment.",
+    ]
+    if result.payload_kind == "upi":
+        reasons.append("UPI fields were parsed only; the payee and request are not verified.")
+    if consent and result.payload_kind != "url":
+        reasons.append(
+            "Reputation checks apply only to web URLs, so none was made for this payload."
+        )
+    return _base_result(
+        kind="qr",
+        status="complete",
+        text=payload,
+        indicators=indicators,
+        signals=(),
+        model=None,
+        applicability="not_applicable",
+        model_note="No machine-learning model applies to QR payloads.",
+        sms_analysis=None,
+        url_reports=reports,
+        qr=result,
+        reputation=reputation,
+        reasons=tuple(reasons),
+        uncertainty_level="high",
+        note="A QR code can point anywhere. Verify the destination in an official app.",
+    )
+
+
+def analyze_qr_payload(
+    payload: object, *, consent_reputation: bool = False
+) -> UniversalAnalysis:
+    """Analyse a QR payload decoded by a browser or another trusted client.
+
+    This keeps image decoding on the device while preserving the server-side
+    UPI field parsing and warning rules. The payload is still never opened.
+    """
+    if not isinstance(consent_reputation, bool):
+        raise InputValidationError("Options must be true or false.")
+    if not isinstance(payload, str):
+        raise InputValidationError("The QR payload must be text.")
+    cleaned = payload.strip()
+    if not cleaned:
+        raise InputValidationError("The QR payload is empty.")
+    if len(cleaned) > config.MAX_MESSAGE_CHARS:
+        raise InputValidationError(
+            f"The QR payload exceeds {config.MAX_MESSAGE_CHARS} characters."
+        )
+    result = from_payload(cleaned, decoder="browser")
+    if result.status != "ok":
+        raise InputValidationError(result.note)
+    return _analyse_qr_result(result, consent=consent_reputation)
+
+
 def _analyse_image(kind: str, image: object, *, consent: bool, assume_sms: bool) -> UniversalAnalysis:
     if not isinstance(image, (bytes, bytearray)) or not image:
         raise InputValidationError("Upload a PNG, JPEG or WEBP image.")
@@ -462,38 +544,7 @@ def _analyse_image(kind: str, image: object, *, consent: bool, assume_sms: bool)
             )
 
         payload = result.payload
-        indicators = detect_indicators(payload)
-        reports: tuple[UrlReport, ...] = ()
-        if result.payload_kind == "url":
-            reports = (analyze_url(payload),)
-        reputation: tuple[ReputationResult, ...] = ()
-        if result.payload_kind == "url" and consent:
-            reputation = (check_reputation(payload, consent=True),)
-        reasons = [
-            "The QR payload was decoded locally and shown as inert text.",
-            "The project did not open the payload, follow a link or initiate a payment.",
-        ]
-        if result.payload_kind == "upi":
-            reasons.append("UPI fields were parsed only; the payee and request are not verified.")
-        if consent and result.payload_kind != "url":
-            reasons.append("Reputation checks apply only to web URLs, so none was made for this payload.")
-        return _base_result(
-            kind="qr",
-            status="complete",
-            text=payload,
-            indicators=indicators,
-            signals=(),
-            model=None,
-            applicability="not_applicable",
-            model_note="No machine-learning model applies to QR payloads.",
-            sms_analysis=None,
-            url_reports=reports,
-            qr=result,
-            reputation=reputation,
-            reasons=tuple(reasons),
-            uncertainty_level="high",
-            note="A QR code can point anywhere. Verify the destination in an official app.",
-        )
+        return _analyse_qr_result(result, consent=consent)
 
     ocr = run_ocr(image)
     if ocr.status == "invalid":

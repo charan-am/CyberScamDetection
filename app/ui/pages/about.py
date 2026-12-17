@@ -1,4 +1,4 @@
-"""About page: objectives, architecture, stack, licences, privacy and limits."""
+"""About: overview, attribution, performance, architecture and limitations."""
 
 from __future__ import annotations
 
@@ -8,22 +8,10 @@ from scamdetector import __version__, present
 from scamdetector.service import MODEL_LIMITATIONS
 
 from .. import art, components as c, content
+from . import analytics_page
 
 
-def render(go) -> None:
-    st.markdown(
-        c.page_intro(
-            "About · Privacy · Licences",
-            "AI CyberGuardian, built honestly",
-            "CyberScamDetection V3 is the AI-Based Cyber Scam Detection and Awareness "
-            "System, a student project by Charan A M. It pairs an English SMS "
-            "classifier with independent rules, safe URL analysis, local OCR/QR, a "
-            "curated assistant and Indian cyber-awareness guidance — and makes the "
-            "limits of each layer visible.",
-        ),
-        unsafe_allow_html=True,
-    )
-
+def _overview() -> None:
     story, facts = st.columns([1.35, 1], gap="large")
     with story:
         st.markdown(
@@ -37,7 +25,7 @@ def render(go) -> None:
         st.markdown(
             """
 - Show how a classical text classifier can be inspected, not just deployed.
-- Keep the model, the deterministic rules, URL structure, OCR/QR output and awareness guidance visibly separate.
+- Keep the model, deterministic rules, URL structure, OCR/QR output and awareness guidance visibly separate.
 - Support SMS, WhatsApp text, email text, URL, screenshot and QR inputs without inventing a universal fraud probability.
 - Provide practical, locally relevant scam guidance in English, Kannada and Hindi, with review status shown.
 - Report evaluation honestly, including false positives, false negatives and dataset limits.
@@ -79,6 +67,45 @@ def render(go) -> None:
                 width="stretch",
             )
 
+
+def _attribution() -> None:
+    st.markdown(
+        c.section_header(
+            "Data",
+            "Dataset attribution",
+            "The model was trained on a public, human-labelled corpus. The dataset is not covered by the project's MIT licence.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        """
+The **UCI SMS Spam Collection** contains 5,574 English SMS messages labelled ham
+or spam, assembled in 2011 from Grumbletext, Caroline Tagg's PhD corpus, the NUS
+SMS Corpus and the SMS Spam Corpus v0.1 Big. After exact normalised de-duplication,
+5,144 unique messages were used. The collection is distributed by the UCI Machine
+Learning Repository under **CC BY 4.0**.
+
+- Almeida, T. A., Gómez Hidalgo, J. M. and Yamakami, A. (2011). *Contributions to the Study of SMS Spam Filtering: New Collection and Results.* DocEng 2011.
+- Dataset page: `archive.ics.uci.edu/dataset/228/sms+spam+collection`
+- Full attribution: `THIRD_PARTY_NOTICES.md` and `docs/dataset.md`.
+"""
+    )
+    data_col, repo_col = st.columns(2)
+    with data_col:
+        st.link_button(
+            "UCI SMS Spam Collection",
+            "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
+            width="stretch",
+        )
+    with repo_col:
+        st.link_button(
+            "Project repository",
+            "https://github.com/charan-am/CyberScamDetection",
+            width="stretch",
+        )
+
+
+def _architecture() -> None:
     st.markdown(
         c.section_header(
             "Technology",
@@ -128,41 +155,8 @@ def render(go) -> None:
         "artifact. Script routing sends only Latin-script English text to the classifier."
     )
 
-    st.markdown(
-        c.section_header(
-            "Data",
-            "Dataset attribution",
-            "The model was trained on a public, human-labelled corpus. The dataset is not covered by the project's MIT licence.",
-        ),
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        """
-The **UCI SMS Spam Collection** contains 5,574 English SMS messages labelled ham
-or spam, assembled in 2011 from Grumbletext, Caroline Tagg's PhD corpus, the NUS
-SMS Corpus and the SMS Spam Corpus v0.1 Big. After exact normalised de-duplication,
-5,144 unique messages were used. The collection is distributed by the UCI Machine
-Learning Repository under **CC BY 4.0**.
 
-- Almeida, T. A., Gómez Hidalgo, J. M. and Yamakami, A. (2011). *Contributions to the Study of SMS Spam Filtering: New Collection and Results.* DocEng 2011.
-- Dataset page: `archive.ics.uci.edu/dataset/228/sms+spam+collection`
-- Full attribution: `THIRD_PARTY_NOTICES.md` and `docs/dataset.md`.
-"""
-    )
-    data_col, repo_col = st.columns(2)
-    with data_col:
-        st.link_button(
-            "UCI SMS Spam Collection",
-            "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
-            width="stretch",
-        )
-    with repo_col:
-        st.link_button(
-            "Project repository",
-            "https://github.com/charan-am/CyberScamDetection",
-            width="stretch",
-        )
-
+def _limitations() -> None:
     st.markdown(
         c.section_header(
             "Privacy",
@@ -174,20 +168,6 @@ Learning Repository under **CC BY 4.0**.
     st.write(present.privacy_note())
     st.markdown(present.local_privacy_note())
     st.markdown(present.hosted_privacy_note())
-    st.markdown(
-        c.defs(
-            [
-                ("Website storage", "No application database or message log"),
-                ("FastAPI", "Stateless analysis; raw text is not echoed or logged"),
-                ("Screenshots / QR", "Validated locally; the app does not retain images or payloads"),
-                ("External reputation", "Off by default; explicit consent + server configuration required"),
-                ("Android", "No message persistence, no inbox access, no analytics"),
-                ("Transport", "HTTPS for deployed backends; cleartext only for loopback/emulator"),
-                ("Sensitive codes", "Never enter a real OTP, PIN, CVV or account number"),
-            ]
-        ),
-        unsafe_allow_html=True,
-    )
 
     st.markdown(
         c.section_header(
@@ -202,6 +182,7 @@ Learning Repository under **CC BY 4.0**.
         "- The universal engine does not produce a single fraud probability; only the English SMS channel has a validated model.\n"
         "- WhatsApp and email are out of the SMS model's validated domain and are not scored by it.\n"
         "- URL structure and rule indicators are warning signs, not proof of fraud.\n"
+        "- Kannada, Hindi and romanised patterns are keyword hints, not evaluated multilingual models.\n"
         "- OCR and QR decoding depend on optional local libraries; when unavailable, the interface says so and offers a manual fallback.\n"
         "- Advisories are a curated snapshot with provenance, not a live threat feed."
     )
@@ -215,3 +196,30 @@ Learning Repository under **CC BY 4.0**.
         unsafe_allow_html=True,
     )
     st.caption(present.disclaimer_text())
+
+
+def render(go) -> None:
+    st.markdown(
+        c.page_intro(
+            "About · evidence and limits",
+            "CG Smart Shield, built honestly",
+            "CyberScamDetection is the AI-Based Cyber Scam Detection and Awareness "
+            "System by Charan A M. This section holds the project story, dataset "
+            "attribution, measured performance, architecture and known limitations.",
+        ),
+        unsafe_allow_html=True,
+    )
+
+    overview, attribution, performance, architecture, limitations = st.tabs(
+        ["Overview", "Attribution", "Performance", "Architecture", "Limitations"]
+    )
+    with overview:
+        _overview()
+    with attribution:
+        _attribution()
+    with performance:
+        analytics_page.render(go)
+    with architecture:
+        _architecture()
+    with limitations:
+        _limitations()

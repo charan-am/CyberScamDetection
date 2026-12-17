@@ -122,9 +122,10 @@ def render(go) -> None:
         c.page_intro(
             "Android companion",
             "Protection in the moment you receive the message",
-            "Share a suspicious SMS from Android to CyberScamDetection, review the "
-            "text, and get the same model result and guidance as the website — "
-            "with no inbox access and no background monitoring.",
+            "Share a suspicious message, select text in another app, or choose a "
+            "screenshot. Review it, then run the on-device rules without a network, "
+            "or opt in to the same hosted result as the website — with no inbox "
+            "access and no background monitoring.",
         ),
         unsafe_allow_html=True,
     )
@@ -132,12 +133,11 @@ def render(go) -> None:
     st.markdown(
         c.pipeline(
             [
-                ("Receive SMS", "A message arrives in your SMS app"),
-                ("Select", "You choose the suspicious message"),
-                ("Share", "Android share sheet → CyberScamDetection"),
-                ("Review", "The text appears in the app for you to edit"),
-                ("Analyze", "Explicit tap sends it to your backend"),
-                ("Guidance", "Result, rules and safety steps appear"),
+                ("Receive", "A message appears in your SMS or chat app"),
+                ("Choose", "Share it, select the text, or pick a screenshot"),
+                ("Review", "The text or image appears in the app for you to edit"),
+                ("Analyze", "Local rules run on the phone; hosted analysis needs a tap and consent"),
+                ("Guidance", "Outcome first, then why, then the next action"),
             ]
         ),
         unsafe_allow_html=True,
@@ -165,9 +165,9 @@ def render(go) -> None:
         st.markdown(
             c.callout(
                 "What the app does",
-                "Receives a shared text/plain message, lets you review or edit it, "
-                "sends it to the backend you configure, and renders the model "
-                "result, independent rule indicators and awareness guidance.",
+                "Receives shared text, selected text (ACTION_PROCESS_TEXT) or an "
+                "image from the system photo picker. You review and redact it, run "
+                "local rules, then choose whether hosted analysis is needed.",
                 "good",
             ),
             unsafe_allow_html=True,
@@ -175,9 +175,11 @@ def render(go) -> None:
         st.markdown(
             c.callout(
                 "What the app does not do",
-                "No SMS-inbox permission, no background scanning, no automatic link "
-                "opening, no message persistence, no analytics and no hidden "
-                "processing. Closing the app discards the text.",
+                "No SMS-inbox permission, no automatic link opening, no message "
+                "persistence, no analytics and no hidden processing. Closing the app "
+                "discards the text. The optional notification check reads only apps "
+                "you tick, never stores text, and never changes or blocks the original "
+                "notification.",
                 "warn",
             ),
             unsafe_allow_html=True,
@@ -192,6 +194,50 @@ def render(go) -> None:
             ),
             unsafe_allow_html=True,
         )
+
+    st.markdown(
+        c.section_header(
+            "CG Smart Alerts",
+            "Optional, experimental automatic warning",
+            "Off by default. This is not a replacement for Share & Analyze and it is "
+            "not presented as a finished protection product.",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        c.callout(
+            "What it would do",
+            "If you explicitly enable it and grant Android notification access, CG "
+            "Smart Shield checks notifications from apps you tick (for example "
+            "WhatsApp, Google Messages, Gmail or Telegram) with the same fixed local "
+            "rules. A separate CG warning can then say Possible scam detected, show "
+            "one or two reasons, and offer View Safety Advice, Dismiss Warning or "
+            "Pause Protection.",
+            "warn",
+        ),
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        c.defs(
+            [
+                ("Default state", "Off. No notification is read until you opt in."),
+                ("Scope", "Only the apps you select. No chat history, OTPs, passwords or hidden/secret notifications."),
+                ("Processing", "In memory on the phone with fixed rules. No text is stored, logged or transmitted."),
+                ("Original notification", "Never changed, dismissed, blocked or replaced."),
+                ("Rate limits", "Duplicate suppression, a minimum gap and an hourly cap."),
+                ("Fallback", "If a notification has too little text, use Share & Analyze."),
+                ("Languages", "English and Kannada strings; Kannada still needs native-speaker review."),
+                ("Policy risk", "Notification access is sensitive. Android and Play policy review is required before any public distribution."),
+                ("Runtime status", "Implemented; automatic notification mode still needs on-device verification."),
+            ]
+        ),
+        unsafe_allow_html=True,
+    )
+    st.caption(
+        "Because notification access can expose private content, this feature stays "
+        "experimental and disabled by default. The verified path remains Share & "
+        "Analyze, text selection and screenshots."
+    )
 
     st.markdown(
         c.section_header(

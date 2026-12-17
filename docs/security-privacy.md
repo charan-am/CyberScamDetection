@@ -1,6 +1,20 @@
-# Security and privacy notes (V3.0)
+# Security and privacy notes (V4.0)
 
-Date: 2026-12-11
+Current preview: 2026-12-17. Earlier sections below include legacy V3.0 context.
+
+The extension stores settings, approved sites, aggregate counters, and the time,
+type and level of the last check. Clear activity from the dashboard; remove
+site approvals separately. Optional host grants can outlive a tab; review
+browser permissions. Gmail, Google Messages and WhatsApp Web adapters require
+site approval. The optional WhatsApp link watch resets on navigation.
+The desktop browser stores its own download and permission history.
+
+Website scans and assistant submissions use Vercel. The allowlisted Next
+bridge limits streamed JSON to 32 KiB, refuses upstream redirects and passes
+cancellation through. The API limits requests per instance; this is not a
+global quota. There are no authenticated account mutations. The site CSP
+permits inline framework scripts; a nonce migration is still pending. Treat
+these as residual risks, not independent security certification.
 
 This document describes the threat model and the data-handling decisions that the code
 actually implements. It deliberately does **not** claim certifications, audits or
@@ -29,7 +43,8 @@ the app.
 - **No secrets in the repo.** The reputation provider key is read from the environment
   (`SCAMDETECTOR_REPUTATION_API_KEY`), never from client input and never serialised.
 - **No analytics or tracking.** The Streamlit config disables usage stats. The extension
-  has no analytics and makes no network requests.
+  has no analytics. Its local checks make no network requests; the optional hosted mode
+  is off by default and requires an explicit HTTPS endpoint, preview and consent.
 
 ## URL handling (SSRF prevention)
 
@@ -98,23 +113,39 @@ so the Android client needs its own backend deployment.
 
 ## Android
 
-- Only `INTERNET` permission. No SMS inbox, contacts, camera, storage, notification or
-  accessibility permissions.
-- Text/images are shown for review and sent only after a button press. Results are
-  discarded if the input or backend URL changes while a request is in flight.
+- `INTERNET` and `POST_NOTIFICATIONS` only. System notification access is a
+  separate, broad Android grant. The experimental listener checks consent,
+  pause and approved packages before extras. It skips secret, marked sensitive
+  or redacted notifications and summaries. Unmarked previews may contain codes.
+  Only settings persist; dedupe hashes are in RAM. Warning actions contain no
+  original text. Turn off in CG and revoke notification access in Settings.
+- Shared text, URLs and the first image of a multi-image share are shown for review and
+  sent only after a button press. Hosted analysis additionally needs a consent tick.
+- Optional redaction replaces long account/card numbers and codes near words such as
+  OTP or PIN. Redaction runs on-device and does not inspect anything not shared.
+- Results are discarded if the input or backend URL changes while a request is in flight.
 - Plain HTTP is accepted only for `10.0.2.2`, `127.0.0.1`, `localhost` and `::1`
   (emulator/adb reverse); deployed backends must use HTTPS.
-- No WebView, no JavaScript bridge, no automatic link opening.
-- Offline mode is deterministic rules only and is labelled as not using the model.
+- No WebView, no JavaScript bridge, no automatic link opening, no payment start.
+- Local rules mode is deterministic rules only and is labelled as not using the model.
 - Debug APK is signed with a local debug key; it is not a distribution build.
 
 ## Browser extension
 
-- Manifest V3, permissions: `activeTab` only. No host permissions, content scripts,
-  background worker, storage, cookies or history.
-- The active tab address is read only after an explicit click and is not transmitted,
-  stored or logged.
-- The extension performs local rule checks only. It has no model and no probability.
+- MV3: `activeTab`, `contextMenus`, `scripting`, `storage`, `sidePanel`. Optional
+  HTTP(S) host access is requested per site, tab origin or HTTPS service. Chrome
+  grants host access more broadly than a single tab. Review it in extension settings.
+- Approved origins and switches persist. Session tab IDs/origins expire with
+  the session. A one-use random token passes right-click inputs to the popup
+  via worker memory for up to 15 seconds. The popup reads the active address.
+- Only approved pages get the guard. A separate page-only WhatsApp switch
+  observes newly added visible links. No history, clipboard polling, training
+  collection or automatic uploads. Optional hosted requests reach the chosen
+  operator (Vercel for the project endpoints).
+- Local rules are the default. The extension has no bundled model and no probability.
+- Hosted mode shows the exact JSON body, needs a public HTTPS endpoint and consent,
+  omits cookies/credentials, refuses redirects, keeps normal TLS validation and times
+  out after 20 seconds.
 - Results are rendered with `textContent`, never `innerHTML`.
 - Unpacked developer build, not published to a store.
 

@@ -1,8 +1,13 @@
-"""Primary navigation for the eight-section V3.0 interface.
+"""Primary navigation for the four-section V3.2 interface.
 
-Old deep links are preserved. ``?page=detection`` opens Scan Centre,
-``?page=awareness`` and ``?page=mobile`` open Protection, and
-``?page=performance`` opens Analytics.
+The public navigation is deliberately small: Home, Scan, Protection and
+Resources. Every page that existed in an earlier release still has a home
+inside one of these sections, and every old deep link keeps working through
+:data:`LEGACY_SLUGS`.
+
+Examples: ``?page=detection`` opens Scan, ``?page=assistant`` and
+``?page=academy`` open Resources, ``?page=mobile`` opens Protection and
+``?page=analytics`` opens the evidence part of Resources.
 """
 
 from __future__ import annotations
@@ -11,36 +16,53 @@ import streamlit as st
 
 PAGES = (
     "Home",
-    "Scan Centre",
-    "AI Assistant",
+    "Scan",
     "Protection",
-    "Cyber Academy",
-    "Incident Response",
-    "Analytics",
-    "About",
+    "Resources",
 )
 
 SLUGS = {
     "Home": "home",
-    "Scan Centre": "scan",
-    "AI Assistant": "assistant",
+    "Scan": "scan",
     "Protection": "protection",
-    "Cyber Academy": "academy",
-    "Incident Response": "incident",
-    "Analytics": "analytics",
-    "About": "about",
+    "Resources": "resources",
 }
 SLUG_TO_PAGE = {slug: page for page, slug in SLUGS.items()}
 
-#: Pre-V3 links keep working.
+#: Pre-V3.2 links keep working. Learning, evidence and about content now live
+#: inside Resources; nothing that worked before returns a 404 or empty page.
 LEGACY_SLUGS = {
     "detection": "scan",
-    "awareness": "protection",
+    "scan-centre": "scan",
+    "scanner": "scan",
+    "learn": "resources",
+    "about": "resources",
+    "assistant": "resources",
+    "academy": "resources",
+    "awareness": "resources",
+    "advisories": "resources",
+    "incident": "resources",
     "mobile": "protection",
-    "performance": "analytics",
+    "android": "protection",
+    "extension": "protection",
+    "privacy": "protection",
+    "install": "protection",
+    "performance": "resources",
+    "analytics": "resources",
 }
 LEGACY_SLUG_TO_PAGE = {slug: SLUG_TO_PAGE[new] for slug, new in LEGACY_SLUGS.items()}
 ALL_SLUG_TO_PAGE = {**SLUG_TO_PAGE, **LEGACY_SLUG_TO_PAGE}
+
+#: Old in-session page labels (from earlier browser tabs) map to the sections.
+LEGACY_PAGE_NAMES = {
+    "Learn": "Resources",
+    "About": "Resources",
+    "Scan Centre": "Scan",
+    "AI Assistant": "Resources",
+    "Cyber Academy": "Resources",
+    "Incident Response": "Resources",
+    "Analytics": "Resources",
+}
 
 _QUERY_SEEN = "_nav_query_seen"
 _NAV_KEY = "nav"
@@ -62,6 +84,13 @@ def goto(page: str) -> None:
     st.session_state[_QUERY_SEEN] = SLUGS[page]
 
 
+def _normalise_session_value() -> None:
+    """Keep an old widget value from breaking the four-item pills."""
+    current = st.session_state.get(_NAV_KEY)
+    if current is not None and current not in PAGES:
+        st.session_state[_NAV_KEY] = LEGACY_PAGE_NAMES.get(current, "Home")
+
+
 def render_nav() -> str:
     """Draw the primary navigation and return the selected page label."""
     query_page = _query_page()
@@ -73,6 +102,8 @@ def render_nav() -> str:
         st.session_state[_NAV_KEY] = query_page
     elif _NAV_KEY not in st.session_state:
         st.session_state[_NAV_KEY] = "Home"
+
+    _normalise_session_value()
 
     with st.container(key="topnav"):
         selected = st.pills(

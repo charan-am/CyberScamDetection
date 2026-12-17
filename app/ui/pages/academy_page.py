@@ -23,7 +23,7 @@ def _lesson_changed() -> None:
 def render(go) -> None:
     st.markdown(
         c.page_intro(
-            "AI CyberGuardian · Cyber Academy",
+            "CG Smart Shield · Cyber Academy",
             "Learn the pattern, then prove you can spot it",
             "Short lessons, multiple-choice checks and identify-the-scam exercises. "
             "Beginner mode covers the essentials; Senior mode adds impersonation, "

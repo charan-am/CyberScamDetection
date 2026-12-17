@@ -1,0 +1,32 @@
+# Patterns with a leading slash are anchored to the repository root, so the
+# Streamlit `app/` directory is excluded without also hiding Next.js `web/app/`.
+/.venv/
+/__pycache__/
+*.py[cod]
+/.pytest_cache/
+/.mypy_cache/
+/.ruff_cache/
+/.git/
+/.github/
+/android/
+/browser-extension/
+/verification/
+/docs/
+/notebooks/
+/tests/
+/app/
+/data/
+/web/.next/
+/web/node_modules/
+/web/.turbo/
+/web/out/
+*.apk
+*.keystore
+*.jks
+/.env
+/.env.*
+!/.env.example
+!/web/public/downloads/cyberguardian-android.apk
+/CLASSIFIED_REPORT_V3.4.md
+/git-backup-*.txt
+/tmp.txt

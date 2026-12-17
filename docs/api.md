@@ -1,5 +1,14 @@
 # HTTP API
 
+V4: `GET https://cg-shield.vercel.app/api/health`. The site uses `/pyapi`
+for its restricted JSON bridge. `POST /api/v3/scan` with
+`{"kind":"sms","text":"Please share your OTP now"}` returns separate model
+and rule evidence. `POST /api/v3/assistant` takes `{"question":"How do I report fraud?"}`.
+Do not send real credentials. The Next bridge limits JSON to 32 KiB, has a
+20-second upstream timeout, refuses redirects and returns 413, 415 or 422
+for oversized, wrong media type or invalid input. On 429 respect Retry-After.
+Browser OCR and QR stay client-side in production.
+
 The FastAPI service in `src/scamdetector/api.py` is a transport wrapper around
 `scamdetector.service.analyze_message`. The Streamlit app calls the same service
 directly, so both interfaces use identical validation, routing, prediction,

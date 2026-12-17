@@ -6,6 +6,7 @@ import pytest
 
 from scamdetector.indicators import (
     INDICATOR_LABELS,
+    LANGUAGE_COVERAGE,
     detect_indicators,
     top_indicator_codes,
 )
@@ -158,3 +159,138 @@ def test_labels_are_defined_for_every_emitted_code():
         for item in detect_indicators(text):
             assert item.code in INDICATOR_LABELS
             assert item.label
+
+
+# ---------------------------------------------------------------------------
+# V3.1 indicator expansion: positive, negative and ambiguous cases
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_qr_receive_pretext_is_detected():
+    text = "Scan this QR code to receive your refund of Rs 500."
+    assert "qr_request" in _codes(text)
+
+
+@pytest.mark.unit
+def test_plain_payment_qr_advice_is_not_the_receive_pretext():
+    # Paying a merchant by QR is normal; this rule is about "scan to receive".
+    assert "qr_request" not in _codes("Scan the QR code at the shop counter to pay.")
+
+
+@pytest.mark.unit
+def test_fake_customer_care_with_remote_access_is_detected():
+    text = "Amazon customer care helpline: install AnyDesk for support and get your refund."
+    assert "customer_care" in _codes(text)
+
+
+@pytest.mark.unit
+def test_genuine_customer_care_hours_notice_is_not_flagged():
+    assert "customer_care" not in _codes("Our customer care helpline is open 9 AM to 6 PM.")
+
+
+@pytest.mark.unit
+def test_advance_fee_loan_is_detected():
+    text = "Pre-approved personal loan approved. Pay the processing fee on WhatsApp for disbursal."
+    assert "loan" in _codes(text)
+
+
+@pytest.mark.unit
+def test_genuine_loan_status_message_is_not_flagged():
+    assert "loan" not in _codes(
+        "Your home loan application is under review. The branch will contact you."
+    )
+
+
+@pytest.mark.unit
+def test_marketplace_qr_or_otp_pretext_is_detected():
+    text = "I am an army officer from OLX. Scan this QR for the courier charge and send a screenshot."
+    codes = _codes(text)
+    assert "marketplace" in codes
+
+
+@pytest.mark.unit
+def test_genuine_marketplace_sale_listing_is_not_flagged():
+    assert "marketplace" not in _codes(
+        "Your OLX ad for the sofa is live. A buyer will contact you through the app."
+    )
+
+
+@pytest.mark.unit
+def test_government_scheme_with_fee_or_otp_is_detected():
+    text = "PM Kisan government scheme subsidy: pay the registration fee and share OTP to apply."
+    assert "government_scheme" in _codes(text)
+
+
+@pytest.mark.unit
+def test_generic_scheme_announcement_without_request_is_not_flagged():
+    assert "government_scheme" not in _codes(
+        "The government scheme for farmers was announced in the budget."
+    )
+
+
+@pytest.mark.unit
+def test_romance_emergency_money_request_is_detected():
+    text = "My dear, I love you. I am stranded and need money for a hospital emergency."
+    assert "romance_emergency" in _codes(text)
+
+
+@pytest.mark.unit
+def test_affection_without_a_money_request_is_not_flagged():
+    assert "romance_emergency" not in _codes("My dear, happy anniversary. I love you.")
+
+
+@pytest.mark.unit
+def test_routine_debit_alert_with_balance_is_not_a_scam():
+    text = "Rs 2,500 debited from A/c XX1234 on 01-01. Available balance Rs 10,000."
+    assert detect_indicators(text) == ()
+
+
+@pytest.mark.unit
+def test_routine_credit_alert_is_not_a_scam():
+    text = "Your salary of Rs 50,000 was credited to your account. Thank you."
+    assert detect_indicators(text) == ()
+
+
+@pytest.mark.unit
+def test_debit_alert_with_a_link_is_not_treated_as_routine():
+    text = "Rs 2,500 debited. Verify now at https://example.com/verify or your account is blocked."
+    assert "link" in _codes(text)
+
+
+@pytest.mark.unit
+def test_genuine_interview_invite_is_not_flagged():
+    text = "Interview scheduled tomorrow at 10 AM for the software engineer role. Please carry your resume."
+    assert detect_indicators(text) == ()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "text",
+    [
+        "आपका खाता बंद हो जाएगा, केवाईसी अपडेट करें",
+        "ನಿಮ್ಮ ಬಹುಮಾನ ಗೆದ್ದಿದ್ದೀರಿ, ಒಟಿಪಿ ಕಳುಹಿಸಿ",
+        "aapka account band ho jayega, otp bhejo",
+    ],
+)
+def test_multilingual_hints_are_detected_and_labelled_unvalidated(text):
+    indicators = detect_indicators(text)
+    assert indicators
+    assert all(item.coverage == "multilingual_unvalidated" for item in indicators)
+
+
+@pytest.mark.unit
+def test_multilingual_hint_never_masquerades_as_reviewed_english():
+    hint = next(
+        item
+        for item in detect_indicators("aapka account band ho jayega, otp bhejo")
+        if item.coverage == "multilingual_unvalidated"
+    )
+    assert "keyword hint only" in hint.detail.lower()
+
+
+@pytest.mark.unit
+def test_language_coverage_marks_non_english_as_unvalidated_hints():
+    assert LANGUAGE_COVERAGE["en"]["status"] == "reviewed_rules"
+    for code in ("hi", "kn", "romanised"):
+        assert LANGUAGE_COVERAGE[code]["status"] == "pattern_hint"

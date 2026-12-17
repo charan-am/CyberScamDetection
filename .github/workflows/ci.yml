@@ -10,6 +10,35 @@ permissions:
   contents: read
 
 jobs:
+  preview-packages:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - run: ./android/build_apk.ps1 -SdkRoot $env:ANDROID_HOME
+      - run: python tools/package_extension.py
+      - run: npm ci --prefix web
+      - run: npm run test:data --prefix web
+      - run: npm run build --prefix web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cg-shield-4.0.0-preview-${{ github.sha }}
+          path: web/public/downloads/
+          if-no-files-found: error
+
   test:
     name: Python, extension and JVM checks
     runs-on: ubuntu-latest

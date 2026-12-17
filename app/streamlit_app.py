@@ -1,4 +1,4 @@
-﻿"""Streamlit entry point for CyberScamDetection V3.0 — AI CyberGuardian.
+﻿"""Streamlit entry point for CyberScamDetection V3.2 - CG Smart Shield.
 
 Run with:  python -m streamlit run app\\streamlit_app.py
 
@@ -34,33 +34,22 @@ from scamdetector import __version__
 
 from ui import components, theme
 from ui.navigation import goto, render_nav
-from ui.pages import (
-    about,
-    academy_page,
-    analytics_page,
-    assistant_page,
-    home,
-    incident_page,
-    protection_page,
-    scan_centre,
-)
+from ui.pages import home, protection_page, resources, scan_centre
 
 RENDERERS = {
     "Home": home.render,
-    "Scan Centre": scan_centre.render,
-    "AI Assistant": assistant_page.render,
+    "Scan": scan_centre.render,
     "Protection": protection_page.render,
-    "Cyber Academy": academy_page.render,
-    "Incident Response": incident_page.render,
-    "Analytics": analytics_page.render,
-    "About": about.render,
+    "Resources": resources.render,
 }
+
+_FAVICON = APP_DIR / "assets" / "favicon.png"
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="AI CyberGuardian — CyberScamDetection V3",
-        page_icon="🛡️",
+        page_title="CG Smart Shield - CyberScamDetection V3.2",
+        page_icon=str(_FAVICON) if _FAVICON.exists() else "🛡️",
         layout="wide",
         initial_sidebar_state="collapsed",
     )

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ask CG - CyberGuardian guidance</title>
+    <link rel="stylesheet" href="assistant.css" />
+  </head>
+  <body>
+    <header class="assistant-header">
+      <img src="icons/icon48.png" width="40" height="40" alt="" />
+      <div class="header-text">
+        <h1>Ask CG</h1>
+        <p>Sentry · Curated guidance</p>
+      </div>
+      <div class="header-actions">
+        <button id="assistant-minimise" type="button" aria-expanded="true">Minimise</button>
+        <button id="assistant-close" type="button">Close</button>
+      </div>
+    </header>
+
+    <p class="notice">
+      Fixed knowledge base - not a generative AI model. Guidance only; never share
+      an OTP, PIN, password or CVV.
+    </p>
+
+    <main class="assistant-main">
+      <div id="quick-prompts" class="quick-prompts" aria-label="Quick questions"></div>
+
+      <section
+        id="messages"
+        class="messages"
+        aria-live="polite"
+        aria-label="Conversation"
+      ></section>
+
+      <p id="assistant-status" class="status-line" role="status"></p>
+
+      <div class="composer">
+        <label for="assistant-question">Your question</label>
+        <textarea
+          id="assistant-question"
+          rows="3"
+          maxlength="1000"
+          placeholder="For example: Someone asked for my OTP."
+        ></textarea>
+        <div class="composer-row">
+          <button id="assistant-ask" class="primary" type="button">Ask CG</button>
+          <button id="assistant-clear" class="ghost" type="button">Clear chat</button>
+        </div>
+      </div>
+
+      <details id="assistant-hosted" class="hosted">
+        <summary>Optional: send only your question to a hosted service</summary>
+        <p class="notice hosted-note">
+          Off by default. Only the question you typed is sent. No page content,
+          selection, notification or chat message is attached automatically. The
+          project service processes your question on Vercel using curated guidance; it is not a
+          generative AI model.
+        </p>
+        <label class="field-label" for="assistant-hosted-endpoint">Trusted HTTPS endpoint</label>
+        <input
+          id="assistant-hosted-endpoint"
+          type="url"
+          inputmode="url"
+          spellcheck="false"
+          placeholder="https://cg-shield.vercel.app/api/v3/assistant"
+        />
+        <p id="assistant-hosted-validation" class="status-line" aria-live="polite"></p>
+        <button id="assistant-hosted-project" class="ghost" type="button">
+          Use the project's verified public service
+        </button>
+        <p class="field-label">Exact request body</p>
+        <pre id="assistant-hosted-preview">{}</pre>
+        <label class="consent-row">
+          <input id="assistant-hosted-consent" type="checkbox" />
+          <span>I have reviewed the question above and agree to send only that question to this endpoint.</span>
+        </label>
+        <div class="hosted-actions">
+          <button id="assistant-hosted-send" class="primary" type="button" disabled>
+            Send question
+          </button>
+          <button id="assistant-hosted-cancel" class="ghost" type="button" disabled>
+            Cancel request
+          </button>
+        </div>
+        <p id="assistant-hosted-status" class="status-line" aria-live="polite"></p>
+      </details>
+    </main>
+
+    <footer class="assistant-footer">
+      Report cyber fraud in India: call <strong>1930</strong> or use
+      <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer"
+        >cybercrime.gov.in</a
+      >. CG Smart Shield V3.4 - rule-based and curated guidance, not proof of safety.
+    </footer>
+
+    <script type="module" src="assistant.js"></script>
+  </body>
+</html>

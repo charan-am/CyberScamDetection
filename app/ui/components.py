@@ -35,13 +35,13 @@ def brandbar(version: str) -> str:
   <div class="cs-brand-left">
     <div class="cs-brand-logo">{art.logo(30)}</div>
     <div>
-      <div class="cs-brand-name">Cyber<span>ScamDetection</span></div>
-      <div class="cs-brand-tag">AI CyberGuardian · v{esc(version)}</div>
+      <div class="cs-brand-name">CG <span>Smart Shield</span></div>
+      <div class="cs-brand-tag">CyberScamDetection · v{esc(version)}</div>
     </div>
   </div>
   <div class="cs-brand-status">
     <span class="cs-pulse" aria-hidden="true"></span>
-    Educational prototype · privacy-first
+    Local-first · educational
   </div>
 </div>
 """
@@ -86,6 +86,48 @@ def callout(title: str, body: str, tone: str = "") -> str:
   <p>{esc(body)}</p>
 </div>
 """
+
+
+def outcome_card(
+    headline: str,
+    why: str,
+    action: str,
+    tone: str = "warn",
+    *,
+    kicker: str = "What this looks like",
+) -> str:
+    """Plain-language outcome first, then why, then the next action.
+
+    The wording never asserts that an input is safe. ``tone`` only changes the
+    accent colour; the meaning is always carried by the text and an icon.
+    """
+    icon_name = {"danger": "alert", "warn": "alert", "good": "check"}.get(tone, "shield")
+    return f"""
+<section class="cg-outcome cg-outcome-{esc(tone)}" role="status" aria-live="polite">
+  <div class="cg-outcome-icon">{art.icon(icon_name, 26)}</div>
+  <div class="cg-outcome-main">
+    <div class="cg-outcome-kicker">{esc(kicker)}</div>
+    <h2>{esc(headline)}</h2>
+    <p class="cg-outcome-why">{esc(why)}</p>
+    <div class="cg-outcome-action"><span>Do this next</span>{esc(action)}</div>
+  </div>
+</section>
+"""
+
+
+def research_cards(items: Sequence[tuple[str, str, str, str, str]]) -> str:
+    """Cards for verified external sources: (kind, title, detail, url, label)."""
+    cards = "".join(
+        f"""
+  <article class="cg-source">
+    <div class="cg-source-kind">{esc(kind)}</div>
+    <h3>{esc(title)}</h3>
+    <p>{esc(detail)}</p>
+    <a href="{esc(url)}" target="_blank" rel="noopener noreferrer">{esc(label)}</a>
+  </article>"""
+        for kind, title, detail, url, label in items
+    )
+    return f'<div class="cg-source-grid">{cards}</div>'
 
 
 # ---------------------------------------------------------------------------
@@ -407,13 +449,9 @@ def phone_figure(caption: str, badge: str = "Illustration", badge_kind: str = "i
 
 def footer(version: str) -> str:
     links = [
-        ("Scan Centre", "?page=scan"),
-        ("AI Assistant", "?page=assistant"),
+        ("Scan", "?page=scan"),
         ("Protection", "?page=protection"),
-        ("Cyber Academy", "?page=academy"),
-        ("Incident Response", "?page=incident"),
-        ("Analytics", "?page=analytics"),
-        ("About", "?page=about"),
+        ("Resources", "?page=resources"),
     ]
     link_html = "".join(
         f'<a href="{esc(href)}" target="_self">{esc(label)}</a>' for label, href in links
@@ -425,12 +463,11 @@ def footer(version: str) -> str:
     Call <a href="tel:1930">1930</a> immediately and file a complaint at
     <a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">cybercrime.gov.in</a>.
   </div>
-  <div class="cs-emergency-note">Official Indian cyber-fraud channels · not legal advice</div>
 </div>
 <div class="cs-footer">
   <div>
-    <div class="cs-f-brand">Cyber<span>ScamDetection</span></div>
-    <div class="cs-f-note">Developed by Charan A M · educational prototype v{esc(version)} · not a security product</div>
+    <div class="cs-f-brand">CG <span>Smart Shield</span></div>
+    <div class="cs-f-note">CyberScamDetection v{esc(version)} · Charan A M · educational prototype, not a security product</div>
   </div>
   <div class="cs-f-links">
     {link_html}
