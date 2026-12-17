@@ -212,7 +212,7 @@ function buildQuickPrompts() {
         ? "ಅನುಮಾನಾಸ್ಪದ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿವೆ. ಹಣ ಕಳುಹಿಸಬೇಡಿ."
         : "ಅನುಮಾನಾಸ್ಪದ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಇದು ಸುರಕ್ಷತೆಯ ಖಾತರಿಯಲ್ಲ."].join(" "),
       steps: ["ಒಟಿಪಿ ಅಥವಾ ಪಿನ್ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ಅಧಿಕೃತ ಸಂಖ್ಯೆಗೆ ಕರೆ ಮಾಡಿ ಪರಿಶೀಲಿಸಿ.",
-        ...result.findings.slice(0,3).map(item => item.label), ...result.safetyAdvice.slice(0,2)],
+        ...result.findings.slice(0,3).map(item => item.label), ...(result.safetyAdvice || []).slice(0,2)],
       note: "English rules · Kannada guidance pending review.",
     });
     setStatus("Checked locally. Nothing sent.");

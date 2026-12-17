@@ -19,12 +19,14 @@ const inter = Inter({
 });
 
 const kannada = Noto_Sans_Kannada({
+  preload: false,
   subsets: ["kannada"],
   variable: "--font-kannada",
   display: "swap",
 });
 
 const devanagari = Noto_Sans_Devanagari({
+  preload: false,
   subsets: ["devanagari"],
   variable: "--font-devanagari",
   display: "swap",

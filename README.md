@@ -1,9 +1,11 @@
-# CG Smart Shield — CyberScamDetection (V3.4)
+# CG Smart Shield — CyberScamDetection (V4.0)
 
-**Smart Protection 3.4.0** adds local link warnings, selected-message checks,
+**[CG Smart Shield 4.0](https://cg-shield.vercel.app/)** adds guided installation, a practice warning, experimental Gmail selection checks,
 Ask CG and the experimental Android CG Notification Shield. Start with
 [Download Centre](https://cg-shield.vercel.app/download), the [browser guide](browser-extension/README.md)
-or [Android setup](android/README.md). See [verification and limitations](docs/verification-v3.4.md).
+or [Android setup](android/README.md). See [verification and limitations](docs/V4.md),
+[model card](docs/model-card.md), [API](docs/api.md), [privacy](docs/security-privacy.md)
+and [store checklist](docs/distribution-v4.md).
 
 Before building the website from source, build Android as described below, then
 run `python tools/package_extension.py` at the repository root. The Download

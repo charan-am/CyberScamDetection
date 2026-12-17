@@ -30,6 +30,7 @@ const DYNAMIC_SCRIPT_PREFIX = "cg-site-";
 const LINK_GUARD_FILE = "content/link-guard.js";
 
 const SUPPORTED_SITE_ORIGINS = [
+  { origin: "https://mail.google.com", label: "Gmail (experimental)", adapter: "selected text check" },
   { origin: "https://web.whatsapp.com", label: "WhatsApp Web", adapter: "selected text check; optional session-only new-link check" },
   { origin: "https://messages.google.com", label: "Google Messages Web", adapter: "selected text check" },
 ];
@@ -597,8 +598,12 @@ async function handleMessage(message, sender, sendResponse) {
   }
 
   if (type === "CG_CHECK_LINK") {
-    const url = typeof message.url === "string" ? message.url.slice(0, 2000) : "";
+    const url = typeof message.url === "string" && message.url.length <= 4096 ? message.url : "";
     const result = serialiseUrlResult(analyseUrl(url));
+    if (!result.valid) Object.assign(result, {
+      warning: true, warningLevel: "unknown", statusLabel: "Address could not be checked.",
+      summary: "The address is malformed or too long. Verify the destination independently.",
+    });
     if (result.valid) enqueue(() => recordActivity("url", result));
     sendResponse({ ok: true, result });
     return;
@@ -703,7 +708,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 /* Lifecycle                                                           */
 /* ------------------------------------------------------------------ */
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({reason}) => {
+  if (reason === "install") chrome.tabs.create({url: chrome.runtime.getURL("welcome.html")});
   syncMenu();
   syncSiteScripts();
   try {

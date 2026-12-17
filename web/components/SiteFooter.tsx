@@ -24,7 +24,7 @@ export function SiteFooter() {
       </div>
       <div className="shell footer-note">
         <p>
-          AI CyberGuardian V3.4.0 · CG Smart Shield · Charan A M · MIT licence ·
+          AI CyberGuardian V4.0.0 · CG Smart Shield · Charan A M · MIT licence ·
           educational prototype. Not a bank, government or emergency service. A scan
           can be wrong in both directions; no result proves a message is safe.
         </p>

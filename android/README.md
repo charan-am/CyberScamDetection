@@ -1,6 +1,6 @@
 # AI CyberGuardian Android app
 
-## CG Notification Shield — experimental, 3.4.0 (7)
+## CG Notification Shield — experimental, 4.0.0 (8)
 
 Build locally with `powershell -ExecutionPolicy Bypass -File android\build_apk.ps1`
 from the project root. Install the debug build on your test device using
@@ -25,7 +25,7 @@ be incomplete or contain sensitive information. Device restrictions can prevent
 warnings. One high or two medium signals trigger a separate private warning,
 subject to dedupe and cooldown. View warning and Why flagged? show local advice;
 Dismiss removes only CG's warning. No original message goes into the actions.
-See [API 30 evidence and remaining tests](../docs/verification-v3.4.md).
+See [API 30 evidence and remaining tests](../docs/V4.md).
 
 Native Android client for the **Share & Analyze** workflow:
 

@@ -125,14 +125,14 @@ export function SentryWidget() {
     setError("");
     setInput("");
     setMessages((current) => [
-      ...current,
+      ...current.slice(-37),
       { id: makeId(), role: "user", text: question },
     ]);
     setBusy(true);
     try {
       const reply = await askAssistant(question);
       setMessages((current) => [
-        ...current,
+        ...current.slice(-37),
         { id: makeId(), role: "assistant", reply },
       ]);
     } catch (caught) {
@@ -229,9 +229,13 @@ export function SentryWidget() {
                 Never paste an OTP, PIN, CVV, card number or password.
               </p>
               <p className="sentry-lang-note">
-                Answers are written in English. The language menu is for the
-                awareness videos, including Kannada and Hindi.
+                Ask CG uses curated English answers. Sending a question shares it with our Vercel service.
               </p>
+              <details>
+                <summary>Offline steps · ಕನ್ನಡ (draft)</summary>
+                <p>Stop payments. Verify through the official app. Call 1930 in India if money has moved. Keep evidence.</p>
+                <p lang="kn">ಹಣ ಕಳುಹಿಸಬೇಡಿ. ಅಧಿಕೃತ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ. ಹಣ ಕಳೆದುಕೊಂಡರೆ 1930 ಗೆ ಕರೆ ಮಾಡಿ. ಸಾಕ್ಷ್ಯಗಳನ್ನು ಉಳಿಸಿ.</p>
+              </details>
             </div>
 
             {messages.length === 0 ? (

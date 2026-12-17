@@ -859,7 +859,8 @@ public final class LocalRules {
                     continue;
                 }
                 for (String token : label.split("[^a-z0-9]+")) {
-                    if (token.equals(brand)) {
+                    if (token.equals(brand) || (brand.length() >= 5
+                            && token.replace('0', 'o').replace('3', 'e').equals(brand))) {
                         return brand;
                     }
                 }

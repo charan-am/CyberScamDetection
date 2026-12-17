@@ -90,6 +90,15 @@ async function requestHostPermission(endpoint) {
   }
   const origin = `${new URL(endpoint).origin}/*`;
   try {
+    if (globalThis.browser?.runtime?.getURL("").startsWith("moz-extension:")) {
+      const api = globalThis.browser.permissions;
+      const request = {origins:[origin]};
+      if ("data_collection" in await api.getAll()) {
+        request.data_collection = ["personalCommunications", "websiteContent"];
+      }
+      return await api.request(request) ? {ok:true, origin}
+        : {ok:false, reason:"Permission declined. Nothing sent."};
+    }
     if (typeof permissions.contains === "function") {
       const already = await permissions.contains({ origins: [origin] });
       if (already) {

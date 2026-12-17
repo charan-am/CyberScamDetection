@@ -19,6 +19,7 @@ EXPECTED_FILES = {
     "analyzer.mjs",
     "hosted.mjs",
     "popup.html",
+    "welcome.html",
     "popup.js",
     "popup.css",
     "sidepanel.html",
@@ -35,7 +36,7 @@ EXPECTED_FILES = {
 
 
 def test_release_metadata_matches_artifacts():
-    assert RELEASE["version"] == "3.4.0"
+    assert RELEASE["version"] == "4.0.0"
     assert "developer preview" in RELEASE["releaseLabel"].lower()
     for key in ("chrome", "edge", "firefox", "brave", "android"):
         entry = RELEASE["artifacts"][key]
@@ -64,7 +65,7 @@ def test_chromium_zips_are_complete_install_only_packages():
             assert set(archive.namelist()) == EXPECTED_FILES
             manifest = json.loads(archive.read("manifest.json"))
         assert manifest["manifest_version"] == 3
-        assert manifest["version"] == "3.4.0"
+        assert manifest["version"] == "4.0.0"
         assert manifest["background"]["service_worker"] == "background.js"
         assert "side_panel" in manifest
         assert "sidePanel" in manifest["permissions"]
@@ -85,14 +86,14 @@ def test_firefox_zip_uses_firefox_manifest():
         assert set(archive.namelist()) == EXPECTED_FILES
         manifest = json.loads(archive.read("manifest.json"))
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "3.4.0"
+    assert manifest["version"] == "4.0.0"
     assert manifest["background"]["scripts"] == ["background.js"]
     assert manifest["background"]["type"] == "module"
     assert "service_worker" not in manifest["background"]
     assert "side_panel" not in manifest
     assert "sidePanel" not in manifest["permissions"]
     assert manifest["browser_specific_settings"]["gecko"]["id"]
-    assert manifest["browser_specific_settings"]["gecko"]["strict_min_version"] == "128.0"
+    assert manifest["browser_specific_settings"]["gecko"]["strict_min_version"] == "142.0"
 
 
 def test_android_apk_artifact_is_a_real_package():

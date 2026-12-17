@@ -26,7 +26,7 @@ def manifest() -> dict:
 @pytest.mark.integration
 def test_manifest_is_mv3_minimal_and_opt_in(manifest):
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "3.4.0"
+    assert manifest["version"] == "4.0.0"
     assert manifest["permissions"] == [
         "activeTab",
         "contextMenus",
@@ -242,9 +242,8 @@ def test_site_adapters_are_limited_to_supported_origins():
     assert '"messages.google.com"' in content
     assert "newLinkWatch: true" in content
     assert "newLinkWatch: false" in content
-    # Gmail is deliberately not implemented.
-    assert "mail.google.com" not in content
-    assert "mail.google.com" not in background
+    assert '"mail.google.com"' in content
+    assert '"https://mail.google.com"' in background
 
 
 @pytest.mark.integration

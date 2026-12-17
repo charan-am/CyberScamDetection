@@ -169,12 +169,21 @@ public final class MainActivity extends Activity {
             EditText question = new EditText(this);
             question.setHint("Describe a message or paste a web address");
             question.setSaveEnabled(false);
+            question.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            if (Build.VERSION.SDK_INT >= 26) {
+                question.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+                question.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+            }
             question.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
             new android.app.AlertDialog.Builder(this).setTitle("Ask CG · local rules")
                     .setMessage("Leave out names and codes. Nothing is sent.")
                     .setView(question).setNegativeButton("Cancel", null)
                     .setPositiveButton("Check", (dialog, which) -> {
                         String input = question.getText().toString().trim();
+                        if (input.isEmpty()) {
+                            android.widget.Toast.makeText(this, "Nothing checked. Enter text or a link.", android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
                         LocalRules.Result check = input.matches("(?i)https?://\\S+")
                                 ? LocalRules.checkUrl(input) : LocalRules.checkText(input);
                         StringBuilder advice = new StringBuilder(check.summary);
@@ -182,6 +191,7 @@ public final class MainActivity extends Activity {
                             if (!item.advice.isEmpty()) advice.append("\n\n").append(item.advice);
                         }
                         advice.append("\n\nVerify independently. Never share a PIN or OTP. For financial fraud in India call 1930.");
+                        advice.append("\n\nಕನ್ನಡ (draft): ಒಟಿಪಿ ಅಥವಾ ಪಿನ್ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ಹಣ ಕಳೆದುಕೊಂಡರೆ 1930 ಗೆ ಕರೆ ಮಾಡಿ.");
                         new android.app.AlertDialog.Builder(this).setTitle("Ask CG · next steps")
                                 .setMessage(advice).setPositiveButton("Close", null).show();
                     }).show();
@@ -518,9 +528,8 @@ public final class MainActivity extends Activity {
             value = "On for " + count + " approved app"
                     + (count == 1 ? "" : "s") + ". Local rules only; text is not stored.";
         }
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                != PackageManager.PERMISSION_GRANTED) {
+        android.app.NotificationManager manager = getSystemService(android.app.NotificationManager.class);
+        if (enabled && !manager.areNotificationsEnabled()) {
             value += " Android notifications are blocked, so no alert can appear.";
         }
         smartStatus.setText(value);
@@ -531,7 +540,12 @@ public final class MainActivity extends Activity {
     private boolean notificationAccessEnabled() {
         String flat = Settings.Secure.getString(
                 getContentResolver(), "enabled_notification_listeners");
-        return flat != null && flat.contains(getPackageName() + "/");
+        if (flat == null) return false;
+        android.content.ComponentName listener = new android.content.ComponentName(this, ScamNotificationListener.class);
+        for (String name : flat.split(":")) {
+            if (listener.equals(android.content.ComponentName.unflattenFromString(name))) return true;
+        }
+        return false;
     }
 
     private void openNotificationSettings() {

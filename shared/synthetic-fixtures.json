@@ -223,6 +223,12 @@
       "warning": true
     },
     {
+      "id": "numeric_lookalike",
+      "url": "https://ph0nepe.example/",
+      "expectCanonical": ["brand_lookalike"],
+      "warning": true
+    },
+    {
       "id": "official_bank",
       "url": "https://www.sbi.co.in/personal-banking",
       "expectCanonical": [],

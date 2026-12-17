@@ -176,7 +176,7 @@ function applyState() {
     ? "Protection is off"
     : state.paused
       ? "Protection is paused"
-      : "Protection is on";
+      : "Manual checks available";
   pauseProtection.textContent = state.paused ? "Resume" : "Pause";
   pauseProtection.disabled = !state.enabled;
   toggleProtection.textContent = state.enabled ? "Turn off" : "Turn on";
@@ -489,7 +489,7 @@ async function refreshProtectionInfo() {
 
 function tabProtected() {
   if (!currentTab || typeof currentTab.id !== "number") return false;
-  return Boolean(protectionInfo.sessionTabs[String(currentTab.id)]);
+  return protectionInfo.sessionTabs[String(currentTab.id)]?.origin === currentOrigin;
 }
 
 function siteProtected() {
@@ -501,6 +501,9 @@ function updateProtectionButtons() {
   const allowed = state.enabled && !state.paused;
   const protectedTab = tabProtected();
   const protectedSite = siteProtected();
+  if (allowed) protectionState.textContent = protectedSite
+    ? "Site approved · reload if needed"
+    : protectedTab ? "Protection active on this tab" : "Manual checks available";
 
   enableTabProtection.disabled = !checkable || !allowed || protectedTab || protectedSite;
   disableTabProtection.hidden = !protectedTab && !protectedSite;
@@ -514,7 +517,8 @@ function updateProtectionButtons() {
   disableSiteProtection.hidden = !protectedSite;
   disableSiteProtection.disabled = !protectedSite;
 
-  if (protectedTab || protectedSite) {
+  if (protectedSite) disableTabProtection.hidden = true;
+  else if (protectedTab) {
     disableTabProtection.hidden = false;
     disableTabProtection.disabled = false;
   }
@@ -920,7 +924,9 @@ openSettings.addEventListener("click", () => {
       "Open your browser's extension settings page to review site access.";
     return;
   }
-  chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
+  if (chrome.runtime.getURL("").startsWith("moz-extension:")) {
+    protectionStatus.textContent = "Open about:addons and choose Permissions for CG Shield.";
+  } else chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
 });
 
 clearAll.addEventListener("click", () => {

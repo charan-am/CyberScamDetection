@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "CG Shield - Smart Protection",
-  "version": "3.4.0",
-  "description": "Local rule-based protection for messages and links. Manual checks by default; optional link warnings and site adapters run only on pages you approve. Ask CG is curated guidance, not a generative AI model.",
+  "version": "4.0.0",
+  "description": "Check messages and links locally, get practical Ask CG guidance and enable optional link warnings on approved pages.",
   "minimum_chrome_version": "116",
   "action": {
     "default_title": "CG Shield - Smart Protection",

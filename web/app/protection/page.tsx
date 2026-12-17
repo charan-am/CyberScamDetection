@@ -93,7 +93,7 @@ export default function ProtectionPage() {
               For optional warnings, protect one tab or approve a site. Pause,
               turn off or remove site access from the popup.
             </li>
-            <li>Experimental: check selected text on approved WhatsApp Web and Google Messages pages. Live chats are unverified.</li>
+            <li>Experimental: check selected text on approved WhatsApp Web, Gmail and Google Messages pages. Signed-in accounts are unverified.</li>
             <li>Ask CG provides curated guidance offline. Optional hosted checks send only the reviewed text or question to your chosen service, including Vercel if selected.</li>
           </ul>
           <p className="small muted">

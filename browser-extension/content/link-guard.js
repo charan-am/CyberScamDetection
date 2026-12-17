@@ -34,6 +34,7 @@
   const CONTINUE_CONFIRM_MS = 7000;
 
   const SITE_ADAPTERS = {
+    "mail.google.com": { label: "Gmail (experimental)", channel: "email", newLinkWatch: false },
     "web.whatsapp.com": {
       label: "WhatsApp Web",
       channel: "whatsapp",
@@ -147,7 +148,7 @@
     }
   }
 
-  function showLinkWarning({ url, result, newTab }) {
+  function showLinkWarning({ url, result, newTab, demo = false }) {
     closeWarning({ restoreFocus: false });
     if (!document.documentElement) return;
 
@@ -216,7 +217,7 @@
     const title = makeEl(
       "h2",
       { margin: "0", fontSize: "19px", lineHeight: "1.25", color: "#12233f" },
-      "CG Shield link check",
+      demo ? "Practice only · no navigation" : "CG Shield link check",
     );
     title.id = "cg-warning-title";
     const subtitle = makeEl(
@@ -556,7 +557,7 @@
     }
 
     function focusable() {
-      return [goBack, why, askCg, leave, dismiss, continueBtn];
+      return [goBack, why, askCg, leave, dismiss, continueBtn].filter(button => button.isConnected);
     }
 
     function onKeydown(event) {
@@ -593,7 +594,7 @@
     leave.addEventListener("click", event => {
       if (event.isTrusted) location.replace("about:blank");
     });
-    primaryRow.appendChild(leave);
+    if (!demo) primaryRow.appendChild(leave);
     goBack.addEventListener("click", goBackNow);
     dismiss.addEventListener("click", goBackNow);
     askCg.addEventListener("click", () => {
@@ -605,7 +606,7 @@
       cleanup(true);
     });
 
-    sendMessage({
+    if (!demo) sendMessage({
       type: "CG_RECORD_ACTIVITY",
       kind: "warning",
       result: {
@@ -623,6 +624,7 @@
 
     continueBtn.addEventListener("click", event => {
       if (!event.isTrusted) return;
+      if (demo) return goBackNow();
       if (!confirming) {
         confirming = true;
         continueBtn.textContent = `Click again to continue to ${result.displayHost || "this site"} anyway`;
@@ -669,7 +671,7 @@
     if (anchor.hasAttribute("download")) return null;
     let parsed;
     try {
-      parsed = new URL(rawHref, location.href);
+      parsed = new URL(rawHref, anchor.baseURI);
     } catch {
       return null;
     }
@@ -708,10 +710,12 @@
     pendingChecks.set(url, pending);
 
     pending.then((response) => {
-      if (!isActive()) return;
+      if (!isActive() || !anchor.isConnected || resolveLink(anchor)?.href !== url) return;
       if (!response || response.ok !== true || !response.result) {
-        /* If the extension cannot answer, do not trap the user. */
-        navigate(url, newTab);
+        showLinkWarning({url, newTab, result: {
+          warningLevel: "unknown", displayHost: parsed.hostname,
+          statusLabel: "Check unavailable", summary: "No assessment was possible. Verify before continuing.",
+        }});
         return;
       }
       const result = response.result;
@@ -1315,6 +1319,16 @@
   }
 
   let generation = 0;
+  if (location.href === chrome.runtime.getURL("welcome.html")) {
+    document.querySelector("#practice").addEventListener("click", () => {
+      showLinkWarning({demo:true, result:{
+        displayHost:"bank-login.example", warningLevel:"high",
+        summary:"Practice example: a fake sign-in request. This is not a real destination.",
+        findings:[{label:"Imitation sign-in", detail:"A familiar name does not prove who operates the site."}],
+      }});
+    });
+    return;
+  }
   async function readStateAndApply() {
     const request = ++generation;
     const access = await sendMessage({ type: "CG_GUARD_ACCESS" });

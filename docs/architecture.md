@@ -1,6 +1,18 @@
 # Architecture
 
-## Smart Protection (3.4)
+## Smart Protection (4.0)
+
+```mermaid
+flowchart LR
+  Web[Next.js] -->|JSON allowlist| API[FastAPI on Vercel]
+  Web --> OCR[Browser OCR and QR]
+  API -->|English SMS| ML[Original classifier]
+  API --> Rules[Python rules and curated guidance]
+  Extension --> Local[JS rules and curated guidance]
+  Android --> Device[LocalRules and opt-in notification listener]
+  Extension -->|review and consent| API
+  Android -->|manual submission only| API
+```
 
 The versioned `shared/protection-rules.v1.json` contract and synthetic fixtures
 connect Python indicators/URLs, the MV3 analyzer and Android LocalRules. They
@@ -13,7 +25,7 @@ its origin and approval with the worker before installing handlers. Ask CG
 loads separately and retrieves curated entries locally. On Android a system-bound
 listener filters packages, previews and duplicates before warning. Pending
 intents carry rule IDs; the exported share activity never receives notification text.
-See [runtime evidence](verification-v3.4.md).
+See [runtime evidence](V4.md).
 
 ## Layers
 

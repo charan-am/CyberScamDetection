@@ -70,14 +70,14 @@ Write-Host "2/7 Linking resources and generating R.java"
     --java $GenDir `
     --min-sdk-version 24 `
     --target-sdk-version 35 `
-    --version-code 7 `
-    --version-name "3.4.0" `
+    --version-code 8 `
+    --version-name "4.0.0" `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 Write-Host "3/7 Compiling Java sources"
 $sources = @(Get-ChildItem -Recurse -Filter *.java -Path (Join-Path $AppRoot "src\main\java"), $GenDir | Select-Object -ExpandProperty FullName)
-$javacArgs = @("--release", "17", "-classpath", $AndroidJar, "-d", $ClassesDir) + $sources
+$javacArgs = @("-encoding", "UTF-8", "--release", "17", "-classpath", $AndroidJar, "-d", $ClassesDir) + $sources
 & javac $javacArgs
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 

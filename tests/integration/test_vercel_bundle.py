@@ -198,7 +198,7 @@ def test_qr_payload_validation() -> None:
 
 def test_version_bumped_everywhere_for_web_and_api() -> None:
     web = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))
-    assert web["version"] == "3.4.0"
+    assert web["version"] == "4.0.0"
     manifest = json.loads((ROOT / "browser-extension" / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["version"] == web["version"]
     python_version = re.search(

@@ -78,8 +78,8 @@ def test_manifest_accepts_text_and_image_shares():
 @pytest.mark.integration
 def test_version_and_label_are_v34():
     gradle = (ANDROID / "app" / "build.gradle.kts").read_text(encoding="utf-8")
-    assert 'versionName = "3.4.0"' in gradle
-    assert "versionCode = 7" in gradle
+    assert 'versionName = "4.0.0"' in gradle
+    assert "versionCode = 8" in gradle
     strings = STRINGS.read_text(encoding="utf-8")
     assert "CG Smart Shield" in strings
     assert "CG Notification Shield" in strings
@@ -103,8 +103,8 @@ def test_version_and_label_are_v34():
     }
     assert keys_en == keys_kn
     script = (ANDROID / "build_apk.ps1").read_text(encoding="utf-8")
-    assert "--version-code 7" in script
-    assert '--version-name "3.4.0"' in script
+    assert "--version-code 8" in script
+    assert '--version-name "4.0.0"' in script
 
 
 @pytest.mark.integration
@@ -341,7 +341,7 @@ def test_offline_rules_and_shield_policy_smoke_run_on_the_jvm():
         )
         assert fixtures.returncode == 0, fixtures.stdout + fixtures.stderr
         assert "SHARED RULE FIXTURES OK" in fixtures.stdout
-        assert "27 text, 8 url" in fixtures.stdout
+        assert "27 text, 9 url" in fixtures.stdout
 
         shield = subprocess.run(
             ["java", "-cp", build, "com.charanam.cyberscamdetection.NotificationShieldSmoke"],

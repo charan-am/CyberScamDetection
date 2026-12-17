@@ -39,7 +39,14 @@ def check(p, root):
         route.fulfill(content_type="text/html", body=FIXTURE)
 
     ctx.route("https://**/*", fixture)
-    popup = ctx.pages[0]
+    welcome = next((page for page in ctx.pages if page.url.endswith("/welcome.html")), None)
+    if not welcome:
+        welcome = ctx.wait_for_event("page", predicate=lambda page: page.url.endswith("/welcome.html"))
+    welcome.click("#practice")
+    expect(welcome.locator("#cg-shield-warning-host")).to_be_visible()
+    welcome.keyboard.press("Escape")
+    expect(welcome.locator("#cg-shield-warning-host")).to_have_count(0)
+    popup = ctx.new_page()
     popup.goto(prefix + "/popup.html")
     expect(popup.locator("#tab-site")).not_to_contain_text("Reading")
     print("Popup navigation ms", popup.evaluate("performance.getEntriesByType('navigation')[0].loadEventEnd"))
@@ -49,7 +56,7 @@ def check(p, root):
     popup.click("#check-message")
     expect(popup.locator("#result-summary")).to_contain_text("Suspicious")
     expect(popup.locator("#stat-suspicious")).to_have_text("1")
-    popup.screenshot(path="verification/v34-popup.png", full_page=True)
+    popup.screenshot(path="verification/v4-popup.png", full_page=True)
     popup.click("#clear-activity")
     expect(popup.locator("#stat-scans")).to_have_text("0")
     popup.click("#clear-all")
@@ -60,7 +67,7 @@ def check(p, root):
     popup.click("#pause-protection")
     expect(popup.locator("#protection-state")).to_contain_text("paused")
     popup.click("#pause-protection")
-    expect(popup.locator("#protection-state")).to_contain_text("on")
+    expect(popup.locator("#protection-state")).to_contain_text("Manual")
     popup.click("#toggle-protection")
     expect(popup.locator("#check-message")).to_be_disabled()
     popup.click("#toggle-protection")
@@ -77,7 +84,7 @@ def check(p, root):
     panel.fill("#assistant-question", "Please share your OTP now")
     panel.get_by_text("Check typed message", exact=False).click()
     expect(panel.locator("#messages .assistant").last).to_contain_text("Suspicious")
-    panel.screenshot(path="verification/v34-assistant.png", full_page=True)
+    panel.screenshot(path="verification/v4-assistant.png", full_page=True)
     panel.click("#assistant-clear")
     expect(panel.locator("#messages")).to_be_empty()
     ctx.set_offline(False)
@@ -89,7 +96,7 @@ def check(p, root):
     # A separate fixture-only copy simulates already granted access, never shipped.
     manifest = ext / "manifest.json"
     data = json.loads(manifest.read_text())
-    data["host_permissions"] = ["https://web.whatsapp.com/*", "https://messages.google.com/*"]
+    data["host_permissions"] = ["https://web.whatsapp.com/*", "https://messages.google.com/*", "https://mail.google.com/*"]
     manifest.write_text(json.dumps(data))
     ctx = launch(p, root / "fixtures", ext)
     ctx.set_default_timeout(5000)
@@ -97,7 +104,7 @@ def check(p, root):
     worker = next(iter(ctx.service_workers), None) or ctx.wait_for_event("serviceworker")
     popup = ctx.pages[0]
     popup.goto(worker.url.rsplit("/", 1)[0] + "/popup.html")
-    for host in ["web.whatsapp.com", "messages.google.com"]:
+    for host in ["web.whatsapp.com", "messages.google.com", "mail.google.com"]:
         origin = "https://" + host
         site = ctx.new_page()
         site.goto(origin + "/fixture")
@@ -138,6 +145,7 @@ def check(p, root):
             site.keyboard.press("Enter")
             site.wait_for_url("https://sbi-kyc.example/login")
             assert requests[-1] == site.url
+            requests.clear()  # the confirmed synthetic navigation ends this case
         popup.evaluate("()=>chrome.storage.local.set({siteOrigins:[]})")
         expect(site.locator("#cg-shield-selection-host")).to_have_count(0)
         wait_registration(popup, 0)

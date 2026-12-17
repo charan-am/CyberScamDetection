@@ -76,7 +76,10 @@ async function forward(
   );
   if (!allowed) return notFound();
 
-  if (!/^https?:\/\//i.test(BACKEND)) {
+  const service = URL.canParse(BACKEND) ? new URL(BACKEND) : null;
+  if (!service || service.username || service.password || service.search || service.hash ||
+      (service.protocol !== "https:" && !(service.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(service.hostname)))) {
     return NextResponse.json(
       { detail: "The analysis service is not configured." },
       { status: 503 },
@@ -87,18 +90,31 @@ async function forward(
   if (method === "POST") {
     if (!request) return notFound();
     const type = request.headers.get("content-type") || "";
-    if (!type.toLowerCase().startsWith("application/json")) {
+    if (type.split(";")[0].trim().toLowerCase() !== "application/json") {
       return NextResponse.json(
         { detail: "Expected a JSON request." },
         { status: 415 },
       );
     }
-    body = await request.text();
-    if (new TextEncoder().encode(body).byteLength > MAX_BODY_BYTES) {
-      return NextResponse.json(
-        { detail: "The request is too large." },
-        { status: 413 },
-      );
+    const reader = request.body?.getReader();
+    if (!reader) return NextResponse.json({ detail: "Missing body." }, { status: 400 });
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let bytes = 0;
+    body = "";
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > MAX_BODY_BYTES) {
+          await reader.cancel();
+          return NextResponse.json({ detail: "The request is too large." }, { status: 413 });
+        }
+        body += decoder.decode(value, { stream: true });
+      }
+      body += decoder.decode();
+    } catch {
+      return NextResponse.json({ detail: "Invalid request body." }, { status: 400 });
     }
   }
 
@@ -114,7 +130,7 @@ async function forward(
       body,
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(request ? [request.signal] : [])]),
     });
   } catch {
     return NextResponse.json(
@@ -123,7 +139,11 @@ async function forward(
     );
   }
 
-  const payload = await upstream.text();
+  if (upstream.status >= 300 && upstream.status < 400) {
+    return NextResponse.json({ detail: "Unexpected service redirect." }, { status: 502 });
+  }
+  const payload = await upstream.text().catch(() => "");
+  if (!payload) return NextResponse.json({ detail: "Incomplete response." }, { status: 502 });
   const headers = new Headers({
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",

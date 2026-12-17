@@ -17,6 +17,8 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import os
+import subprocess
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -38,6 +40,7 @@ FILES = (
     "analyzer.mjs",
     "hosted.mjs",
     "popup.html",
+    "welcome.html",
     "popup.js",
     "popup.css",
     "sidepanel.html",
@@ -110,6 +113,15 @@ def package() -> Path:
         raise SystemExit(
             f"Debug APK not found at {APK}. Run android\\build_apk.ps1 first."
         )
+    sdk = Path(os.getenv("ANDROID_SDK_ROOT") or os.getenv("ANDROID_HOME")
+               or Path.home() / "AppData/Local/Android/Sdk")
+    tools = sdk / "build-tools/35.0.0"
+    subprocess.run([str(tools / "apksigner.bat"), "verify", str(APK)], check=True)
+    badging = subprocess.check_output([tools / "aapt2.exe", "dump", "badging", APK])
+    package_line = badging.splitlines()[0].decode()
+    if ("name='com.charanam.cyberscamdetection'" not in package_line
+            or f"versionName='{version}'" not in package_line or "versionCode='8'" not in package_line):
+        raise SystemExit("APK identity/version mismatch; rebuild before publishing")
     apk_out = OUT / "cyberguardian-android.apk"
     shutil.copyfile(APK, apk_out)
     artifacts["android"] = {

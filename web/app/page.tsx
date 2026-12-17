@@ -219,9 +219,9 @@ export default function HomePage() {
           <p className="eyebrow">Protection where you already read messages</p>
           <h2 id="protection-home-title">One Android app, one browser check</h2>
           <p>
-            Both tools are user-triggered. Neither reads your inbox, contacts or
-            browsing history, and neither sends private content without your explicit
-            review and consent.
+            Start with manual checks. Optional local warnings work on approved
+            browser pages and new Android notification previews. Hosted checks
+            require your review and consent.
           </p>
         </div>
         <div className="protection-grid">

@@ -7,7 +7,7 @@
  * extension and the site give consistent guidance.
  */
 
-const KNOWLEDGE_VERSION = "3.4.0";
+const KNOWLEDGE_VERSION = "4.0.0";
 const MAX_QUESTION_CHARS = 1000;
 
 const OFFICIAL_LINKS = [

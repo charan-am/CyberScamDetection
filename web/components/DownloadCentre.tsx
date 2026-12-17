@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlatformIcon, type PlatformId } from "./PlatformIcon";
 import releaseJson from "@/public/downloads/release.json";
 
@@ -48,13 +48,13 @@ const PLATFORMS: PlatformCard[] = [
     ],
     permissions: [
       "Install-time: activeTab, contextMenus, storage, scripting, sidePanel.",
-      "Optional host access: requested only after you click a protection button for a tab or a site.",
+      "Optional host access: requested for a tab, approved site or hosted service you select.",
       "No history, cookie, password, clipboard polling or always-on page access.",
     ],
     privacy:
       "Manual checks run locally and need no network. Optional hosted checks send only the reviewed text or question, after you tick consent, to the HTTPS endpoint you choose (including Vercel if you select the project service).",
     releaseNotes: [
-      "Version 3.4.0: local rule engine aligned across extension, Android and Python.",
+      "Version 4.0.0: local rule engine aligned across extension, Android and Python.",
       "Optional per-tab and per-site link warnings; warning shows risk level, reasons and Ask CG.",
       "Ask CG curated guidance in a side panel (or separate window fallback).",
       "Protection dashboard with local-only counters and one-click clear.",
@@ -82,7 +82,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Same as Chrome: local by default, no silent collection, hosted checks only after explicit consent and only for the reviewed text or question.",
     releaseNotes: [
-      "Version 3.4.0 shares the Chrome build and behaviour.",
+      "Version 4.0.0 shares the Chrome build and behaviour.",
       "Side panel is supported in current Edge; if unavailable, Ask CG opens in a separate window.",
     ],
   },
@@ -91,7 +91,7 @@ const PLATFORMS: PlatformCard[] = [
     icon: "firefox",
     name: "CG Shield for Firefox",
     artifact: "firefox",
-    compatibility: "Mozilla Firefox 128+ on desktop (experimental).",
+    compatibility: "Mozilla Firefox 142+ on desktop (experimental).",
     storeStatus: "Developer Preview - unsigned temporary add-on. Not published on Firefox Add-ons (AMO).",
     extraNote:
       "Firefox requires temporary loading for unsigned builds and removes it when Firefox restarts. The side panel API is not available, so Ask CG opens in a separate window.",
@@ -104,12 +104,12 @@ const PLATFORMS: PlatformCard[] = [
     permissions: [
       "Install-time: activeTab, contextMenus, storage, scripting (no sidePanel).",
       "Optional host access requested only after you approve a tab or site.",
-      "Temporary installation requires no signing key and bypasses no browser security.",
+      "Hosted checks also require Firefox data-sharing permission for communications and web content.",
     ],
     privacy:
       "Local by default. Hosted checks require an explicit HTTPS endpoint and consent; only the reviewed text or question is sent.",
     releaseNotes: [
-      "Version 3.4.0 uses a Firefox Manifest V3 event-page background with the same local rules.",
+      "Version 4.0.0 uses a Firefox Manifest V3 event-page background with the same local rules.",
       "Runtime behaviour on Firefox is not yet live-tested in this release; treat it as experimental.",
     ],
   },
@@ -119,7 +119,7 @@ const PLATFORMS: PlatformCard[] = [
     name: "CG Shield for Brave",
     artifact: "brave",
     compatibility: "Brave 1.58+ on desktop (Chromium 116+).",
-    storeStatus: "Developer Preview - manual installation. Not in the Brave Store.",
+    storeStatus: "Experimental · manual installation only. Not listed in a store.",
     extraNote: "Same Chromium package as Chrome, packaged separately for a clear download name.",
     instructions: [
       "Download the ZIP and extract it to a folder.",
@@ -135,7 +135,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Local by default; no silent collection. Hosted analysis is opt-in and sends only what you review.",
     releaseNotes: [
-      "Version 3.4.0 shares the Chrome build and behaviour.",
+      "Version 4.0.0 shares the Chrome build and behaviour.",
       "Brave Shields and this extension are independent; no Brave-specific data is accessed.",
     ],
   },
@@ -145,7 +145,7 @@ const PLATFORMS: PlatformCard[] = [
     name: "CG Shield for Opera",
     artifact: "chrome",
     compatibility: "Opera 102+ on desktop (Chromium 116+) where Chrome extensions are supported.",
-    storeStatus: "Developer Preview - manual installation using the Chromium package. Not in Opera Add-ons.",
+    storeStatus: "Experimental · Chromium package. Not in Opera Add-ons.",
     extraNote: "Opera reuses the Chrome ZIP rather than duplicating the same bytes under another filename.",
     instructions: [
       "Download the Chrome ZIP and extract it to a folder.",
@@ -161,7 +161,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Local by default; hosted checks only after explicit consent for the reviewed text or question.",
     releaseNotes: [
-      "Version 3.4.0 uses the same Chromium build as Chrome and Edge.",
+      "Version 4.0.0 uses the same Chromium build as Chrome and Edge.",
       "If Opera does not expose the side panel API, Ask CG falls back to a separate window.",
     ],
   },
@@ -176,7 +176,7 @@ const PLATFORMS: PlatformCard[] = [
       "Experimental: CG Notification Shield checks new notifications from apps you explicitly approve, using local rules only. It is off by default.",
     instructions: [
       "Download the APK, or install it with: adb install -r cyberguardian-android.apk",
-      "On a phone, allow Install unknown apps for the file manager or browser you use, then open the APK.",
+      "Verify the hash. If permitted, allow Install unknown apps for your installer, open the APK, then revoke installer access. Keep Play Protect on.",
       "Share a message or screenshot into CG Smart Shield to use Share & Analyze offline.",
       "For Notification Shield: open the app, read the onboarding, allow notification access in Android Settings, enable the shield and pick apps individually. Allow warning notifications if prompted.",
     ],
@@ -188,7 +188,7 @@ const PLATFORMS: PlatformCard[] = [
     privacy:
       "Share & Analyze and Notification Shield analyse locally. Notification content is never persisted, logged, uploaded or sent to telemetry. Hosted analysis happens only after you confirm the preview.",
     releaseNotes: [
-      "Version 3.4.0: CG Notification Shield (experimental) with opt-in onboarding and per-app toggles.",
+      "Version 4.0.0: CG Notification Shield (experimental) with opt-in onboarding and per-app toggles.",
       "Warning notification has a private lock-screen version without message, OTP, account or sender previews.",
       "Local rules aligned with the browser extension and Python API (cg-local-rules-1.1.0).",
       "Share & Analyze preserved, including local preview and redaction.",
@@ -219,7 +219,96 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
+const addresses = {
+  chrome: "chrome://extensions", edge: "edge://extensions", brave: "brave://extensions",
+  opera: "opera://extensions", firefox: "about:debugging#/runtime/this-firefox", android: "",
+};
+
+function SetupGuide({platform, close, downloaded}: {
+  platform: PlatformCard; close: () => void; downloaded: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [step, setStep] = useState(downloaded && platform.id !== "android" ? 1 : 0);
+  const [play, setPlay] = useState(false);
+  const [copied, setCopied] = useState("");
+  const id = platform.id;
+  const address = addresses[id];
+  const file = RELEASE.artifacts[platform.artifact].file;
+  const chromium = id !== "android" && id !== "firefox";
+  const steps = chromium ? [
+    `Download ${file}. Find it in Downloads.`,
+    "Right-click the ZIP and select Extract All, then Extract. On Mac, double-click it. On Linux, choose Extract Here.",
+    `Open a new tab. Paste ${address} into the address bar and press Enter.`,
+    "Turn on Developer mode. If your organisation manages this setting, ask its administrator.",
+    "Select Load unpacked.",
+    "Choose the extracted folder containing manifest.json. Keep this folder in place while CG Shield is installed.",
+    "Open the extensions menu on the toolbar. Pin CG Shield or choose Show in toolbar.",
+    "Open CG Shield. Paste “Please share your OTP now” and choose Check message. Look for the OTP warning.",
+  ] : platform.instructions;
+  const image = chromium ? ({3:"mode",4:"load",7:"check"} as Record<number,string>)[step] : "";
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  useEffect(() => {
+    if (!play) return;
+    const timer = window.setTimeout(() => {
+      if (step < steps.length - 1) setStep(step + 1);
+      else setPlay(false);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [play, step, steps.length]);
+  function move(next: number) {
+    setPlay(false);
+    setStep(next);
+    setCopied("");
+  }
+  return (
+    <dialog className="setup" ref={dialog} onClose={close} aria-labelledby="setup-name">
+      <div className="setup-row">
+        <h2 id="setup-name">{platform.name}</h2>
+        <button className="btn" onClick={() => dialog.current?.close()}>Close</button>
+      </div>
+      <p>{downloaded ? "Download requested. " : ""}Installation is manual. This website cannot check installation status.</p>
+      <div className="setup-row">
+        <strong>Step {step + 1} of {steps.length}</strong>
+        <button className="btn" onClick={() => {
+          if (!play && step === steps.length - 1) setStep(0);
+          setPlay(!play);
+        }}>{play ? "Pause demo" : "Play walkthrough"}</button>
+      </div>
+      <progress aria-label="Installation steps" value={step+1} max={steps.length} />
+      <div aria-live="polite" aria-atomic="true" className="setup-instruction" key={step}>
+        <p>{steps[step]}</p>
+        {step === 0 && <a className="btn btn-primary" href={`/downloads/${file}`} download={file}
+          onClick={() => move(1)}>Download {id === "android" ? "APK" : "ZIP"}</a>}
+        {image && <figure><img src={`/setup/${image}.webp`} alt={`Chrome example: ${steps[step]}`} />
+          <figcaption>Chrome example · other browsers may differ</figcaption></figure>}
+        {address && step === (chromium ? 2 : 1) && <>
+          <code>{address}</code>{" "}
+          <button className="btn" onClick={async () => {
+            setPlay(false);
+            try { await navigator.clipboard.writeText(address); setCopied("Address copied."); }
+            catch { setCopied("Select and copy the address above manually."); }
+          }}>Copy address</button> <span role="status">{copied}</span>
+        </>}
+      </div>
+      <div className="setup-row">
+        <button className="btn" disabled={!step} onClick={() => move(step-1)}>Back</button>
+        <button className="btn btn-primary" onClick={() => step+1 === steps.length ? dialog.current?.close() : move(step+1)}>
+          {step+1 === steps.length ? "Finish guide" : "Next step"}
+        </button>
+      </div>
+      <details><summary>Need help? See all steps</summary>
+        <ol>{steps.map(s => <li key={s}>{s}</li>)}</ol>
+        {id === "android" ? "If installation is blocked, check your device policy. Do not disable Play Protect. Revoke installer permission afterwards."
+          : "Missing manifest? Extract first and open the inner folder. Keep the folder. If a browser policy blocks loading, ask the administrator. Never disable security tools."}
+      </details>
+    </dialog>
+  );
+}
+
 export function DownloadCentre() {
+  const [guide, setGuide] = useState<{platform:PlatformCard; downloaded:boolean} | null>(null);
   const [detected, setDetected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -227,6 +316,7 @@ export function DownloadCentre() {
       brave?: { isBrave?: () => Promise<boolean> };
     };
     const ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod|Mobile.*Safari/i.test(ua) && !/Android/i.test(ua)) return;
     if (/Android/i.test(ua)) {
       setDetected("android");
       return;
@@ -256,30 +346,27 @@ export function DownloadCentre() {
 
   return (
     <div className="download-centre">
+      {guide && <SetupGuide {...guide} close={() => setGuide(null)} />}
       <div className="section-head">
         <p className="eyebrow">Download Centre</p>
         <h1 style={{ margin: 0, fontSize: "clamp(1.7rem, 3.4vw, 2.4rem)" }}>
           Get protected where you already read messages
         </h1>
         <p>
-          CyberGuardian works at browser and phone level, not only as a text box.
-          Check messages and links while you browse, get a clear warning before an
-          unexpected link opens, and see why it was flagged. Every package here is a
-          developer preview with manual installation - nothing is in a browser or app
-          store yet.
+          Check messages and links locally. These developer previews require manual
+          installation. No browser or app store listing is available yet.
         </p>
       </div>
 
-      <div className="callout warn" role="status" aria-live="polite">
+      <div className="callout good" role="status" aria-live="polite">
         <strong>
           {recommended
             ? `Recommended for your device: ${DETECTED_LABELS[recommended] || recommended}`
             : "Choose your platform"}
         </strong>
         <p>
-          {recommended
-            ? "The matching card is highlighted below. Other platforms stay available if you use more than one device or browser."
-            : "We could not detect your browser reliably, so all platforms are shown in full below."}
+          {recommended ? <a href={`#download-${recommended}`}>Jump to your download and installation guide</a>
+            : "Choose your browser or Android below."}
         </p>
       </div>
 
@@ -298,7 +385,7 @@ export function DownloadCentre() {
               <div className="download-card-head">
                 <PlatformIcon id={platform.icon} size={38} />
                 <div>
-                  <h3 id={`download-${platform.id}-title`}>{platform.name}</h3>
+                  <h2 id={`download-${platform.id}-title`}>{platform.name}</h2>
                   <p className="download-meta">
                     Version {RELEASE.version} &middot; {formatBytes(artifact.bytes)}
                   </p>
@@ -306,32 +393,27 @@ export function DownloadCentre() {
               </div>
 
               {isRecommended && <span className="download-badge">Recommended for you</span>}
-              <span className="download-badge muted-badge">Developer Preview</span>
 
               <p className="download-compat">{platform.compatibility}</p>
               <p className="download-store">{platform.storeStatus}</p>
-              {platform.extraNote && <p className="download-note">{platform.extraNote}</p>}
 
               <a
                 className="btn btn-primary download-btn"
                 href={href}
                 download={artifact.file}
+                aria-label={`Download ${platform.name}`}
+                onClick={() => setGuide({platform,downloaded:true})}
               >
                 {platform.id === "android" ? "Download APK" : "Download ZIP"}
               </a>
 
-              <p className="download-hash" title={artifact.sha256}>
-                <span>SHA-256</span>
-                <code>{artifact.sha256}</code>
-              </p>
+              <button className="btn" onClick={() => setGuide({platform,downloaded:false})}>
+                Installation guide
+              </button>
 
               <details className="download-details">
-                <summary>Installation instructions</summary>
-                <ol>
-                  {platform.instructions.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
+                <summary>Verify SHA-256</summary>
+                <p className="download-hash"><code>{artifact.sha256}</code></p>
               </details>
 
               <details className="download-details">
@@ -350,7 +432,9 @@ export function DownloadCentre() {
 
               <details className="download-details">
                 <summary>Release notes</summary>
+                {platform.extraNote && <p>{platform.extraNote}</p>}
                 <ul>
+                  <li>{platform.id === "android" ? "More precise notification access status and private Ask CG input." : "First-run practice warning, improved look-alike checks and experimental Gmail support."}</li>
                   {platform.releaseNotes.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
@@ -389,8 +473,8 @@ export function DownloadCentre() {
           </ol>
           <p className="small muted">
             Supported adapters: WhatsApp Web selected-text checks and an optional
-            session-only new-link watch; Google Messages Web selected-text checks. Gmail
-            is not supported yet. Live chat behaviour is experimental and not verified
+            session-only new-link watch; Google Messages Web and Gmail selected-text checks.
+            Live messaging behaviour is experimental and not verified
             against a signed-in account in this release.
           </p>
         </div>

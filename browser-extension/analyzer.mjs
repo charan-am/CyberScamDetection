@@ -316,7 +316,8 @@ function brandLabelMentions(host, registeredDomain) {
     if (registeredFirst === brand) continue;
     for (const label of labels) {
       const tokens = label.split(/[^a-z0-9]+/).filter(Boolean);
-      if (tokens.includes(brand)) {
+      if (tokens.includes(brand) || (brand.length >= 5 &&
+          tokens.some(token => token.replaceAll("0", "o").replaceAll("3", "e") === brand))) {
         return brand;
       }
     }
