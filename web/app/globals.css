@@ -2692,6 +2692,16 @@ html[data-reduced-motion="true"] *::after {
 }
 
 /* Download Centre (V3.4) */
+.home .section, .download-centre > section {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 560px;
+}
+.home .video-topic, .home .eyebrow { color: #086d88; }
+.callout p a:not(.btn), .download-centre p a:not(.btn) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.download-details summary { min-height: 44px; }
 .nav a.nav-cta {
   background: var(--blue);
   color: #ffffff;

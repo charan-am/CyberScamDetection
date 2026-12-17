@@ -401,7 +401,7 @@ export function DownloadCentre() {
                 className="btn btn-primary download-btn"
                 href={href}
                 download={artifact.file}
-                aria-label={`Download ${platform.name}`}
+                aria-label={`Download ${platform.id === "android" ? "APK" : "ZIP"} for ${platform.name}`}
                 onClick={() => setGuide({platform,downloaded:true})}
               >
                 {platform.id === "android" ? "Download APK" : "Download ZIP"}

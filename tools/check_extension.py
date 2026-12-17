@@ -52,6 +52,13 @@ def check(p, root):
     print("Popup navigation ms", popup.evaluate("performance.getEntriesByType('navigation')[0].loadEventEnd"))
     print(popup.evaluate("navigator.userAgent"))
     assert not popup.evaluate("async()=> (await chrome.permissions.getAll()).origins.length")
+    metrics = ctx.new_cdp_session(popup)
+    metrics.send("Performance.enable")
+
+    def sample():
+        return {item["name"]: item["value"] for item in metrics.send("Performance.getMetrics")["metrics"]}
+
+    initial = sample()
     popup.fill("#message-text", "Please share your OTP now")
     popup.click("#check-message")
     expect(popup.locator("#result-summary")).to_contain_text("Suspicious")
@@ -63,6 +70,10 @@ def check(p, root):
     popup.fill("#message-text", "https://sbi-kyc.example/login")
     popup.click("#check-message")
     expect(popup.locator("#finding-list")).to_contain_text("sbi")
+    final = sample()
+    print("Two popup checks including automation and screenshot:",
+          round((final["TaskDuration"] - initial["TaskDuration"]) * 1000, 2),
+          "ms main-thread tasks;", int(final["JSHeapUsedSize"]), "bytes JS heap")
     assert "#" not in popup.url
     popup.click("#pause-protection")
     expect(popup.locator("#protection-state")).to_contain_text("paused")
@@ -116,6 +127,18 @@ def check(p, root):
         wait_registration(popup, 1)
         site.bring_to_front()
         site.reload()
+        if host != "web.whatsapp.com":
+            site.emulate_media(color_scheme="dark")
+            site.add_style_tag(content="body { color: white; background: #151515 }")
+            site.evaluate("""() => {
+                const p = document.querySelector('p');
+                const article = document.createElement('article');
+                const span = document.createElement('span');
+                span.textContent = p.textContent;
+                p.replaceChildren(span);
+                p.replaceWith(article);
+                article.append(p);
+            }""")
         site.locator("p").select_text()
         site.evaluate("document.dispatchEvent(new MouseEvent('mouseup'))")
         expect(site.locator("#cg-shield-selection-host")).to_be_visible()
@@ -136,6 +159,18 @@ def check(p, root):
         site.keyboard.press("Escape")
         expect(warning).to_have_count(0)
         assert all(url.endswith("/fixture") for url in requests)
+        if host == "mail.google.com":
+            site.locator("a").first.click()
+            expect(warning).to_be_visible()
+            site.keyboard.press("Tab")
+            site.keyboard.press("Tab")
+            with ctx.expect_page() as opened:
+                site.keyboard.press("Enter")
+            assistant = opened.value
+            expect(assistant.locator("#assistant-status")).to_contain_text("Answered locally")
+            assert "sbi-kyc" not in assistant.url
+            assistant.close()
+            site.bring_to_front()
         if host.startswith("messages"):
             site.locator("a").first.click()
             expect(warning).to_be_visible()
@@ -164,5 +199,6 @@ def wait_registration(page, count):
 
 
 if __name__ == "__main__":
+    Path("verification").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder, sync_playwright() as driver:
         check(driver, Path(folder))
