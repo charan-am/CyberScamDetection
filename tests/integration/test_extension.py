@@ -176,6 +176,85 @@ def test_local_rule_surface_has_no_network_or_injection():
 
 
 @pytest.mark.integration
+def test_popup_is_compact_with_three_actions_and_collapsed_settings():
+    html = (EXT / "popup.html").read_text(encoding="utf-8")
+    css = (EXT / "popup.css").read_text(encoding="utf-8")
+    js = (EXT / "popup.js").read_text(encoding="utf-8")
+
+    # Compact 400px popup. Do not clamp body width to 100vw: Chrome sizes an
+    # action popup from its content, and a viewport clamp pins it to the small
+    # initial window (~194px) instead of letting it grow to 400px.
+    assert "width: 400px;" in css
+    assert "max-width: 100vw" not in css
+    assert "[hidden]" in css and "display: none !important" in css
+
+    # Primary actions in order: Scan Current Link, Analyse Selected Text, Ask CG.
+    for element_id, label in (
+        ("check-url", "Scan Current Link"),
+        ("check-selection", "Analyse Selected Text"),
+        ("open-assistant", "Ask CG"),
+    ):
+        assert f'id="{element_id}"' in html
+        assert label in html
+    assert (
+        html.index('id="check-url"')
+        < html.index('id="check-selection"')
+        < html.index('id="open-assistant"')
+    )
+
+    # Result cards are hidden until a check runs; no placeholder result cards.
+    assert '<section id="result" class="result" aria-live="polite" hidden>' in html
+    assert '<section id="hosted-result" class="result" aria-live="polite" hidden>' in html
+    assert '<details id="manual" class="drawer">' in html
+
+    # Advanced protection controls are collapsed inside the Settings drawer.
+    settings_start = html.index('<details id="preferences" class="drawer settings">')
+    assert "<details id=\"preferences\" class=\"drawer settings\">" in html
+    assert "open" not in html[settings_start : settings_start + len('<details id="preferences" class="drawer settings">')]
+    for element_id in (
+        "pause-protection",
+        "toggle-protection",
+        "enable-tab-protection",
+        "enable-site-protection",
+        "stat-scans",
+        "hosted-panel",
+        "hosted-endpoint",
+        "hosted-consent",
+    ):
+        assert html.index(f'id="{element_id}"') > settings_start, element_id
+
+    # Accurate semantic protection status and no placeholder scan output.
+    assert 'id="protection-state" role="status"' in html
+    assert "setProtectionState" in js
+    assert 'protectionBar.dataset.state' in js
+    assert "Paste a message or link first." in js
+    assert "result.hidden = true;" in js
+
+    # Ask CG opens the side panel through the existing user-gesture path and
+    # keeps the separate popup-window fallback.
+    assert "chrome.sidePanel" in js
+    assert "open({ windowId: win.id })" in js
+    assert 'type: "popup"' in js
+    assert 'getURL("assistant.html")' in js
+
+
+@pytest.mark.integration
+def test_ask_cg_panel_fits_viewport_and_keeps_composer_visible():
+    css = (EXT / "assistant.css").read_text(encoding="utf-8")
+    assert "height: 100vh;" in css
+    assert "overflow: hidden;" in css
+    # Quick prompts are a compact single scrolling row instead of wrapping
+    # into a tall stack that pushes the composer below the fold.
+    assert "flex-wrap: nowrap;" in css
+    # The transcript scrolls inside the panel; the composer stays fixed.
+    assert "flex: 1 1 auto;" in css
+    assert "overflow-y: auto;" in css
+    assert ".composer {" in css
+    composer_block = css[css.index(".composer {") : css.index(".composer label")]
+    assert "flex: none;" in composer_block
+
+
+@pytest.mark.integration
 def test_hosted_mode_requires_review_consent_and_supports_cancel():
     html = (EXT / "popup.html").read_text(encoding="utf-8")
     js = (EXT / "popup.js").read_text(encoding="utf-8")

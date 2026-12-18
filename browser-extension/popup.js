@@ -20,6 +20,7 @@ const selectionBanner = document.getElementById("selection-banner");
 const linkBanner = document.getElementById("link-banner");
 
 const protectionState = document.getElementById("protection-state");
+const protectionBar = protectionState.closest(".protection-state");
 const pauseProtection = document.getElementById("pause-protection");
 const toggleProtection = document.getElementById("toggle-protection");
 const disabledBanner = document.getElementById("disabled-banner");
@@ -173,12 +174,20 @@ async function saveState(next) {
   await refreshProtectionInfo();
 }
 
+function setProtectionState(text, level) {
+  protectionState.textContent = text;
+  if (protectionBar) protectionBar.dataset.state = level;
+}
+
 function applyState() {
-  protectionState.textContent = !state.enabled
-    ? "Protection is off"
-    : state.paused
-      ? "Protection is paused"
-      : "Manual checks available";
+  setProtectionState(
+    !state.enabled
+      ? "Off - checks and menus disabled"
+      : state.paused
+        ? "Paused - link checks off; manual checks available"
+        : "On - manual checks only",
+    !state.enabled ? "off" : state.paused ? "paused" : "on",
+  );
   pauseProtection.textContent = state.paused ? "Resume" : "Pause";
   pauseProtection.disabled = !state.enabled;
   toggleProtection.textContent = state.enabled ? "Turn off" : "Turn on";
@@ -509,11 +518,20 @@ async function confirmGuard(epoch, site) {
     const reply = granted && await chrome.tabs.sendMessage(currentTab.id,
       {type:"CG_GUARD_STATUS"}, {frameId:0});
     if (epoch !== statusEpoch) return;
-    protectionState.textContent = reply?.active && reply.origin === currentOrigin
-      ? (site && reply.site ? "Site warnings on" : "Tab warnings on")
-      : granted ? "Manual only · reload page" : "Permission required";
+    if (reply?.active && reply.origin === currentOrigin) {
+      setProtectionState(
+        site && reply.site ? "On - site warnings active" : "On - tab warnings active",
+        site && reply.site ? "site" : "tab",
+      );
+    } else if (granted) {
+      setProtectionState("Manual checks only - reload page", "reload");
+    } else {
+      setProtectionState("Permission required", "permission");
+    }
   } catch {
-    if (epoch === statusEpoch) protectionState.textContent = "Manual only · reload page";
+    if (epoch === statusEpoch) {
+      setProtectionState("Manual checks only - reload page", "reload");
+    }
   }
 }
 
@@ -524,7 +542,7 @@ function updateProtectionButtons() {
   const protectedTab = tabProtected();
   const protectedSite = siteProtected();
   if (allowed) {
-    protectionState.textContent = "Manual checks available";
+    setProtectionState("On - manual checks only", "on");
     if (checkable && (protectedSite || protectedTab)) confirmGuard(epoch, protectedSite);
   }
 
@@ -796,15 +814,9 @@ checkMessage.addEventListener("click", () => {
   const channel = channelSelect.value;
   const analysis = analyseText(messageText.value, { channel });
   if (!analysis.valid) {
-    result.hidden = false;
-    resultKind.textContent = "Message check";
-    resultBadge.textContent = "Nothing scanned";
-    resultSummary.textContent = "Paste a message first.";
-    resultNote.textContent = "Nothing was sent anywhere.";
-    resultAction.hidden = true;
-    resultLimitations.textContent = "";
-    clearFindings();
-    emptyFindings.hidden = true;
+    result.hidden = true;
+    hostedResult.hidden = true;
+    selectionStatus.textContent = "Paste a message or link first.";
     return;
   }
   render("Message check", "Rule-based only", analysis, TEXT_NOTE);

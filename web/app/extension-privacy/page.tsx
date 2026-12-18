@@ -9,7 +9,7 @@ export default function Privacy() {
     <section className="card">
       <h2>What stays on your device</h2>
       <p>Local checks use the active address, text you paste or select, and links you choose. Ask CG uses curated guidance. CG does not collect browsing history, read your clipboard, sell data, use advertising trackers or train models on your content.</p>
-      <p>Settings, approved origins, counters and the last check’s time, type and level stay in browser storage. Clear activity in Protection Settings. Session approvals and pending checks are temporary. Clear chat or close the panel to discard local conversation content. Uninstall to remove local extension storage.</p>
+      <p>Settings, approved origins, counters and the last check’s time, type and level stay in browser storage. Clear local activity in Settings. Session approvals and pending checks are temporary. Clear chat or close the panel to discard local conversation content. Uninstall to remove local extension storage.</p>
       <h2>Permissions you control</h2>
       <p>Active tab and scripting let you check an address or selected text. Context menus provide right-click checks. Storage keeps settings and counters. The side panel displays Ask CG.</p>
       <p>Optional website access supports link checks on a tab or approved messaging site. Chrome grants access at host level; CG limits checks to the mode you select. Optional WhatsApp Web link watch examines newly visible links, not chat databases. Pause in the popup, remove approved sites or revoke access in Chrome. Some pages restrict extensions.</p>

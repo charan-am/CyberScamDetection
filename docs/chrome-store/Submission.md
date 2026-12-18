@@ -22,7 +22,7 @@ offline. Optional hosted checks require a separate review and consent.
 Start in manual mode. You can allow warnings for external web links on a
 tab or on supported sites. Experimental integrations for WhatsApp Web,
 Google Messages and Gmail let you check selected text. Pause or remove
-access from Protection Settings. Some pages, redirects and scripted
+access from Settings. Some pages, redirects and scripted
 navigation are not covered. Rules can miss fraud and can flag legitimate
 content. Verify important requests independently.
 

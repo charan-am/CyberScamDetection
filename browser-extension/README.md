@@ -42,5 +42,5 @@ Download the ZIP, right-click → Extract All. Keep the folder. Open
 
 Select the folder containing manifest.json. Pin CG Smart Protection from Extensions.
 Try the first-run practice warning. Choose **Paste a message or link** and
-check “Please share your OTP now”. Use **Protection Settings** to grant or
+check “Please share your OTP now”. Use **Settings** to grant or
 remove optional site access. A manual scan never grants ongoing protection.

@@ -8,27 +8,23 @@
   </head>
   <body>
     <header class="hero">
-      <img src="icons/icon48.png" width="48" height="48" alt="" />
-      <div>
+      <img src="icons/icon48.png" width="38" height="38" alt="" />
+      <div class="hero-copy">
         <h1>CG Smart Protection</h1>
         <p class="tagline">Check before you click.</p>
       </div>
     </header>
 
-    <section class="protection-state" aria-label="Protection controls">
-      <div><strong>Protection Status</strong><br><span id="protection-state" role="status">Checking settings…</span></div>
-      <div class="state-actions">
-        <button id="pause-protection" class="ghost small" type="button">Pause</button>
-        <button id="toggle-protection" class="ghost small" type="button">Turn off</button>
-      </div>
+    <section class="protection-state" aria-label="Protection status" data-state="checking">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span class="status-label">Protection Status</span>
+      <span id="protection-state" role="status">Checking settings&hellip;</span>
     </section>
 
     <p id="disabled-banner" class="disabled-banner" hidden>
       Protection is off. CG Shield will not run page checks or context menus and
       will not check anything until you turn it back on.
     </p>
-
-    <p class="local-badge">Local checks &middot; No links opened during a scan</p>
 
     <p id="selection-banner" class="selection-banner" hidden>
       Opened from <strong>Check selection with CG Shield</strong>. The selected text
@@ -41,43 +37,46 @@
     </p>
 
     <main>
-      <div class="quick">
-        <button id="check-url" class="primary" type="button">Scan Current Link</button>
-        <button id="check-selection" class="ghost" type="button">Analyse Selected Text</button>
-        <button id="open-assistant" class="ghost" type="button">Ask CG</button>
+      <div class="quick" aria-label="Main actions">
+        <button id="check-url" class="primary quick-primary" type="button">Scan Current Link</button>
+        <div class="quick-row">
+          <button id="check-selection" class="ghost" type="button">Analyse Selected Text</button>
+          <button id="open-assistant" class="ghost" type="button">Ask CG</button>
+        </div>
         <p id="assistant-status" class="note" role="status"></p>
         <p id="selection-status" class="note" role="status"></p>
         <p id="url-shown" class="url-shown" hidden></p>
+        <p class="local-badge">Local checks &middot; No links opened during a scan</p>
       </div>
-      <details id="manual" class="card">
-      <summary>Paste a message or link</summary>
-      <section class="card" aria-labelledby="message-heading">
-        <h2 id="message-heading">Check a message</h2>
-        <p class="hint">
-          Paste an SMS, WhatsApp, e-mail or other chat message. The text stays in
-          this popup, is not stored, and goes nowhere unless you later choose the
-          optional hosted section.
-        </p>
-        <label class="field-label" for="channel-select">Where did this message come from?</label>
-        <select id="channel-select">
-          <option value="sms">SMS</option>
-          <option value="whatsapp" selected>WhatsApp</option>
-          <option value="email">E-mail</option>
-          <option value="other">Other text</option>
-        </select>
-        <label class="sr-only" for="message-text">Message to check</label>
-        <textarea
-          id="message-text"
-          rows="5"
-          maxlength="4000"
-          placeholder="For example: Pay Rs 6,500 and share your OTP to release your prize."
-        ></textarea>
-        <div class="row">
-          <button id="check-message" class="primary" type="button">Check message</button>
-          <button id="clear-all" class="ghost" type="button">Clear</button>
-        </div>
-      </section>
 
+      <details id="manual" class="drawer">
+        <summary>Paste a message or link</summary>
+        <section class="drawer-body" aria-labelledby="message-heading">
+          <h2 id="message-heading">Check a message</h2>
+          <p class="hint">
+            Paste an SMS, WhatsApp, e-mail or other chat message. The text stays in
+            this popup, is not stored, and goes nowhere unless you later choose the
+            optional hosted section.
+          </p>
+          <label class="field-label" for="channel-select">Where did this message come from?</label>
+          <select id="channel-select">
+            <option value="sms">SMS</option>
+            <option value="whatsapp" selected>WhatsApp</option>
+            <option value="email">E-mail</option>
+            <option value="other">Other text</option>
+          </select>
+          <label class="field-label" for="message-text">Message to check</label>
+          <textarea
+            id="message-text"
+            rows="4"
+            maxlength="4000"
+            placeholder="For example: Pay Rs 6,500 and share your OTP to release your prize."
+          ></textarea>
+          <div class="row">
+            <button id="check-message" class="primary" type="button">Check message</button>
+            <button id="clear-all" class="ghost" type="button">Clear</button>
+          </div>
+        </section>
       </details>
 
       <section id="result" class="result" aria-live="polite" hidden>
@@ -103,165 +102,181 @@
         </p>
       </section>
 
-      <details id="preferences" class="card">
-      <summary>Protection Settings</summary>
-      <section class="card" aria-labelledby="protection-heading">
-        <h2 id="protection-heading">Optional link protection</h2>
-        <p class="hint">
-          Off by default. Nothing runs on a page unless you enable it here for this
-          tab or approve a site. Link warnings are local structural checks and are
-          never a Chrome warning.
-        </p>
-        <p id="tab-site" class="url-shown">Reading the current tab address...</p>
-        <p id="adapter-note" class="note" hidden></p>
-        <div class="row wrap">
-          <button id="enable-tab-protection" class="primary" type="button">
-            Protect links in this tab (this session)
-          </button>
-          <button id="disable-tab-protection" class="ghost" type="button" hidden>
-            Stop protecting this tab
-          </button>
-        </div>
-        <div class="row wrap">
-          <button id="enable-site-protection" class="ghost" type="button">
-            Always protect links on this site
-          </button>
-          <button id="disable-site-protection" class="ghost" type="button" hidden>
-            Stop protecting this site
-          </button>
-        </div>
-        <p id="protection-status" class="note" role="status"></p>
-        <p class="field-label">Approved sites</p>
-        <ul id="site-list" class="site-list"></ul>
-        <p id="site-empty" class="note">No sites approved yet.</p>
-        <p class="note">
-          WhatsApp Web and Google Messages Web also get a
-          <strong>Check with CG Shield</strong> button after you select text in a
-          message. Gmail also supports experimental selection checks. On WhatsApp Web you can turn on an
-          optional session-only check for new links; it reads only link addresses in
-          newly visible content, never chat history or message text.
-        </p>
-        <div class="row">
-          <button id="open-settings" class="ghost small" type="button">
-            Review site access in browser settings
-          </button>
-        </div>
-      </section>
+      <details id="preferences" class="drawer settings">
+        <summary>Settings</summary>
+        <div class="drawer-body settings-body">
+          <section class="settings-group" aria-labelledby="protection-controls-heading">
+            <h2 id="protection-controls-heading">Protection controls</h2>
+            <p class="hint">
+              Page link checks and right-click menus run only while protection is on.
+            </p>
+            <div class="row wrap">
+              <button id="pause-protection" class="ghost small" type="button">Pause</button>
+              <button id="toggle-protection" class="ghost small" type="button">Turn off</button>
+            </div>
+          </section>
 
-      <section class="card compact" aria-labelledby="dashboard-heading">
-        <h2 id="dashboard-heading">Protection dashboard</h2>
-        <p class="hint">
-          Counted locally in this browser only. No message text, link address, page
-          title or history is stored, and nothing is uploaded.
-        </p>
-        <div class="stat-grid">
-          <div class="stat">
-            <span id="stat-scans" class="stat-value">0</span>
-            <span class="stat-label">Checks run</span>
-          </div>
-          <div class="stat">
-            <span id="stat-links" class="stat-value">0</span>
-            <span class="stat-label">Links checked</span>
-          </div>
-          <div class="stat">
-            <span id="stat-messages" class="stat-value">0</span>
-            <span class="stat-label">Messages checked</span>
-          </div>
-          <div class="stat">
-            <span id="stat-suspicious" class="stat-value">0</span>
-            <span class="stat-label">Suspicious results</span>
-          </div>
-          <div class="stat">
-            <span id="stat-warnings" class="stat-value">0</span>
-            <span class="stat-label">Link dialogs shown</span>
-          </div>
-        </div>
-        <p id="breakdown" class="note"></p>
-        <p id="last-result" class="note" role="status">No checks yet.</p>
-        <div class="row">
-          <button id="clear-activity" class="ghost small" type="button">
-            Clear local activity
-          </button>
-        </div>
-      </section>
+          <section class="settings-group" aria-labelledby="protection-heading">
+            <h2 id="protection-heading">Optional link protection</h2>
+            <p class="hint">
+              Off by default. Nothing runs on a page unless you enable it here for this
+              tab or approve a site. Link warnings are local structural checks and are
+              never a Chrome warning.
+            </p>
+            <p id="tab-site" class="url-shown">Reading the current tab address...</p>
+            <p id="adapter-note" class="note" hidden></p>
+            <div class="row wrap">
+              <button id="enable-tab-protection" class="primary" type="button">
+                Protect links in this tab (this session)
+              </button>
+              <button id="disable-tab-protection" class="ghost" type="button" hidden>
+                Stop protecting this tab
+              </button>
+            </div>
+            <div class="row wrap">
+              <button id="enable-site-protection" class="ghost" type="button">
+                Always protect links on this site
+              </button>
+              <button id="disable-site-protection" class="ghost" type="button" hidden>
+                Stop protecting this site
+              </button>
+            </div>
+            <p id="protection-status" class="note" role="status"></p>
+            <p class="field-label">Approved sites</p>
+            <ul id="site-list" class="site-list"></ul>
+            <p id="site-empty" class="note">No sites approved yet.</p>
+            <p class="note">
+              WhatsApp Web and Google Messages Web also get a
+              <strong>Check with CG Shield</strong> button after you select text in a
+              message. Gmail also supports experimental selection checks. On WhatsApp Web you can turn on an
+              optional session-only check for new links; it reads only link addresses in
+              newly visible content, never chat history or message text.
+            </p>
+            <div class="row">
+              <button id="open-settings" class="ghost small" type="button">
+                Review site access in browser settings
+              </button>
+            </div>
+          </section>
 
-      <details id="hosted-panel" class="card hosted">
-        <summary>Optional: send for hosted analysis</summary>
-        <p class="hint">
-          Off by default. Nothing is uploaded until you enter a trusted HTTPS
-          endpoint, review the exact JSON below and tick the consent box. Only the
-          text in the box above is sent. The extension does not send cookies, follow
-          redirects or open returned links. Only English SMS is scored by the
-          project's SMS model; WhatsApp and e-mail get rule indicators only. For this
-          project's service, processed on Vercel, use
-          <code>https://cg-shield.vercel.app/api/v3/scan</code>.
-        </p>
-        <label class="field-label" for="hosted-endpoint">Trusted HTTPS endpoint</label>
-        <input
-          id="hosted-endpoint"
-          type="url"
-          inputmode="url"
-          spellcheck="false"
-          placeholder="https://cg-shield.vercel.app/api/v3/scan"
-        />
-        <p id="hosted-validation" class="note" aria-live="polite"></p>
-        <p class="field-label">Exact request body</p>
-        <pre id="hosted-preview" class="wire-preview">{}</pre>
-        <label class="consent-row">
-          <input id="hosted-consent" type="checkbox" />
-          <span>I have reviewed the text above and agree to send it to this endpoint.</span>
-        </label>
-        <div class="row">
-          <button id="hosted-send" class="primary" type="button" disabled>
-            Send reviewed text
-          </button>
-          <button id="hosted-cancel" class="ghost" type="button" disabled>
-            Cancel request
-          </button>
-        </div>
-        <p id="hosted-status" class="note" aria-live="polite"></p>
-        <section id="hosted-result" class="result" aria-live="polite" hidden>
-          <div class="result-head">
-            <span class="kind">Hosted analysis</span>
-            <span class="badge">Server result</span>
-          </div>
-          <p id="hosted-summary" class="summary"></p>
-          <ul id="hosted-findings" class="findings"></ul>
-          <p id="hosted-actions" class="note"></p>
-          <p class="disclaimer">
-            Hosted output depends on the server you configured. It is not a guarantee
-            and it does not prove a message, sender or payee is genuine.
-          </p>
-        </section>
-      </details>
+          <section class="settings-group" aria-labelledby="dashboard-heading">
+            <h2 id="dashboard-heading">Protection dashboard</h2>
+            <p class="hint">
+              Counted locally in this browser only. No message text, link address, page
+              title or history is stored, and nothing is uploaded.
+            </p>
+            <div class="stat-grid">
+              <div class="stat">
+                <span id="stat-scans" class="stat-value">0</span>
+                <span class="stat-label">Checks run</span>
+              </div>
+              <div class="stat">
+                <span id="stat-links" class="stat-value">0</span>
+                <span class="stat-label">Links checked</span>
+              </div>
+              <div class="stat">
+                <span id="stat-messages" class="stat-value">0</span>
+                <span class="stat-label">Messages checked</span>
+              </div>
+              <div class="stat">
+                <span id="stat-suspicious" class="stat-value">0</span>
+                <span class="stat-label">Suspicious results</span>
+              </div>
+              <div class="stat">
+                <span id="stat-warnings" class="stat-value">0</span>
+                <span class="stat-label">Link dialogs shown</span>
+              </div>
+            </div>
+            <p id="breakdown" class="note"></p>
+            <p id="last-result" class="note" role="status">No checks yet.</p>
+            <div class="row">
+              <button id="clear-activity" class="ghost small" type="button">
+                Clear local activity
+              </button>
+            </div>
+          </section>
 
-      </details>
-      <details class="card"><summary>Emergency help</summary>
-      <section class="card compact" aria-labelledby="help-heading">
-        <h2 id="help-heading">If money has already moved</h2>
-        <p class="hint">
-          Report immediately on <strong>1930</strong> or at
-          <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer"
-            >cybercrime.gov.in</a
-          >. The sooner a transaction is reported, the better the chance a bank can act.
-        </p>
-        <p class="hint">
-          Need the full scanner, academy and incident checklist?
-          <a
-            href="https://cg-shield.vercel.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Open CG Smart Shield</a
-          >.
-        </p>
-      </section>
+          <details id="hosted-panel" class="settings-group hosted">
+            <summary>Optional: send for hosted analysis</summary>
+            <p class="hint">
+              Off by default. Nothing is uploaded until you enter a trusted HTTPS
+              endpoint, review the exact JSON below and tick the consent box. Only the
+              text in the box above is sent. The extension does not send cookies, follow
+              redirects or open returned links. Only English SMS is scored by the
+              project's SMS model; WhatsApp and e-mail get rule indicators only. For this
+              project's service, processed on Vercel, use
+              <code>https://cg-shield.vercel.app/api/v3/scan</code>.
+            </p>
+            <label class="field-label" for="hosted-endpoint">Trusted HTTPS endpoint</label>
+            <input
+              id="hosted-endpoint"
+              type="url"
+              inputmode="url"
+              spellcheck="false"
+              placeholder="https://cg-shield.vercel.app/api/v3/scan"
+            />
+            <p id="hosted-validation" class="note" aria-live="polite"></p>
+            <p class="field-label">Exact request body</p>
+            <pre id="hosted-preview" class="wire-preview">{}</pre>
+            <label class="consent-row">
+              <input id="hosted-consent" type="checkbox" />
+              <span>I have reviewed the text above and agree to send it to this endpoint.</span>
+            </label>
+            <div class="row">
+              <button id="hosted-send" class="primary" type="button" disabled>
+                Send reviewed text
+              </button>
+              <button id="hosted-cancel" class="ghost" type="button" disabled>
+                Cancel request
+              </button>
+            </div>
+            <p id="hosted-status" class="note" aria-live="polite"></p>
+            <section id="hosted-result" class="result" aria-live="polite" hidden>
+              <div class="result-head">
+                <span class="kind">Hosted analysis</span>
+                <span class="badge">Server result</span>
+              </div>
+              <p id="hosted-summary" class="summary"></p>
+              <ul id="hosted-findings" class="findings"></ul>
+              <p id="hosted-actions" class="note"></p>
+              <p class="disclaimer">
+                Hosted output depends on the server you configured. It is not a guarantee
+                and it does not prove a message, sender or payee is genuine.
+              </p>
+            </section>
+          </details>
+
+          <details class="settings-group emergency">
+            <summary>Emergency help</summary>
+            <section class="emergency-body" aria-labelledby="help-heading">
+              <h2 id="help-heading">If money has already moved</h2>
+              <p class="hint">
+                Report immediately on <strong>1930</strong> or at
+                <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer"
+                  >cybercrime.gov.in</a
+                >. The sooner a transaction is reported, the better the chance a bank can act.
+              </p>
+              <p class="hint">
+                Need the full scanner, academy and incident checklist?
+                <a
+                  href="https://cg-shield.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Open CG Smart Shield</a
+                >.
+              </p>
+            </section>
+          </details>
+        </div>
       </details>
     </main>
 
     <footer>
       <span>No tracking. No stored messages. Page checks run only where you allow them.</span>
-      <a href="welcome.html" target="_blank" rel="noopener">Setup and practice warning</a>
-      <span>CG Shield 4.1 &middot; Charan A M &middot; MIT licence</span>
+      <span class="footer-meta">
+        <a href="welcome.html" target="_blank" rel="noopener">Setup and practice warning</a>
+        &middot; CG Shield 4.1 &middot; Charan A M &middot; MIT licence
+      </span>
     </footer>
 
     <script type="module" src="popup.js"></script>
