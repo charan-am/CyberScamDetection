@@ -19,6 +19,28 @@ import {
 const here = path.dirname(fileURLToPath(import.meta.url));
 const extRoot = path.resolve(here, "..");
 
+test("presentation sequence uses the bundled engine and retains phishing context", () => {
+  for (const greeting of ["Hi", "Hii", "Hey", "hey", "Hello"]) {
+    const reply = createConversation().ask(greeting);
+    assert.equal(reply.matchQuality, "conversational");
+    assert.equal(reply.steps.length, 0);
+    assert.doesNotMatch(reply.answer, /1930|could not match|emergency/i);
+  }
+  const chat = createConversation();
+  assert.match(chat.ask("Hey").answer, /Hi|Hello/);
+  assert.match(chat.ask("Who are you?").answer, /CG/);
+  assert.equal(chat.ask("What is phishing?").matchedTopic, "phishing");
+  const example = chat.ask("Give me an example.");
+  assert.equal(example.matchedTopic, "phishing");
+  assert.match(example.answer, /electricity/);
+  const prevention = chat.ask("How can I prevent it?");
+  assert.equal(prevention.matchedTopic, "phishing");
+  assert.ok(prevention.steps.some(step => /two-factor/i.test(step)));
+  assert.match(chat.ask("Thank you.").answer, /welcome/i);
+  chat.reset();
+  assert.equal(chat.ask("Give me an example.").matchedTopic, "");
+});
+
 test("Ask CG answers common questions from the local curated knowledge base", () => {
   const otp = findLocalAnswer("Someone asked for my OTP on a call");
   assert.equal(otp.matchedTopic, "otp");

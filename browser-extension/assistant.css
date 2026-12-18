@@ -508,3 +508,103 @@ body.minimised .assistant-footer {
     transition: none !important;
   }
 }
+
+/* Chat shell: only this conversation area scrolls. */
+[hidden] {
+  display: none !important;
+}
+
+.assistant-main {
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+
+.conversation-area {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.messages {
+  flex: none;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  margin-top: 10px;
+}
+
+.msg {
+  flex: none;
+}
+
+.msg.assistant {
+  align-self: flex-start;
+  width: 94%;
+}
+
+.msg.user {
+  align-self: flex-end;
+}
+
+.quick-prompts {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 5px;
+}
+
+.quick-prompts button {
+  white-space: normal;
+  max-width: 100%;
+  text-align: left;
+  font-size: 12px;
+  min-height: 30px;
+}
+
+.quick-prompts button:nth-child(n + 4),
+.msg .followups,
+#assistant-minimise {
+  display: none;
+}
+
+.composer {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--cg-line);
+  background: var(--cg-bg);
+}
+
+.composer textarea {
+  resize: none;
+  height: 64px;
+}
+
+.composer-row .primary {
+  width: 100%;
+}
+
+#assistant-status {
+  padding: 4px 12px;
+  min-height: 0;
+  font-size: 11px;
+  flex: none;
+}
+
+.hosted {
+  margin: 8px 0;
+}
+
+.hosted pre {
+  max-height: none;
+  overflow: visible;
+}
+
+.header-actions #assistant-clear {
+  min-height: 34px;
+  background: transparent;
+  color: white;
+  padding: 5px 9px;
+}

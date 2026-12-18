@@ -22,6 +22,28 @@ const minimiseBtn = document.getElementById("assistant-minimise");
 const closeBtn = document.getElementById("assistant-close");
 const quickEl = document.getElementById("quick-prompts");
 
+// One scroll owner for prompts, optional settings and the entire transcript.
+// Keep the composer outside it so long answers never push typing off-screen.
+const conversationArea = document.createElement("div");
+conversationArea.className = "conversation-area";
+conversationArea.tabIndex = 0;
+conversationArea.setAttribute("aria-label", "Conversation and optional settings");
+const mainEl = document.querySelector(".assistant-main");
+mainEl.prepend(conversationArea);
+conversationArea.append(quickEl, document.getElementById("assistant-hosted"), messagesEl);
+document.getElementById("assistant-hosted").append(document.querySelector(".assistant-footer"));
+document.querySelector(".header-actions").prepend(clearBtn);
+clearBtn.textContent = "New Chat";
+askBtn.textContent = "Send";
+document.querySelector(".header-text p").textContent = "Local · build 2026-12-18.2";
+
+function scrollToNewest() {
+  conversationArea.scrollTop = conversationArea.scrollHeight;
+  requestAnimationFrame(() => {
+    conversationArea.scrollTop = conversationArea.scrollHeight;
+  });
+}
+
 const hostedEndpoint = document.getElementById("assistant-hosted-endpoint");
 const hostedPreview = document.getElementById("assistant-hosted-preview");
 const hostedConsent = document.getElementById("assistant-hosted-consent");
@@ -40,6 +62,7 @@ let activeReadButton = null;
 
 function setStatus(text) {
   statusEl.textContent = text;
+  scrollToNewest();
 }
 
 function clearChildren(node) {
@@ -271,16 +294,18 @@ function appendAssistantMessage(reply, { hosted = false } = {}) {
   }
 
   messagesEl.appendChild(bubble);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
+  quickEl.hidden = true;
+  scrollToNewest();
 }
 
 function appendUserMessage(text) {
+  quickEl.hidden = true;
   removeOldFollowups();
   const bubble = document.createElement("div");
   bubble.className = "msg user";
   bubble.textContent = text;
   messagesEl.appendChild(bubble);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
+  scrollToNewest();
 }
 
 function askLocal(question) {
@@ -475,6 +500,7 @@ clearBtn.addEventListener("click", () => {
   conversation.reset();
   invalidateHosted();
   clearChildren(messagesEl);
+  quickEl.hidden = false;
   inputEl.value = "";
   stopSpeech();
   setStatus("Conversation cleared from this panel. Nothing was stored.");
@@ -522,17 +548,15 @@ window.addEventListener("beforeunload", () => {
 
 function start() {
   buildQuickPrompts();
-  const welcomeSources = renderSources(OFFICIAL_LINKS);
   const intro = document.createElement("div");
   intro.className = "msg assistant";
   const heading = document.createElement("h2");
   heading.textContent = "Ask CG";
   const text = document.createElement("p");
   text.textContent =
-    "Ask about a suspicious message, an OTP request, a UPI payment, a fake job, an investment offer, how to report fraud, or how to use the website and extension. Greetings and short follow-ups like “Explain simply” work too. Answers come from a fixed, curated knowledge base bundled with the extension. It is not a generative AI model, and a short follow-up context is kept only in this open panel's memory. Nothing is sent anywhere unless you choose the hosted option below.";
+    "Hi! I'm CG. Ask me about scams, phishing, online safety or this project. You can follow up with “Give me an example” or “How can I prevent it?”. Answers use the bundled local knowledge base; nothing is uploaded.";
   intro.appendChild(heading);
   intro.appendChild(text);
-  if (welcomeSources) intro.appendChild(welcomeSources);
   messagesEl.appendChild(intro);
   inputEl.maxLength = MAX_QUESTION_CHARS;
   setStatus("Ready. Nothing is sent anywhere unless you choose the hosted option.");
