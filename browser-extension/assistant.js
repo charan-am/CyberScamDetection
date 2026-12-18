@@ -1,12 +1,13 @@
 import {
   MAX_QUESTION_CHARS,
   QUICK_PROMPTS,
-  OFFICIAL_LINKS,
   buildAssistantPayload,
   createConversation,
+  extractUrlCandidate,
   formatHostedAssistantResponse,
   resolveActionHref,
 } from "./assistant-kb.mjs";
+import { analyseText, analyseUrl } from "./analyzer.mjs";
 import {
   requestHostPermission,
   sendHosted,
@@ -35,7 +36,7 @@ document.getElementById("assistant-hosted").append(document.querySelector(".assi
 document.querySelector(".header-actions").prepend(clearBtn);
 clearBtn.textContent = "New Chat";
 askBtn.textContent = "Send";
-document.querySelector(".header-text p").textContent = "Local · build 2026-12-18.2";
+document.querySelector(".header-text p").textContent = "Local · build 2026-12-18.3";
 
 function scrollToNewest() {
   conversationArea.scrollTop = conversationArea.scrollHeight;
@@ -308,6 +309,43 @@ function appendUserMessage(text) {
   scrollToNewest();
 }
 
+function buildUrlAnalysisReply(rawUrl) {
+  const result = analyseUrl(rawUrl);
+  const findings = Array.isArray(result.findings)
+    ? result.findings.filter((item) => item && item.severity !== "info")
+    : [];
+  const hostDetails = result.host
+    ? `Host checked: ${result.host}${
+        result.registeredDomain && result.registeredDomain !== result.host
+          ? ` (registered domain: ${result.registeredDomain})`
+          : ""
+      }.`
+    : "The address could not be parsed; it was not opened.";
+  const summary = result.summary || result.statusLabel || "Nothing was checked.";
+  const status =
+    result.statusLabel && result.statusLabel !== summary ? ` ${result.statusLabel}` : "";
+  const findingLines = findings.slice(0, 4).map((item) => {
+    const severity = typeof item.severity === "string" ? item.severity.toUpperCase() : "NOTE";
+    return `${severity}: ${item.label} - ${item.detail}`;
+  });
+  return {
+    title: "Link structure check",
+    answer: `${summary}${status} ${hostDetails} This check only reads the address you pasted; it does not open or fetch the link, and a clean result is not proof that the site is safe.`,
+    steps: [
+      ...findingLines,
+      ...(Array.isArray(result.safetyAdvice) ? result.safetyAdvice.slice(0, 1) : []),
+      ...(Array.isArray(result.limitations) ? result.limitations.slice(0, 1) : []),
+    ],
+    sources: [],
+    actions: [],
+    note: "No language model was called. Only the address structure you pasted was checked; no page content was accessed, no reputation service was called and HTTPS alone does not prove a site is genuine.",
+    matchQuality: "local-url",
+    local: true,
+    language: "en",
+    quickReplies: [],
+  };
+}
+
 function askLocal(question) {
   invalidateHosted();
   while (messagesEl.children.length > 38) messagesEl.firstChild.remove();
@@ -317,7 +355,15 @@ function askLocal(question) {
     inputEl.focus();
     return;
   }
+  const urlCandidate = extractUrlCandidate(clean);
   appendUserMessage(clean);
+  if (urlCandidate) {
+    appendAssistantMessage(buildUrlAnalysisReply(urlCandidate), { hosted: false });
+    inputEl.value = "";
+    updateHostedPreview();
+    setStatus("Checked the link structure locally. The link was not opened and nothing was sent.");
+    return;
+  }
   const reply = conversation.ask(clean);
   appendAssistantMessage(reply, { hosted: false });
   inputEl.value = "";
@@ -336,8 +382,8 @@ function buildQuickPrompts() {
     const text = inputEl.value.trim();
     if (!text) return setStatus("Paste a message or web address first.");
     invalidateHosted();
-    const { analyseText, analyseUrl } = await import("./analyzer.mjs");
-    const result = /^https?:\/\/\S+$/i.test(text) ? analyseUrl(text) : analyseText(text);
+    const urlCandidate = extractUrlCandidate(text);
+    const result = urlCandidate ? analyseUrl(urlCandidate) : analyseText(text);
     const flagged = ["high", "medium"].includes(result.warningLevel);
     while (messagesEl.children.length > 38) messagesEl.firstChild.remove();
     appendAssistantMessage({
