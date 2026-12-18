@@ -1,10 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CgLogo } from "@/components/CgLogo";
-import { LanguageSelect, readSiteLanguage, type SiteLanguage } from "@/components/LanguageSelect";
-import { ApiError, askAssistant, type AssistantReply } from "@/lib/api";
-import { LANGUAGE_CODES } from "@/lib/videos";
+import { LanguageSelect } from "@/components/LanguageSelect";
+import {
+  ApiError,
+  askAssistant,
+  type AssistantAction,
+  type AssistantReply,
+  type AssistantSource,
+} from "@/lib/api";
+import {
+  assistantActionKey,
+  languageVoiceName,
+  makeSessionId,
+  normaliseAssistantReply,
+  plainText,
+  safeActions,
+  safeSources,
+  speechLanguageTag,
+  speechTextFor,
+} from "@/lib/assistant";
 
 type Message =
   | { id: string; role: "user"; text: string }
@@ -24,32 +41,86 @@ function makeId() {
   return `m${nextId++}`;
 }
 
+function ActionLink({ action }: { action: AssistantAction }) {
+  if (action.kind === "internal") {
+    return (
+      <Link className="sentry-action-btn" href={action.href}>
+        {action.label}
+      </Link>
+    );
+  }
+  if (action.kind === "external") {
+    return (
+      <a
+        className="sentry-action-btn"
+        href={action.href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {action.label}
+      </a>
+    );
+  }
+  return (
+    <a className="sentry-action-btn" href={action.href}>
+      {action.label}
+    </a>
+  );
+}
+
+function SourceItem({ source }: { source: AssistantSource }) {
+  const isTel = source.url.startsWith("tel:");
+  return (
+    <li>
+      <a
+        href={source.url}
+        {...(isTel ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+      >
+        {source.name}
+      </a>
+      {source.note ? <span> — {source.note}</span> : null}
+    </li>
+  );
+}
+
 export function SentryWidget() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [language, setLanguage] = useState<SiteLanguage>("English");
+  const [consent, setConsent] = useState(false);
+  const [sessionId, setSessionId] = useState(makeSessionId);
   const [voiceNote, setVoiceNote] = useState("");
   const [speaking, setSpeaking] = useState(false);
 
   const launcherRef = useRef<HTMLButtonElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const busyRef = useRef(false);
+  const requestRef = useRef(0);
+  const speechRef = useRef(0);
+
+  const externalConfigured = messages.some(
+    (message) => message.role === "assistant" && message.reply.external_ai_configured,
+  );
+  const lastAssistantId = [...messages]
+    .reverse()
+    .find((message) => message.role === "assistant")?.id;
 
   useEffect(() => {
-    setLanguage(readSiteLanguage());
-    const onChange = (event: Event) => {
-      const detail = (event as CustomEvent<string>).detail;
-      if (detail === "English" || detail === "Kannada" || detail === "Hindi") {
-        setLanguage(detail);
-        setVoiceNote("");
-        stopSpeaking();
-      }
+    const onChange = () => {
+      stopSpeaking();
     };
     window.addEventListener("cg-language-change", onChange);
-    return () => window.removeEventListener("cg-language-change", onChange);
+    return () => {
+      window.removeEventListener("cg-language-change", onChange);
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+    // stopSpeaking only touches stable state setters and the speech API.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -57,6 +128,8 @@ export function SentryWidget() {
     const timer = window.setTimeout(() => inputRef.current?.focus(), 80);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
+        stopSpeaking();
         setOpen(false);
         launcherRef.current?.focus();
       }
@@ -66,93 +139,137 @@ export function SentryWidget() {
       window.clearTimeout(timer);
       window.removeEventListener("keydown", onKey);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, busy, error]);
+  }, [messages, busy, error, open]);
 
-  function stopSpeaking() {
+  function cancelSpeech() {
+    speechRef.current += 1;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
     setSpeaking(false);
   }
 
-  function speak(text: string) {
+  function stopSpeaking() {
+    cancelSpeech();
+    setVoiceNote("");
+  }
+
+  function speak(text: string, language: string) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setVoiceNote("This browser does not provide a speech engine.");
       return;
     }
-    // The local knowledge base is written in English. Reading English text with
-    // a Kannada or Hindi voice would be unintelligible, so read-aloud always
-    // uses an English voice and says so when another language is selected.
-    const code = LANGUAGE_CODES.English;
-    const voices = window.speechSynthesis.getVoices();
+    const speech = window.speechSynthesis;
+    const tag = speechLanguageTag(language);
+    const base = tag.split("-")[0].toLowerCase();
+    const voices = speech.getVoices();
     const voice =
-      voices.find((item) => item.lang.toLowerCase() === "en-in") ??
-      voices.find((item) => item.lang.toLowerCase().startsWith("en"));
+      voices.find((item) => item.lang.toLowerCase() === tag.toLowerCase()) ??
+      voices.find((item) => item.lang.toLowerCase().split("-")[0] === base);
     if (!voice) {
+      const label = languageVoiceName(language);
       setVoiceNote(
-        "No English voice is installed in this browser. Read aloud is not available here.",
+        language === "en"
+          ? "No English voice is installed in this browser. Read aloud is not available here."
+          : `No ${label} voice is installed in this browser. Read aloud is not available for ${label} here.`,
       );
       return;
     }
-    setVoiceNote(
-      language === "English"
-        ? ""
-        : `Sentry's answers are written in English, so read aloud uses an English voice. ${language} is available for the awareness videos.`,
-    );
-    stopSpeaking();
+    cancelSpeech();
+    setVoiceNote("");
+    const speechSeq = ++speechRef.current;
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = code;
+    utterance.lang = voice.lang || tag;
     utterance.voice = voice;
     utterance.rate = 0.96;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
+    utterance.onend = () => {
+      if (speechSeq === speechRef.current) setSpeaking(false);
+    };
+    utterance.onerror = () => {
+      if (speechSeq === speechRef.current) setSpeaking(false);
+    };
     setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    speech.speak(utterance);
   }
 
   async function ask(value?: string) {
+    if (busyRef.current) return;
     const question = (value ?? input).trim();
     if (!question) {
       setError("Type a question first. Nothing was sent anywhere.");
+      inputRef.current?.focus();
       return;
     }
+    const seq = requestRef.current + 1;
+    requestRef.current = seq;
+    busyRef.current = true;
+    setBusy(true);
     setError("");
     setInput("");
     setMessages((current) => [
-      ...current.slice(-37),
+      ...current.slice(-39),
       { id: makeId(), role: "user", text: question },
     ]);
-    setBusy(true);
     try {
-      const reply = await askAssistant(question);
+      const raw = await askAssistant(question, {
+        sessionId,
+        externalAiConsent: consent && externalConfigured,
+      });
+      if (seq !== requestRef.current) return;
+      const reply = normaliseAssistantReply(raw);
       setMessages((current) => [
-        ...current.slice(-37),
+        ...current.slice(-39),
         { id: makeId(), role: "assistant", reply },
       ]);
     } catch (caught) {
+      if (seq !== requestRef.current) return;
       setError(
         caught instanceof ApiError
           ? caught.message
           : "Sentry could not answer. Nothing was sent anywhere else.",
       );
+      // Put the question back so it can be edited or retried.
+      setInput((current) => current || question);
     } finally {
-      setBusy(false);
+      if (seq === requestRef.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   }
 
-  function reset() {
+  function resetConversation() {
+    const previous = sessionId;
+    requestRef.current += 1;
+    busyRef.current = false;
+    setBusy(false);
     stopSpeaking();
     setMessages([]);
     setInput("");
     setError("");
     setVoiceNote("");
-    inputRef.current?.focus();
+    setConsent(false);
+    const next = makeSessionId();
+    setSessionId(next);
+    // Best-effort server-side reset of the old routing context. The local
+    // transcript is cleared immediately even if this request cannot complete.
+    if (previous) {
+      void askAssistant("", { sessionId: previous, reset: true }).catch(() => undefined);
+    }
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  }
+
+  function closePanel() {
+    stopSpeaking();
+    setOpen(false);
+    launcherRef.current?.focus();
   }
 
   return (
@@ -192,7 +309,7 @@ export function SentryWidget() {
               <button
                 type="button"
                 className="icon-btn"
-                onClick={reset}
+                onClick={resetConversation}
                 aria-label="Reset conversation"
                 title="Reset conversation"
               >
@@ -201,10 +318,7 @@ export function SentryWidget() {
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => {
-                  setOpen(false);
-                  launcherRef.current?.focus();
-                }}
+                onClick={closePanel}
                 aria-label="Close Sentry"
                 title="Close"
               >
@@ -214,7 +328,7 @@ export function SentryWidget() {
           </header>
 
           <div className="sentry-tools">
-            <span className="sentry-honest">Local knowledge · not a generative AI</span>
+            <span className="sentry-honest">Curated knowledge · not a general chatbot</span>
             <LanguageSelect compact />
           </div>
 
@@ -229,10 +343,12 @@ export function SentryWidget() {
                 Never paste an OTP, PIN, CVV, card number or password.
               </p>
               <p className="sentry-lang-note">
-                Ask CG uses curated English answers. Sending a question shares it with our Vercel service.
+                Curated guidance in English, with machine-drafted Kannada and Hindi
+                (not reviewed by a native speaker). Questions go to our Vercel
+                service in memory; raw messages are not stored with the chat.
               </p>
               <details>
-                <summary>Offline steps · ಕನ್ನಡ (draft)</summary>
+                <summary>General safety steps · ಕನ್ನಡ (draft)</summary>
                 <p>Stop payments. Verify through the official app. Call 1930 in India if money has moved. Keep evidence.</p>
                 <p lang="kn">ಹಣ ಕಳುಹಿಸಬೇಡಿ. ಅಧಿಕೃತ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ. ಹಣ ಕಳೆದುಕೊಂಡರೆ 1930 ಗೆ ಕರೆ ಮಾಡಿ. ಸಾಕ್ಷ್ಯಗಳನ್ನು ಉಳಿಸಿ.</p>
               </details>
@@ -245,7 +361,7 @@ export function SentryWidget() {
                   <button
                     key={suggestion}
                     type="button"
-                    onClick={() => ask(suggestion)}
+                    onClick={() => void ask(suggestion)}
                     disabled={busy}
                   >
                     {suggestion}
@@ -254,20 +370,38 @@ export function SentryWidget() {
               </div>
             ) : null}
 
-            {messages.map((message) =>
-              message.role === "user" ? (
-                <div key={message.id} className="sentry-bubble user">
-                  <p>{message.text}</p>
-                </div>
-              ) : (
+            {messages.map((message) => {
+              if (message.role === "user") {
+                return (
+                  <div key={message.id} className="sentry-bubble user">
+                    <p>{message.text}</p>
+                  </div>
+                );
+              }
+              const reply = message.reply;
+              const steps = reply.steps.filter((step) => Boolean(step));
+              const sources = safeSources(reply.sources);
+              const actions = safeActions(reply.actions);
+              const quickReplies = reply.quick_replies;
+              const showQuickReplies =
+                message.id === lastAssistantId && quickReplies.length > 0;
+              return (
                 <div key={message.id} className="sentry-bubble assistant">
-                  <p>{message.reply.answer}</p>
-                  {message.reply.steps.length > 0 ? (
+                  <p className="sentry-answer">{plainText(reply.answer)}</p>
+                  {steps.length > 0 ? (
                     <ol>
-                      {message.reply.steps.map((step) => (
-                        <li key={step}>{step}</li>
+                      {steps.map((step, index) => (
+                        <li key={`${index}-${step}`}>{step}</li>
                       ))}
                     </ol>
+                  ) : null}
+
+                  {actions.length > 0 ? (
+                    <div className="sentry-message-actions">
+                      {actions.map((action) => (
+                        <ActionLink key={assistantActionKey(action)} action={action} />
+                      ))}
+                    </div>
                   ) : null}
 
                   <div className="sentry-bubble-actions">
@@ -276,51 +410,50 @@ export function SentryWidget() {
                       className="link-btn"
                       onClick={() =>
                         speak(
-                          [
-                            message.reply.answer,
-                            ...message.reply.steps.map(
-                              (step, index) => `Step ${index + 1}. ${step}`,
-                            ),
-                          ].join(" "),
+                          speechTextFor(reply.answer, steps),
+                          reply.language,
                         )
                       }
                     >
                       Read aloud
                     </button>
-                    {message.reply.sources.length > 0 ? (
+                    {" "}
+                    {sources.length > 0 ? (
                       <details className="sentry-more">
                         <summary>Read more: official sources</summary>
                         <ul>
-                          {message.reply.sources.map((source) => (
-                            <li key={`${source.name}-${source.url}`}>
-                              {source.url.startsWith("http") ? (
-                                <a
-                                  href={source.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                >
-                                  {source.name}
-                                </a>
-                              ) : (
-                                <b>{source.name}</b>
-                              )}
-                              {source.url.startsWith("tel:")
-                                ? ` — ${source.url.replace("tel:", "call ")}`
-                                : ""}
-                              {source.note ? ` — ${source.note}` : ""}
-                            </li>
+                          {sources.map((source) => (
+                            <SourceItem
+                              key={`${source.name}-${source.url}`}
+                              source={source}
+                            />
                           ))}
                         </ul>
                       </details>
                     ) : null}
                   </div>
 
-                  {message.reply.note ? (
-                    <p className="sentry-note">{message.reply.note}</p>
+                  {reply.note ? (
+                    <p className="sentry-note">{reply.note}</p>
+                  ) : null}
+
+                  {showQuickReplies ? (
+                    <div className="sentry-quick" aria-label="Suggested follow-ups">
+                      {quickReplies.map((quick) => (
+                        <button
+                          key={quick}
+                          type="button"
+                          onClick={() => void ask(quick)}
+                          disabled={busy}
+                        >
+                          {quick}
+                        </button>
+                      ))}
+                    </div>
                   ) : null}
                 </div>
-              ),
-            )}
+              );
+            })}
 
             {busy ? (
               <div className="sentry-bubble assistant sentry-thinking" role="status">
@@ -337,6 +470,20 @@ export function SentryWidget() {
           </div>
 
           <div className="sentry-foot">
+            {externalConfigured ? (
+              <label className="sentry-consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  disabled={busy}
+                  onChange={(event) => setConsent(event.target.checked)}
+                />
+                <span>
+                  Allow the configured external AI for unmatched, non-sensitive
+                  questions. Never include OTPs, passwords or links.
+                </span>
+              </label>
+            ) : null}
             {voiceNote ? (
               <p className="sentry-voice-note" role="status">
                 {voiceNote}
@@ -357,14 +504,25 @@ export function SentryWidget() {
               <label className="sr-only" htmlFor="sentry-input">
                 Ask Sentry a question
               </label>
-              <input
+              <textarea
                 id="sentry-input"
                 ref={inputRef}
                 value={input}
+                rows={2}
                 maxLength={1000}
                 onChange={(event) => {
                   setInput(event.target.value);
                   setError("");
+                }}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !event.shiftKey &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault();
+                    void ask();
+                  }
                 }}
                 placeholder="Ask about a call, message, link or payment…"
                 autoComplete="off"

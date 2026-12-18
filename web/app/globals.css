@@ -2324,22 +2324,43 @@ hr {
 .sentry-bubble-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 5px;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 6px;
+}
+
+.sentry-bubble-actions .link-btn {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .sentry-more {
-  flex-basis: 100%;
+  flex: 0 1 auto;
   margin: 0;
   border: 0;
   background: transparent;
+}
+
+.sentry-more[open] {
+  flex-basis: 100%;
 }
 
 .sentry-more > summary {
   padding: 2px 0;
   color: var(--blue);
   font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .sentry-more > *:not(summary) {
@@ -2348,8 +2369,92 @@ hr {
 }
 
 .sentry-more ul {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   padding-left: 1.1em;
+}
+
+.sentry-more li {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.sentry-answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sentry-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.sentry-action-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: var(--navy);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.sentry-action-btn:hover,
+.sentry-action-btn:focus-visible {
+  border-color: var(--blue);
+  background: #dbeafe;
+}
+
+.sentry-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+}
+
+.sentry-quick button {
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f8fbff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.sentry-quick button:hover:not(:disabled) {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+
+.sentry-quick button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sentry-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.sentry-consent input {
+  margin: 2px 0 0;
+  flex: none;
 }
 
 .sentry-note {
@@ -2396,10 +2501,12 @@ hr {
 
 .sentry-form {
   display: flex;
+  align-items: flex-end;
   gap: 7px;
 }
 
-.sentry-form input {
+.sentry-form input,
+.sentry-form textarea {
   min-width: 0;
   flex: 1;
   padding: 9px 11px;
@@ -2411,7 +2518,15 @@ hr {
   font-size: 0.84rem;
 }
 
-.sentry-form input:focus {
+.sentry-form textarea {
+  min-height: 44px;
+  max-height: 128px;
+  line-height: 1.35;
+  resize: vertical;
+}
+
+.sentry-form input:focus,
+.sentry-form textarea:focus {
   border-color: var(--blue);
   outline: 3px solid rgba(37, 99, 235, 0.15);
   outline-offset: 0;
@@ -2670,8 +2785,20 @@ html[data-reduced-motion="true"] *::after {
   .sentry-bubble {
     max-width: 96%;
   }
-  .sentry-form input {
+  .sentry-form input,
+  .sentry-form textarea {
     font-size: 16px;
+  }
+  .sentry-message-actions .sentry-action-btn,
+  .sentry-quick button {
+    min-height: 38px;
+  }
+  .sentry-bubble-actions .link-btn,
+  .sentry-more > summary {
+    padding: 7px 0;
+  }
+  .sentry-suggestions button {
+    min-height: 40px;
   }
 }
 

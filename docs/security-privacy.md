@@ -82,15 +82,24 @@ the app.
 
 ## Assistant and prompt injection
 
-- The assistant is a curated local knowledge base. It does not call an LLM, and
-  `external_ai_used` is always `false` in the current configuration.
+- The default assistant is a curated local knowledge base with keyword matching and
+  bounded in-memory conversational routing (greetings, follow-ups, explicit reset).
+  `external_ai_used` is `false` unless the optional server-side provider is fully
+  configured and the request opts in.
+- Optional external AI is off by default and requires all of `AI_ENABLED=true`,
+  `AI_PROVIDER`, `AI_API_KEY` and `AI_MODEL` on the server plus
+  `external_ai_consent: true` on that request. It is used only for unmatched,
+  non-sensitive questions with no detected injection. Keys stay server-side, are
+  never returned or logged, and every failure falls back to local guidance. The
+  default deployment has no provider configured.
 - Analysed text is never used as instructions. The assistant matches topics from the
-  user's question and returns fixed, sourced guidance.
-- Injection markers in a question are detected and reported, but the answer remains the
-  fixed guidance; the app does not reveal a system prompt or follow the injected text.
-- If a provider were configured in future, it would need evaluation, key isolation,
-  prompt separation and explicit disclosure before being claimed as active. That is not
-  implemented or claimed here.
+  user's question and returns fixed, sourced guidance; injection markers are reported
+  and the answer stays on the fixed guidance path.
+- Session context is keyed by an opaque client-generated `session_id` and holds only
+  last topic/intent, language and turn count in process memory; it is bounded, never
+  persisted and never carries raw messages, URLs, OTPs or credentials.
+- Kannada and Hindi guidance is machine-drafted, marked not reviewed by a native
+  speaker, and does not claim the English SMS model works in those languages.
 
 ## API controls
 

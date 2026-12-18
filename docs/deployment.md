@@ -113,6 +113,18 @@ Do not replace this with "runs entirely on your machine" or a blanket "no data i
 stored" claim: the first is false on Cloud, and the second would be a guarantee about
 infrastructure this project does not control.
 
+## Optional assistant external AI
+
+The default deployment has no external AI provider. The website Sentry widget sends
+its question to the same `/v3/assistant` endpoint and can also show an external-AI
+consent checkbox only when the server reports `external_ai_configured: true`. The
+server must set `AI_ENABLED=true`, `AI_PROVIDER` (`openai`, `anthropic` or `gemini`),
+`AI_API_KEY` and `AI_MODEL`; optional bounds are `AI_TIMEOUT_SECONDS` (default 8) and
+`AI_MAX_TOKENS` (default 320). Even then, external AI is used only for an unmatched,
+non-sensitive question with `external_ai_consent: true` and no injection markers, and
+any failure falls back to local curated guidance. Never commit keys to `.env.example`
+or the repository; set them only in the hosting provider's environment settings.
+
 ## Known platform limitations
 
 - Community Cloud apps sleep after inactivity; the first request after sleep is slower.

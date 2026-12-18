@@ -184,6 +184,7 @@ body.minimised .assistant-footer {
   color: #ffffff;
   border-bottom-right-radius: 4px;
   max-width: 88%;
+  white-space: pre-wrap;
 }
 
 .msg.assistant {
@@ -231,6 +232,55 @@ body.minimised .assistant-footer {
   min-height: 32px;
   display: inline-flex;
   align-items: center;
+}
+
+.msg .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.msg .actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid #b9cdf0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--cg-blue-dark);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.msg .actions a:hover {
+  background: #eef4ff;
+}
+
+.msg .followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--cg-line);
+}
+
+.msg .followups button {
+  background: #ffffff;
+  color: var(--cg-navy);
+  border: 1px solid var(--cg-line);
+  border-radius: 999px;
+  min-height: 34px;
+  padding: 5px 11px;
+  font-size: 13px;
+}
+
+.msg .followups button:hover {
+  background: #eef4ff;
+  border-color: #b9cdf0;
 }
 
 .answer-actions {

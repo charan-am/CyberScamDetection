@@ -88,18 +88,66 @@ export function scanQrPayload(
   });
 }
 
+export interface AssistantSource {
+  name: string;
+  url: string;
+  note: string;
+}
+
+export interface AssistantAction {
+  label: string;
+  href: string;
+  kind: string;
+}
+
+export interface AssistantContext {
+  last_topic?: string;
+  last_intent?: string;
+  pending_topic?: string;
+  channel?: string;
+  introduced?: boolean;
+  language?: string;
+  turns?: number;
+}
+
 export interface AssistantReply {
   answer: string;
   steps: string[];
-  sources: { name: string; url: string; note: string }[];
+  sources: AssistantSource[];
   matched_topic: string;
   match_quality: string;
   note: string;
   injection_detected: boolean;
   external_ai_used: boolean;
+  external_ai_configured: boolean;
   knowledge_version: string;
+  actions: AssistantAction[];
+  quick_replies: string[];
+  context: AssistantContext;
+  language: string;
+  session_id: string;
 }
 
-export function askAssistant(question: string): Promise<AssistantReply> {
-  return postJson<AssistantReply>("/v3/assistant", { question });
+export interface AssistantRequestOptions {
+  /** Opaque client-generated id used for bounded in-memory follow-up context. */
+  sessionId?: string;
+  /** Ask the server to forget this session's routing context instead of answering. */
+  reset?: boolean;
+  /** Explicit per-request consent for optional external AI on unmatched questions. */
+  externalAiConsent?: boolean;
+}
+
+/**
+ * Call the assistant. Only the question, opaque session id and explicit flags
+ * are sent; nothing is retried automatically and no cookies are attached.
+ */
+export function askAssistant(
+  question: string,
+  options: AssistantRequestOptions = {},
+): Promise<AssistantReply> {
+  const body: Record<string, unknown> = { question };
+  if (options.sessionId) body.session_id = options.sessionId;
+  if (options.reset) body.reset = true;
+  if (options.externalAiConsent) body.external_ai_consent = true;
+  return postJson<AssistantReply>("/v3/assistant", body);
 }

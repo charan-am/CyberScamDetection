@@ -176,11 +176,32 @@ Verified on 2026-12-12 with OpenCV 5.1.0 on real URL, text and UPI QR images.
 ### `POST /v3/assistant`
 
 ```json
-{"question": "I shared my OTP with a caller"}
+{"question": "Someone asked for my OTP", "session_id": "optional-opaque-id"}
 ```
 
-Returns `answer`, `steps`, `sources`, `matched_topic`, `match_quality`,
-`injection_detected` and `external_ai_used` (currently always `false`).
+`question` is optional only when `reset` is `true`; otherwise a non-empty string
+up to 1,000 characters is required. Optional fields are `session_id` (8-64 safe
+characters for bounded in-memory follow-up context), `reset` (clear that session's
+routing context) and `external_ai_consent` (default `false`). Unknown fields are
+rejected. The session stores only routing state (last topic/intent, language,
+turn count), never raw question text, URLs, OTPs or credentials, and is isolated
+per `session_id`.
+
+Returns `answer`, `steps`, `sources`, `matched_topic`, `match_quality`, `note`,
+`injection_detected`, `external_ai_used`, `external_ai_configured`,
+`knowledge_version`, `language`, `session_id`, `actions`, `quick_replies` and
+`context`. Replies cover greetings, appreciation, follow-ups (for example
+"Explain simply", "Give an example", "What should I do?", language requests) and
+curated cyber-safety topics with official reporting links. Kannada and Hindi
+drafts are machine-drafted and marked unreviewed; the English SMS model is not
+extended to other languages.
+
+External AI is disabled by default. It is called only when the server sets
+`AI_ENABLED=true`, `AI_PROVIDER` (`openai`, `anthropic` or `gemini`),
+`AI_API_KEY` and `AI_MODEL`, the request sets `external_ai_consent: true`, the
+local knowledge base did not match, and the question is non-sensitive with no
+detected injection. Failures fall back to local guidance. Secrets are read from
+the server environment only; no provider is configured in the default deployment.
 
 ### `GET /v3/academy/lessons?mode=Beginner|Senior`
 

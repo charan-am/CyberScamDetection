@@ -3,8 +3,9 @@ import {
   QUICK_PROMPTS,
   OFFICIAL_LINKS,
   buildAssistantPayload,
-  findLocalAnswer,
+  createConversation,
   formatHostedAssistantResponse,
+  resolveActionHref,
 } from "./assistant-kb.mjs";
 import {
   requestHostPermission,
@@ -32,8 +33,10 @@ const hostedUseProject = document.getElementById("assistant-hosted-project");
 
 const PROJECT_ASSISTANT_ENDPOINT = "https://cg-shield.vercel.app/api/v3/assistant";
 
+const conversation = createConversation();
 let hostedController = null;
 let speaking = false;
+let activeReadButton = null;
 
 function setStatus(text) {
   statusEl.textContent = text;
@@ -43,23 +46,81 @@ function clearChildren(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
 }
 
+function isSafeLink(url) {
+  if (typeof url !== "string") return false;
+  if (url.startsWith("https://")) return true;
+  return /^tel:\+?[0-9-]{3,20}$/.test(url);
+}
+
 function renderSources(sources) {
   const wrap = document.createElement("div");
   wrap.className = "sources";
-  for (const source of sources) {
-    if (!source || typeof source.url !== "string") continue;
+  const seen = new Set();
+  for (const source of sources || []) {
+    if (!source || typeof source.url !== "string" || !isSafeLink(source.url)) continue;
+    if (seen.has(source.url)) continue;
+    seen.add(source.url);
     const link = document.createElement("a");
     link.href = source.url;
     link.textContent = source.name || source.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    if (source.note) link.title = source.note;
+    if (!source.url.startsWith("tel:")) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
     wrap.appendChild(link);
   }
-  return wrap;
+  return wrap.children.length ? wrap : null;
+}
+
+function renderActions(actions) {
+  const wrap = document.createElement("div");
+  wrap.className = "actions";
+  const seen = new Set();
+  for (const action of Array.isArray(actions) ? actions : []) {
+    if (!action || typeof action.label !== "string") continue;
+    const href = resolveActionHref(action);
+    if (!href) continue;
+    const key = `${action.label}|${href}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = action.label.slice(0, 80);
+    if (!href.startsWith("tel:")) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
+    wrap.appendChild(link);
+  }
+  return wrap.children.length ? wrap : null;
+}
+
+function removeOldFollowups() {
+  for (const node of [...messagesEl.querySelectorAll(".followups")]) {
+    node.remove();
+  }
 }
 
 function speakText(text) {
   return typeof text === "string" ? text.slice(0, 3000) : "";
+}
+
+function resetReadButton() {
+  if (activeReadButton) activeReadButton.textContent = "Read aloud";
+  activeReadButton = null;
+}
+
+function stopSpeech() {
+  if (globalThis.speechSynthesis) {
+    try {
+      globalThis.speechSynthesis.cancel();
+    } catch {
+      /* ignore */
+    }
+  }
+  speaking = false;
+  resetReadButton();
 }
 
 function readAloud(button, reply) {
@@ -70,40 +131,49 @@ function readAloud(button, reply) {
     return;
   }
   try {
-    if (speaking) {
-      speech.cancel();
-      speaking = false;
-      button.textContent = "Read aloud";
+    if (speaking && activeReadButton === button) {
+      stopSpeech();
       return;
     }
-    const parts = [reply.answer, ...(reply.steps || [])];
+    if (speaking) stopSpeech();
+    const language = reply.language === "kn" || reply.language === "hi" ? reply.language : "en";
+    const languageName = language === "kn" ? "Kannada" : language === "hi" ? "Hindi" : "English";
+    const parts = [reply.answer, ...(Array.isArray(reply.steps) ? reply.steps : [])].filter(Boolean);
     const utterance = new SpeechSynthesisUtterance(speakText(parts.join(". ")));
-    const voice = speech.getVoices().find(v => v.localService && /^en\b/i.test(v.lang));
+    const voice = speech
+      .getVoices()
+      .find((item) => item.localService && new RegExp(`^${language}\\b`, "i").test(item.lang));
     if (!voice) {
-      setStatus("No local English voice is available on this device.");
+      setStatus(`No local ${languageName} voice is available on this device.`);
       return;
     }
     utterance.voice = voice;
     utterance.lang = voice.lang;
     utterance.onend = () => {
-      speaking = false;
-      button.textContent = "Read aloud";
+      if (activeReadButton === button) {
+        speaking = false;
+        resetReadButton();
+      }
     };
     utterance.onerror = () => {
-      speaking = false;
-      button.textContent = "Read aloud";
+      if (activeReadButton === button) {
+        speaking = false;
+        resetReadButton();
+      }
     };
     speech.cancel();
+    activeReadButton = button;
     speech.speak(utterance);
     speaking = true;
     button.textContent = "Stop reading";
   } catch {
     speaking = false;
-    button.textContent = "Read aloud";
+    resetReadButton();
   }
 }
 
 function appendAssistantMessage(reply, { hosted = false } = {}) {
+  removeOldFollowups();
   while (messagesEl.children.length >= 40) messagesEl.firstChild.remove();
   const bubble = document.createElement("div");
   bubble.className = "msg assistant";
@@ -116,9 +186,12 @@ function appendAssistantMessage(reply, { hosted = false } = {}) {
   answer.textContent = reply.answer;
   bubble.appendChild(answer);
 
-  if (Array.isArray(reply.steps) && reply.steps.length) {
+  const steps = Array.isArray(reply.steps)
+    ? reply.steps.filter((item) => typeof item === "string" && item.trim())
+    : [];
+  if (steps.length) {
     const list = document.createElement("ol");
-    for (const step of reply.steps.slice(0, 6)) {
+    for (const step of steps.slice(0, 6)) {
       const item = document.createElement("li");
       item.textContent = step;
       list.appendChild(item);
@@ -126,17 +199,29 @@ function appendAssistantMessage(reply, { hosted = false } = {}) {
     bubble.appendChild(list);
   }
 
-  if (Array.isArray(reply.sources) && reply.sources.length) {
-    bubble.appendChild(renderSources(reply.sources));
-  }
+  const actionWrap = renderActions(reply.actions);
+  if (actionWrap) bubble.appendChild(actionWrap);
+
+  const sourceWrap = renderSources(reply.sources);
+  if (sourceWrap) bubble.appendChild(sourceWrap);
 
   const meta = document.createElement("p");
   meta.className = "meta";
-  const label = hosted
+  const baseLabel = hosted
     ? "Hosted service answer (curated knowledge base)."
     : "Local curated guidance - no language model was called.";
-  meta.textContent = reply.note ? `${label} ${reply.note}` : label;
-  bubble.appendChild(meta);
+  // Natural conversational turns (greetings, thanks, goodbyes) stay short and
+  // natural: the page header already labels this as a fixed knowledge base.
+  const localConversational =
+    !hosted && reply.matchQuality === "conversational" && !reply.note;
+  if (!localConversational) {
+    meta.textContent = reply.note
+      ? reply.note.toLowerCase().includes("no language model")
+        ? reply.note
+        : `${baseLabel} ${reply.note}`
+      : baseLabel;
+    bubble.appendChild(meta);
+  }
 
   const actions = document.createElement("div");
   actions.className = "answer-actions";
@@ -151,7 +236,7 @@ function appendAssistantMessage(reply, { hosted = false } = {}) {
   copyBtn.type = "button";
   copyBtn.textContent = "Copy answer";
   copyBtn.addEventListener("click", async () => {
-    const textParts = [reply.answer, ...(reply.steps || [])].join("\n");
+    const textParts = [reply.answer, ...steps].join("\n");
     try {
       if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
         throw new Error("unavailable");
@@ -163,13 +248,34 @@ function appendAssistantMessage(reply, { hosted = false } = {}) {
     }
   });
   actions.appendChild(copyBtn);
-
   bubble.appendChild(actions);
+
+  const quickReplies = Array.isArray(reply.quickReplies)
+    ? reply.quickReplies.filter((item) => typeof item === "string" && item.trim())
+    : [];
+  if (quickReplies.length) {
+    const follow = document.createElement("div");
+    follow.className = "followups";
+    follow.setAttribute("aria-label", "Suggested follow-ups");
+    for (const quick of quickReplies.slice(0, 5)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = quick;
+      button.addEventListener("click", () => {
+        inputEl.value = quick;
+        askLocal(quick);
+      });
+      follow.appendChild(button);
+    }
+    bubble.appendChild(follow);
+  }
+
   messagesEl.appendChild(bubble);
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
 function appendUserMessage(text) {
+  removeOldFollowups();
   const bubble = document.createElement("div");
   bubble.className = "msg user";
   bubble.textContent = text;
@@ -177,7 +283,6 @@ function appendUserMessage(text) {
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
-let lastSteps = [];
 function askLocal(question) {
   invalidateHosted();
   while (messagesEl.children.length > 38) messagesEl.firstChild.remove();
@@ -188,11 +293,10 @@ function askLocal(question) {
     return;
   }
   appendUserMessage(clean);
-  const reply = lastSteps.length && /^(what (now|next|should i do( next)?)|next steps?|then what)\??$/i.test(clean)
-    ? {answer:"For your previous question:", steps:lastSteps, sources:[], local:true}
-    : {...findLocalAnswer(clean)};
-  lastSteps = reply.steps?.slice(0, 4) || [];
+  const reply = conversation.ask(clean);
   appendAssistantMessage(reply, { hosted: false });
+  inputEl.value = "";
+  updateHostedPreview();
   setStatus(
     "Answered locally from the bundled knowledge base. Nothing was sent anywhere.",
   );
@@ -201,24 +305,33 @@ function askLocal(question) {
 function buildQuickPrompts() {
   clearChildren(quickEl);
   const scan = document.createElement("button");
+  scan.type = "button";
   scan.textContent = "Check typed message or URL locally · ಕನ್ನಡ";
   scan.addEventListener("click", async () => {
     const text = inputEl.value.trim();
     if (!text) return setStatus("Paste a message or web address first.");
     invalidateHosted();
-    const {analyseText, analyseUrl} = await import("./analyzer.mjs");
+    const { analyseText, analyseUrl } = await import("./analyzer.mjs");
     const result = /^https?:\/\/\S+$/i.test(text) ? analyseUrl(text) : analyseText(text);
-    lastSteps = result.safetyAdvice?.slice(0,3) || [];
     const flagged = ["high", "medium"].includes(result.warningLevel);
     while (messagesEl.children.length > 38) messagesEl.firstChild.remove();
     appendAssistantMessage({
       title: result.statusLabel || "Unknown",
-      answer: [result.summary, !result.valid ? "ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ." : flagged
-        ? "ಅನುಮಾನಾಸ್ಪದ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿವೆ. ಹಣ ಕಳುಹಿಸಬೇಡಿ."
-        : "ಅನುಮಾನಾಸ್ಪದ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಇದು ಸುರಕ್ಷತೆಯ ಖಾತರಿಯಲ್ಲ."].join(" "),
-      steps: ["ಒಟಿಪಿ ಅಥವಾ ಪಿನ್ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ಅಧಿಕೃತ ಸಂಖ್ಯೆಗೆ ಕರೆ ಮಾಡಿ ಪರಿಶೀಲಿಸಿ.",
-        ...result.findings.slice(0,3).map(item => item.label), ...(result.safetyAdvice || []).slice(0,2)],
-      note: "English rules · Kannada guidance pending review.",
+      answer: [
+        result.summary,
+        !result.valid
+          ? "ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ."
+          : flagged
+            ? "ಅನುಮಾನಾಸ್ಪದ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿವೆ. ಹಣ ಕಳುಹಿಸಬೇಡಿ."
+            : "ಅನುಮಾನಾಸ್ಪದ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಇದು ಸುರಕ್ಷತೆಯ ಖಾತರಿಯಲ್ಲ.",
+      ].join(" "),
+      steps: [
+        "ಒಟಿಪಿ ಅಥವಾ ಪಿನ್ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ಅಧಿಕೃತ ಸಂಖ್ಯೆಗೆ ಕರೆ ಮಾಡಿ ಪರಿಶೀಲಿಸಿ.",
+        ...result.findings.slice(0, 3).map((item) => item.label),
+        ...(result.safetyAdvice || []).slice(0, 2),
+      ],
+      note: "Local rules checked. Kannada lines above are machine-drafted and not reviewed by a native speaker.",
+      language: "en",
     });
     setStatus("Checked locally. Nothing sent.");
   });
@@ -345,7 +458,7 @@ askBtn.addEventListener("click", () => {
 });
 
 inputEl.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
     askLocal(inputEl.value);
   }
@@ -359,17 +472,11 @@ function invalidateHosted() {
 inputEl.addEventListener("input", invalidateHosted);
 
 clearBtn.addEventListener("click", () => {
-  lastSteps = [];
+  conversation.reset();
   invalidateHosted();
   clearChildren(messagesEl);
   inputEl.value = "";
-  if (globalThis.speechSynthesis) {
-    try {
-      globalThis.speechSynthesis.cancel();
-    } catch {
-      /* ignore */
-    }
-  }
+  stopSpeech();
   setStatus("Conversation cleared from this panel. Nothing was stored.");
   updateHostedPreview();
   inputEl.focus();
@@ -382,13 +489,7 @@ minimiseBtn.addEventListener("click", () => {
 });
 
 closeBtn.addEventListener("click", () => {
-  if (globalThis.speechSynthesis) {
-    try {
-      globalThis.speechSynthesis.cancel();
-    } catch {
-      /* ignore */
-    }
-  }
+  stopSpeech();
   if (location.pathname.endsWith("/sidepanel.html") && chrome.sidePanel?.close) {
     chrome.windows.getCurrent().then(win => chrome.sidePanel.close({windowId:win.id}))
       .catch(() => setStatus("Use the browser’s panel close button."));
@@ -416,30 +517,22 @@ if (hostedUseProject) {
 
 window.addEventListener("beforeunload", () => {
   if (hostedController) hostedController.abort();
+  stopSpeech();
 });
 
 function start() {
   buildQuickPrompts();
-  const welcomeSources = document.createElement("div");
-  welcomeSources.className = "sources";
-  for (const source of OFFICIAL_LINKS) {
-    const link = document.createElement("a");
-    link.href = source.url;
-    link.textContent = source.name;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    welcomeSources.appendChild(link);
-  }
+  const welcomeSources = renderSources(OFFICIAL_LINKS);
   const intro = document.createElement("div");
   intro.className = "msg assistant";
   const heading = document.createElement("h2");
   heading.textContent = "Ask CG";
   const text = document.createElement("p");
   text.textContent =
-    "Ask about a suspicious message, an OTP request, a UPI payment, a fake job, an investment offer or how to report fraud. Answers come from a fixed, curated knowledge base bundled with the extension. This is not a generative AI model.";
+    "Ask about a suspicious message, an OTP request, a UPI payment, a fake job, an investment offer, how to report fraud, or how to use the website and extension. Greetings and short follow-ups like “Explain simply” work too. Answers come from a fixed, curated knowledge base bundled with the extension. It is not a generative AI model, and a short follow-up context is kept only in this open panel's memory. Nothing is sent anywhere unless you choose the hosted option below.";
   intro.appendChild(heading);
   intro.appendChild(text);
-  intro.appendChild(welcomeSources);
+  if (welcomeSources) intro.appendChild(welcomeSources);
   messagesEl.appendChild(intro);
   inputEl.maxLength = MAX_QUESTION_CHARS;
   setStatus("Ready. Nothing is sent anywhere unless you choose the hosted option.");

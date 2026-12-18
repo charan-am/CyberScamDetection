@@ -50,12 +50,15 @@ from 360 px to 1920 px. It adds:
   fall back to the official source page. Topics without a verified video show clearly
   labelled project-authored safety text pending native review instead of a mislabelled
   clip.
-- **Sentry**, a floating local-knowledge assistant (not a separate page, never opens
-  automatically) with short steps, official links, read-aloud, reset, Escape close and
-  a bottom sheet on phones. It reuses the verified `/v3/assistant` endpoint, has no
-  external LLM and does not persist conversations. Answers are written in English and
-  the panel says so; read-aloud uses an English voice rather than mispronouncing
-  English with a Kannada or Hindi voice.
+- **Sentry**, a floating conversational assistant (not a separate page, never opens
+  automatically) with natural greetings, bounded session follow-ups, short steps,
+  working action links, official sources, read-aloud, clear/reset, Escape close and
+  a bottom sheet on phones. It reuses `/v3/assistant`, answers from the curated
+  local knowledge base by default, and never persists conversations. Optional
+  server-side external AI is off by default and requires explicit per-request
+  consent only for unmatched, non-sensitive questions; failures fall back locally.
+  Kannada/Hindi drafts are marked unreviewed. Read-aloud uses the matching local
+  voice when available.
 
 Every model, rule, URL, OCR and QR layer stays visibly separate; no single "fraud
 probability" is claimed across channels because no model was validated on them, and no
@@ -386,6 +389,11 @@ What happens next depends on where the app runs:
 - **Reputation** — an external reputation provider is contacted only when the user
   explicitly consents **and** the deployment has configured a provider and key. Otherwise
   the UI says "Structural analysis only — reputation not checked."
+- **Assistant external AI** — off by default. Only if the deployment configures a
+  server-side provider and a visitor explicitly consents can an unmatched,
+  non-sensitive assistant question be sent to that provider; failures fall back to
+  local guidance. The browser extension's hosted mode sends only the typed question
+  and does not opt in to external AI.
 - **Android** — the app sends approved text/images to the backend URL you configure. Local
   rules run without a network. It has no SMS-inbox permission, does not save content and
   does not log it.

@@ -283,11 +283,23 @@ def advisory_grid(items: Sequence[advisories_module.Advisory]) -> str:
 
 
 def assistant_panel(reply: AssistantReply) -> str:
-    steps = "".join(f"<li>{esc(item)}</li>" for item in reply.steps)
-    sources = "".join(
+    steps_html = "".join(f"<li>{esc(item)}</li>" for item in reply.steps)
+    steps_section = (
+        f'<div class="cs-subhead">Practical steps</div>'
+        f'<ol class="cs-v3-assistant-steps">{steps_html}</ol>'
+        if steps_html
+        else ""
+    )
+    sources_html = "".join(
         f'<li><a href="{esc(source.url)}" target="_blank" rel="noopener noreferrer">{esc(source.name)}</a>'
         f'{f" — {esc(source.note)}" if source.note else ""}</li>'
         for source in reply.sources
+    )
+    sources_section = (
+        f'<div class="cs-subhead">Sources</div>'
+        f'<ul class="cs-v3-assistant-sources">{sources_html}</ul>'
+        if sources_html
+        else ""
     )
     injection = (
         '<div class="cs-v3-injection">Instruction-like text was detected and ignored. '
@@ -295,18 +307,17 @@ def assistant_panel(reply: AssistantReply) -> str:
         if reply.injection_detected
         else ""
     )
+    mode_badge = "external AI" if reply.external_ai_used else "local knowledge base"
     return f"""
 <div class="cs-v3-assistant-reply">
   <div class="cs-v3-assistant-meta">
     {_badge(reply.matched_topic or "general guidance", "kind")}
     {_badge(reply.match_quality, "good" if reply.match_quality == "strong" else "warn")}
-    {_badge("local knowledge base", "neutral")}
+    {_badge(mode_badge, "neutral")}
   </div>
   <p class="cs-v3-assistant-answer">{esc(reply.answer)}</p>
-  <div class="cs-subhead">Practical steps</div>
-  <ol class="cs-v3-assistant-steps">{steps}</ol>
-  <div class="cs-subhead">Sources</div>
-  <ul class="cs-v3-assistant-sources">{sources}</ul>
+  {steps_section}
+  {sources_section}
   {injection}
   <div class="cs-v3-small">{esc(reply.note)}</div>
 </div>

@@ -112,6 +112,7 @@ No variable is required for the website.
 | `SCAMDETECTOR_RATE_LIMIT`, `SCAMDETECTOR_RATE_WINDOW_SECONDS` | backend | optional | Defaults 30 requests / 60 s per client |
 | `SCAMDETECTOR_ALLOWED_ORIGINS` | backend | optional | Comma-separated CORS origins, only if a browser client calls `/api/*` directly. The extension's granted host permission does not need CORS |
 | `SCAMDETECTOR_REPUTATION_PROVIDER`, `SCAMDETECTOR_REPUTATION_API_KEY` | backend | optional | External reputation checks; still off unless a request sets `consent_reputation: true` |
+| `AI_ENABLED`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_SECONDS`, `AI_MAX_TOKENS` | backend | optional | Optional external AI for unmatched `/v3/assistant` questions. Off by default; requires `AI_ENABLED=true`, a supported provider (`openai`, `anthropic`, `gemini`), key and model, plus `external_ai_consent: true` on the request. Never provision a paid provider without approval; failures fall back to local guidance |
 
 Commit no `.env*` file except `.env.example`. Vercel supplies `VERCEL=1`, which
 the API uses only to trust Vercel's forwarded client IP for rate limiting and to
